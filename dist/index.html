@@ -1,0 +1,1175 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>王城決戦 試作</title>
+<style>
+:root{--bg:#161a24;--panel:#242a39;--panel2:#2f3649;--text:#eef1f8;--sub:#9aa3b8;--blue:#4a8cff;--red:#ff5a5a;--mana:#c45cff;--gold:#ffd166;
+  --BR:#c98b5a;--SR:#c4ccdc;--GR:#ffd166;--LE:#d58cff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none;overflow-x:hidden}
+#app{width:min(420px,100vw,calc((100vh - 210px) * 400 / 700));min-width:280px;margin:0 auto;padding:6px 0;position:relative}
+#top{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;font-size:13px;gap:6px}
+#timer{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#timer.rush{color:var(--gold)}
+#timer.ot{color:#ff8a8a}
+.stars{color:var(--gold);font-weight:700}
+.lordName{color:var(--sub);font-size:11px}
+#c{display:block;width:100%;aspect-ratio:400/700;border-radius:10px;touch-action:none;background:#2b4a2b}
+#info{min-height:20px;font-size:12px;color:var(--sub);padding:4px 6px;text-align:center}
+#manaRow{display:flex;gap:6px;align-items:center;padding:0 4px}
+#manaBar{flex:1;height:22px;background:#111;border-radius:11px;position:relative;overflow:hidden;border:1px solid #444}
+#manaFill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#8a3cff,var(--mana));width:0}
+#manaBar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(0,0,0,.5) calc(10% - 1px) 10%)}
+#manaText{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;z-index:1;text-shadow:0 1px 2px #000}
+#lordBtn{width:124px;height:38px;border-radius:8px;border:2px solid #666;color:var(--text);font-size:11px;font-weight:700;cursor:pointer;background:var(--panel2);line-height:1.2;font-family:inherit}
+#lordBtn.ready{border-color:var(--gold);box-shadow:0 0 8px var(--gold)}
+#lordBtn.sel{border-color:#fff;transform:translateY(-3px)}
+#handRow{display:flex;gap:5px;padding:6px 4px;align-items:flex-end}
+#hand{display:flex;gap:5px;flex:1}
+.card{flex:1;height:84px;border-radius:9px;background:var(--panel);border:2px solid #3a4258;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;cursor:pointer;padding:2px;font:inherit;min-width:0}
+.card.lordc{border-color:#8a6d1f}
+.card .em{font-size:28px;line-height:1.1}
+.card .nm{font-size:10px;margin-top:2px;white-space:nowrap}
+.card .cost{position:absolute;top:-7px;left:-7px;width:22px;height:22px;border-radius:50%;background:var(--mana);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
+.card .lv{position:absolute;top:2px;right:4px;font-size:9px;color:var(--sub)}
+.card.sel{border-color:var(--gold);transform:translateY(-6px)}
+.card.poor{opacity:.45}
+#next{width:46px;text-align:center;font-size:10px;color:var(--sub)}
+#next .card{height:56px;cursor:default;pointer-events:none}
+#next .em{font-size:20px}
+#next .lv{display:none}
+
+/* メニュー */
+#overlay{position:absolute;inset:0;background:rgba(10,12,18,.96);display:flex;flex-direction:column;align-items:stretch;padding:12px;border-radius:10px;z-index:5;overflow-y:auto;gap:8px}
+#overlay h1{margin:0;font-size:22px;text-align:center}
+#overlay h2{margin:6px 0 2px;font-size:14px;color:var(--gold)}
+#overlay p,#overlay li{font-size:12px;color:#cfd5e4;line-height:1.55;margin:0}
+#overlay ul{padding-left:18px;margin:4px 0}
+.wallet{display:flex;justify-content:center;gap:14px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:4px}
+.tabs button{flex:1;font:inherit;font-size:13px;font-weight:700;padding:8px 0;border-radius:8px;border:1px solid #3a4258;background:var(--panel);color:var(--sub);cursor:pointer}
+.tabs button.on{background:var(--panel2);color:var(--gold);border-color:var(--gold)}
+.btn{font:inherit;font-size:15px;font-weight:700;padding:10px 20px;border-radius:10px;border:none;background:var(--blue);color:#fff;cursor:pointer}
+.btn.sub{background:var(--panel2);color:var(--text);border:1px solid #4a5370}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.lordPick{display:flex;flex-direction:column;gap:6px}
+.lordPick button,.modePick button{font:inherit;text-align:left;padding:8px 10px;border-radius:9px;border:2px solid #3a4258;background:var(--panel);color:var(--text);cursor:pointer}
+.lordPick button:hover,.lordPick button:focus-visible{border-color:var(--gold)}
+.lordPick b{font-size:14px}
+.lordPick span,.modePick span{display:block;font-size:11px;color:var(--sub);margin-top:2px}
+.modePick{display:flex;gap:6px}
+.modePick button{flex:1}
+.modePick button.on{border-color:var(--blue);background:#1d2c45}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cc{position:relative;border-radius:9px;background:var(--panel);border:2px solid #3a4258;padding:6px 2px 4px;text-align:center;font:inherit;color:var(--text);cursor:pointer;min-width:0}
+.cc .em{font-size:24px;display:block;line-height:1.2}
+.cc .nm{font-size:10px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc .meta{font-size:10px;color:var(--sub);display:block}
+.cc .rar{position:absolute;top:2px;left:4px;font-size:9px;font-weight:800}
+.cc.on{border-color:var(--blue);background:#1d2c45}
+.cc.locked{opacity:.35;cursor:default}
+.cc.new::after{content:"NEW";position:absolute;top:-6px;right:-4px;background:var(--red);color:#fff;font-size:9px;font-weight:800;padding:0 4px;border-radius:4px}
+.r-BR{color:var(--BR)}.r-SR{color:var(--SR)}.r-GR{color:var(--GR)}.r-LE{color:var(--LE)}
+.cc.b-LE{border-color:var(--LE)}.cc.b-GR{border-color:#9b7a2a}
+.list{display:flex;flex-direction:column;gap:6px}
+.item{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;background:var(--panel);border:1px solid #3a4258;border-radius:9px;padding:6px 8px}
+.item .em{font-size:24px;text-align:center}
+.item .nm{font-size:13px;font-weight:700}
+.item .meta{font-size:11px;color:var(--sub)}
+.bar{height:6px;background:#111;border-radius:3px;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;background:var(--mana)}
+.item button{font:inherit;font-size:12px;font-weight:700;padding:6px 10px;border-radius:8px;border:none;background:var(--blue);color:#fff;cursor:pointer;white-space:nowrap}
+.item button:disabled{background:#3a4258;color:#8890a4;cursor:default}
+.note{font-size:11px;color:var(--sub);text-align:center}
+.result{display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
+.reward{display:flex;gap:12px;justify-content:center;font-weight:700;font-size:15px}
+.hidden{display:none!important}
+
+/* Layout and visual hierarchy */
+:root{
+  color-scheme:dark;--bg:#10171a;--panel:#1d292d;--panel2:#28383d;
+  --text:#f5f1e8;--sub:#bac8c8;--blue:#92d5c8;--mana:#8d64d0;--gold:#efcb87;
+  --line:#3c5056
+}
+body{min-height:100dvh;background:radial-gradient(ellipse at 50% 0,#253b40,var(--bg) 68%);user-select:auto}
+button{touch-action:manipulation}
+button:focus-visible,summary:focus-visible{outline:2px solid #fff4cc;outline-offset:3px}
+#app{width:min(100%,720px);min-width:0;padding:clamp(12px,3vw,28px) 12px}
+#app.playing{width:min(100%,445px, max(290px,calc((100dvh - 230px) * 4 / 7 + 24px)));padding-block:8px}
+#app:not(.playing) #battleHud{display:none}
+#overlay{position:relative;inset:auto;overflow:visible;padding:clamp(14px,4vw,30px);gap:18px;background:#151f23;border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 55px #0005}
+.playing #overlay{position:absolute;inset:8px 12px auto}
+.menuHead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#overlay h1{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:clamp(30px,7vw,47px);letter-spacing:.12em;text-align:left;line-height:1.2}
+#overlay .menuHead p{color:var(--gold);font-size:13px;margin-bottom:5px}
+.wallet{gap:7px;flex-wrap:wrap;justify-content:flex-start}
+.wallet span{padding:5px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
+.tabs{gap:6px}
+.tabs button{min-height:44px;font-size:14px;border-color:var(--line)}
+.tabs button.on{color:var(--gold);background:#382f21}
+#tabBody{display:grid;gap:12px;min-width:0}
+#overlay h2{font-size:17px;margin:4px 0 0}
+#overlay p,#overlay li{font-size:14px;line-height:1.6}
+.modePick,.lordPick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.modePick button,.lordPick button{padding:10px;border:1px solid var(--line)}
+.modePick span,.lordPick span{font-size:13px;line-height:1.45;margin-top:4px}
+.lordPick b,.modePick b{font-size:16px}
+.modePick button.on,.lordPick button[aria-pressed=true],.cc.on{border-color:var(--blue);background:#223d39}
+.lordPick .spellName{color:var(--gold)}
+.btn,.item button{min-height:44px;background:var(--gold);color:#211b12}
+.startButton{width:100%;font-size:17px}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;color:var(--text);padding:6px 0;font-size:14px}
+details p{padding:5px 0}
+.grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.cc{min-height:82px}
+.cc .nm,.cc .meta{font-size:12px}
+.cc.locked{opacity:.65}
+.cc .rar{font-size:11px}
+.item .nm{font-size:14px}.item .meta{font-size:12px}
+.note{text-align:left}
+.result h1{text-align:center!important}
+#battleHud{user-select:none}
+#top{padding:4px 0 8px;font-size:14px}
+#timer{font-size:20px}
+#c{box-shadow:0 0 0 1px #60766d;border-radius:8px}
+#info{min-height:40px;display:grid;align-content:center;font-size:13px}
+#manaRow,#handRow{padding-inline:0}
+#manaBar{height:26px}
+#lordBtn{width:min(46%,150px);height:42px;font-size:12px;border-color:var(--line)}
+#lordBtn.ready{box-shadow:none}
+#handRow{padding-top:10px;gap:8px}
+#hand{gap:5px;min-width:0}
+.card{height:72px;border-color:var(--line)}
+.card .em{font-size:24px}
+.card .nm{font-size:11px;white-space:normal;line-height:1.1;overflow-wrap:anywhere}
+.card .cost{top:-5px;left:-3px}
+.card .lv{top:2px;right:3px;font-size:9px}
+.card.sel{transform:translateY(-3px)}
+.card.poor{opacity:.6}
+#next{width:44px;font-size:11px;flex:none}
+@media(max-width:350px){.modePick,.lordPick{grid-template-columns:1fr}#overlay{padding:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="battleHud" inert>
+  <div id="top">
+    <span>敵 <span class="stars" id="enemyStars">★0</span> <span class="lordName" id="enemyLord"></span></span>
+    <span id="timer">3:00</span>
+    <span>自分 <span class="stars" id="myStars">★0</span></span>
+  </div>
+  <canvas id="c" aria-label="対戦盤面"></canvas>
+  <div id="info"></div>
+  <div id="manaRow">
+    <div id="manaBar"><div id="manaFill"></div><span id="manaText">マナ 5 / 10</span></div>
+    <button id="lordBtn">ロードスペル</button>
+  </div>
+  <div id="handRow">
+    <div id="hand"></div>
+    <div id="next">次<div id="nextCard"></div></div>
+  </div>
+  </div>
+  <main id="overlay"></main>
+</div>
+<script>
+const W=400,H=700,MID=350,RIVER=20,SIGHT=170;
+/* ---------- カード（rarity: BR < SR < GR < LE） ----------
+   数値は元のゲームの大会ルール時の値（T値）を、試作の尺度に直したもの。
+   体力・攻撃 ×0.66（元の砦の体力 約2120 → 試作の砦 1400）、射程 1 → 22px、
+   移動速度 とてもはやい85／はやい70／ふつう50／おそい32。 */
+const K_SCALE=0.66;
+const CARDS={
+  knight:{name:'剣士',rarity:'BR',cost:3,type:'unit',emoji:'🗡️',count:1,desc:'体力が高い近接兵。地上の敵だけを攻撃。',stats:{hp:912,dmg:103,range:22,atk:1.1,speed:50,r:13}},
+  archer:{name:'弓兵',rarity:'SR',cost:4,type:'unit',emoji:'🏹',count:1,desc:'射程の長い遠距離兵。空の敵も撃てる。',stats:{hp:390,dmg:107,range:154,atk:1.1,speed:50,r:11,hitsAir:true,proj:true}},
+  goblin:{name:'小鬼の群れ',rarity:'BR',cost:2,type:'unit',emoji:'👺',count:3,desc:'3体出るとても速い群れ（軍勢）。範囲攻撃に弱い。',stats:{hp:107,dmg:72,range:18,atk:1.1,speed:85,r:8}},
+  bomb:{name:'爆弾岩',rarity:'BR',cost:1,type:'unit',emoji:'💣',count:1,desc:'敵に近づくと自爆。周りにダメージを与え、1.2秒凍らせる。',stats:{hp:112,dmg:56,range:40,atk:0.5,speed:85,r:10,splash:79,kamikaze:true,stun:1.2,hitsAir:true}},
+  golem:{name:'岩の巨人',rarity:'SR',cost:5,type:'unit',emoji:'🗿',count:1,desc:'とても硬く遅い。建物だけを狙う。',stats:{hp:2400,dmg:125,range:24,atk:1.5,speed:32,r:18,buildingsOnly:true}},
+  mermaid:{name:'水妖',rarity:'BR',cost:3,type:'unit',emoji:'🧜',count:3,desc:'3体出る水中タイプ。川の中では潜って攻撃を受けない。空も撃てる。',stats:{hp:76,dmg:43,range:77,atk:1.2,speed:50,r:9,water:true,hitsAir:true,proj:true,waterRange:154}},
+  fireball:{name:'火球',rarity:'BR',cost:3,type:'spell',emoji:'🔥',radius:70,dmg:213,desc:'範囲に大ダメージ（建物には35%）。0.5秒後に落ちる。',delay:0.5},
+  cannon:{name:'大砲塔',rarity:'SR',cost:4,type:'building',emoji:'🎯',desc:'地上の敵だけを範囲で撃つ建物。30秒で崩れる。',stats:{hp:719,dmg:107,range:145,atk:0.8,r:15,proj:true,splash:35,life:30}},
+  dragon:{name:'飛竜',rarity:'GR',cost:4,type:'unit',emoji:'🐉',count:1,desc:'空を飛び、範囲攻撃をする。地上の近接兵の攻撃を受けない。',stats:{hp:615,dmg:79,range:92,atk:1.4,speed:70,r:15,air:true,hitsAir:true,splash:26,proj:true}},
+  skeletons:{name:'骸骨兵団',rarity:'GR',cost:3,type:'unit',emoji:'💀',count:16,desc:'16体の骸骨が出る大軍勢。1体ずつはとても弱い。',stats:{hp:34,dmg:34,range:16,atk:1.0,speed:70,r:6}},
+  valkyrie:{name:'戦乙女',rarity:'LE',cost:3,type:'unit',emoji:'⚔️',count:1,desc:'周りの敵をまとめて斬る近接兵。軍勢に強い。',stats:{hp:564,dmg:132,range:24,atk:1.5,speed:70,r:13,splash:50}},
+  phoenix:{name:'不死鳥',rarity:'LE',cost:5,type:'unit',emoji:'🦅',count:1,desc:'空を飛ぶ。倒されても3秒後に一度だけよみがえる。',stats:{hp:356,dmg:94,range:106,atk:1.5,speed:50,r:14,air:true,hitsAir:true,proj:true,revive:true}},
+  rider:{name:'疾風騎兵',rarity:'GR',cost:4,type:'unit',emoji:'🐎',count:1,lord:'inspire',desc:'【鼓舞の将 専用】建物だけを狙う、とても速い兵。川でも減速しない。',stats:{hp:834,dmg:141,range:22,atk:1.6,speed:85,r:14,noRiverSlow:true,buildingsOnly:true}},
+  thunder:{name:'雷撃',rarity:'SR',cost:2,type:'spell',emoji:'⚡',radius:50,dmg:77,stun:0.5,lord:'frost',desc:'【氷結の将 専用】狭い範囲にダメージを与え、0.5秒しびれさせる。水中の敵にも当たる。',hitsWater:true},
+  kraken:{name:'大海蛇',rarity:'LE',cost:6,type:'unit',emoji:'🐍',count:1,lord:'tide',desc:'【潮流の将 専用】とても速い水中タイプ。攻撃は強いが体力は低め。空は攻撃できない。',stats:{hp:414,dmg:339,range:22,atk:1.1,speed:85,r:14,water:true}},
+  watch:{name:'見張りの塔',rarity:'SR',cost:5,type:'building',emoji:'🏯',lord:'guard',desc:'【守護の将 専用】素早く撃ち続ける建物。空も撃てる。40秒で崩れる。',stats:{hp:916,dmg:32,range:158,atk:0.4,r:16,hitsAir:true,proj:true,life:40}},
+};
+/* ---------- 追加カード（元のゲームの残り88枚を、オリジナルの名前で再現） ----------
+   数値の換算は上と同じ（体力・攻撃×0.66、射程1→22px）。「推定」は元の数値が見つからず、同じマナの近いカードから決めたもの。
+   hidden:true は召喚などでだけ出てくる兵（デッキやガチャには出ない）。 */
+const S_VF=85,S_F=70,S_N=50,S_S=32;   // とてもはやい／はやい／ふつう／おそい
+Object.assign(CARDS,{
+  // --- 召喚専用（デッキには入らない） ---
+  skel1:{hidden:1,name:'骸骨',rarity:'BR',cost:0,type:'unit',emoji:'☠️',count:1,desc:'',stats:{hp:39,dmg:39,range:16,atk:1.0,speed:S_F,r:6}},
+  spirit:{hidden:1,name:'精霊',rarity:'LE',cost:0,type:'unit',emoji:'🫧',count:1,desc:'',stats:{hp:86,dmg:32,range:88,atk:1.0,speed:S_N,r:7,air:true,hitsAir:true,proj:true}},
+  demon:{hidden:1,name:'小魔神',rarity:'LE',cost:0,type:'unit',emoji:'👺',count:1,desc:'',stats:{hp:109,dmg:48,range:18,atk:0.8,speed:S_N,r:8,hitsAir:true}},
+  demonform:{hidden:1,name:'魔神化した剣士',rarity:'LE',cost:0,type:'unit',emoji:'👹',count:1,desc:'',stats:{hp:528,dmg:197,range:22,atk:1.4,speed:S_VF,r:14,air:true,hitsAir:true}},
+  rideronfoot:{hidden:1,name:'竜を降りた騎士',rarity:'LE',cost:0,type:'unit',emoji:'🗡️',count:1,desc:'',stats:{hp:661,dmg:171,range:22,atk:1.1,speed:S_N,r:12,charge:true}},
+
+  // --- BR ---
+  spearimp:{name:'槍小鬼',rarity:'BR',cost:2,type:'unit',emoji:'🔱',count:3,desc:'3体出る、とても速い槍投げの小鬼。空も撃てる。',stats:{hp:69,dmg:33,range:132,atk:1.1,speed:S_VF,r:8,hitsAir:true,proj:true}},
+  wolves:{name:'狼男の群れ',rarity:'BR',cost:5,type:'unit',emoji:'🐺',count:4,desc:'4体出る近接の群れ。地上だけを攻撃。',stats:{hp:443,dmg:108,range:20,atk:1.5,speed:S_N,r:11}},
+  skel3:{name:'骸骨兵',rarity:'BR',cost:1,type:'unit',emoji:'☠️',count:3,desc:'1マナで3体出る弱い骸骨。',stats:{hp:39,dmg:39,range:16,atk:1.0,speed:S_F,r:6}},
+  harpy:{name:'鳥人',rarity:'BR',cost:3,type:'unit',emoji:'🦜',count:3,desc:'3体出る空飛ぶ兵。空も撃てる。',stats:{hp:108,dmg:61,range:53,atk:1.0,speed:S_F,r:8,air:true,hitsAir:true}},
+  harpies:{name:'鳥人の大群',rarity:'BR',cost:5,type:'unit',emoji:'🦜',count:6,desc:'6体出る空飛ぶ兵の大群。',stats:{hp:108,dmg:61,range:53,atk:1.0,speed:S_F,r:8,air:true,hitsAir:true}},
+  ranger:{name:'森の射手',rarity:'BR',cost:3,type:'unit',emoji:'🌲',count:1,desc:'攻撃の速い弓使い。空も撃てる。',stats:{hp:360,dmg:108,range:110,atk:0.9,speed:S_N,r:11,hitsAir:true,proj:true}},
+  skeltower:{name:'骸骨の祭壇',rarity:'BR',cost:3,type:'building',emoji:'⚰️',desc:'骸骨を次々に呼ぶ建物。壊れると骸骨が4体出る。40秒で崩れる。',stats:{hp:320,dmg:0,range:0,atk:99,r:14,life:40,summon:{key:'skel1',n:1,every:2.9},deathSummon:{key:'skel1',n:4}}},
+  mandrake:{name:'叫び草',rarity:'BR',cost:2,type:'unit',emoji:'🌱',count:3,desc:'3体出る。敵に近づくと叫んで周りにダメージを与え、自分も倒れる。',stats:{hp:55,dmg:113,range:40,atk:0.5,speed:S_VF,r:8,splash:79,kamikaze:true,hitsAir:true}},
+  mandratower:{name:'叫び草の苗床',rarity:'BR',cost:4,type:'building',emoji:'🪴',desc:'叫び草を2体ずつ呼ぶ建物。50秒で崩れる。',stats:{hp:593,dmg:0,range:0,atk:99,r:15,life:50,summon:{key:'mandrake',n:2,every:9.8}}},
+  speartower:{name:'槍小鬼の砦',rarity:'BR',cost:5,type:'building',emoji:'🛖',desc:'槍小鬼を呼び続ける建物。50秒で崩れる。',stats:{hp:688,dmg:0,range:0,atk:99,r:15,life:50,summon:{key:'spearimp',n:1,every:4.9}}},
+  wolftower:{name:'狼の巣',rarity:'BR',cost:7,type:'building',emoji:'🕳️',desc:'狼男を2体ずつ呼ぶ建物。60秒で崩れる。',stats:{hp:1147,dmg:0,range:0,atk:99,r:17,life:60,summon:{key:'wolves',n:2,every:14}}},
+  mermtower:{name:'水妖の泉',rarity:'BR',cost:5,type:'building',emoji:'⛲',desc:'水妖を2体ずつ呼ぶ建物。25秒で崩れる。',stats:{hp:688,dmg:0,range:0,atk:99,r:15,life:25,summon:{key:'mermaid',n:2,every:7.5}}},
+  fairies:{name:'妖精の群れ',rarity:'BR',cost:2,type:'unit',emoji:'🧚',count:5,desc:'5体出る空飛ぶ小さな群れ。',stats:{hp:35,dmg:39,range:18,atk:1.0,speed:S_F,r:6,air:true,hitsAir:true}},
+
+  // --- SR ---
+  bigthunder:{name:'大雷',rarity:'SR',cost:4,type:'spell',emoji:'🌩️',radius:60,dmg:339,stun:0.5,delay:1,hitsWater:true,desc:'1秒後に大きな雷が落ちる。しびれ0.5秒。水中にも当たる。'},
+  hextower:{name:'妖術の塔',rarity:'SR',cost:4,type:'building',emoji:'🔮',desc:'素早く撃つ建物。空も撃てる。30秒で崩れる。',stats:{hp:672,dmg:75,range:145,atk:0.6,r:15,hitsAir:true,proj:true,life:30}},
+  poison:{name:'毒沼',rarity:'SR',cost:4,type:'spell',emoji:'☣️',radius:65,dot:{dps:49,bdps:17,dur:8},desc:'8秒間、範囲に毒のダメージを与え続ける。'},
+  brute:{name:'大鬼',rarity:'SR',cost:4,type:'unit',emoji:'👹',count:1,desc:'体力の高い近接兵。地上だけを攻撃。',stats:{hp:1008,dmg:138,range:22,atk:1.5,speed:S_N,r:14}},
+  trident:{name:'三叉槍の戦士',rarity:'SR',cost:4,type:'unit',emoji:'🪓',count:1,desc:'一撃が重い近接兵。',stats:{hp:626,dmg:339,range:22,atk:1.8,speed:S_F,r:12}},
+  nightwitch:{name:'夜鳥の魔女',rarity:'SR',cost:3,type:'unit',emoji:'🦇',count:1,desc:'空を飛ぶ魔女。空も攻撃できる。',stats:{hp:376,dmg:146,range:53,atk:1.5,speed:S_N,r:11,air:true,hitsAir:true}},
+  magtower:{name:'雷鳴の塔',rarity:'SR',cost:4,type:'building',emoji:'🗼',desc:'水中の敵も撃てる建物。空も撃てる。30秒で崩れる。',stats:{hp:672,dmg:131,range:154,atk:1.5,r:15,hitsAir:true,proj:true,life:30,hitsWater:true}},
+  wargoddess:{name:'戦の女神',rarity:'SR',cost:5,type:'unit',emoji:'🦉',count:1,desc:'射程の長い遠距離兵。空も撃てる。',stats:{hp:354,dmg:148,range:145,atk:1.4,speed:S_N,r:11,hitsAir:true,proj:true}},
+  gust:{name:'追い風',rarity:'SR',cost:2,type:'spell',emoji:'💨',radius:90,haste:{v:1.3,dur:2.65},desc:'範囲内の味方の移動が2.65秒間とても速くなる。'},
+
+  // --- GR ---
+  wartower:{name:'軍旗の塔',rarity:'GR',cost:3,type:'building',emoji:'🚩',desc:'周りの味方の攻撃力を50%上げる建物。40秒で崩れる。',stats:{hp:640,dmg:0,range:0,atk:99,r:14,life:40,buffAura:{r:150,v:0.5}}},
+  centaur:{name:'半人馬',rarity:'GR',cost:5,type:'unit',emoji:'🏇',count:1,desc:'走ると「突撃」になり、速くなって次の一撃が2倍。',stats:{hp:1047,dmg:213,range:22,atk:1.4,speed:S_N,r:14,charge:true}},
+  necro:{name:'死霊使いの少女',rarity:'GR',cost:5,type:'unit',emoji:'🧟',count:1,desc:'範囲攻撃をしながら、7秒ごとに骸骨を3体呼ぶ。',stats:{hp:372,dmg:50,range:132,atk:0.7,speed:S_N,r:11,hitsAir:true,proj:true,splash:25,summon:{key:'skel1',n:3,every:7}}},
+  siren:{name:'魅惑の歌姫',rarity:'GR',cost:4,type:'unit',emoji:'🎤',count:1,desc:'周りの敵の攻撃力を30%下げる。空も撃てる。',stats:{hp:394,dmg:64,range:132,atk:1.0,speed:S_N,r:11,hitsAir:true,proj:true,aura:{r:154,v:0.3}}},
+  shadow:{name:'影の忍',rarity:'GR',cost:4,type:'unit',emoji:'🥷',count:1,desc:'分身を最大4体まで作る遠距離の忍。分身は体力1。本体が倒れると分身も消える。',stats:{hp:213,dmg:71,range:145,atk:1.0,speed:S_N,r:11,hitsAir:true,proj:true,clones:{max:4,every:4}}},
+  ninjamaster:{name:'忍の頭領',rarity:'GR',cost:5,type:'unit',emoji:'🎭',count:1,desc:'分身を最大4体まで作る近接の忍。',stats:{hp:546,dmg:100,range:22,atk:0.8,speed:S_F,r:12,clones:{max:4,every:4}}},
+  doomtower:{name:'凶星の塔',rarity:'GR',cost:4,type:'building',emoji:'☄️',desc:'とても遠くまで届く範囲攻撃の建物（地上だけ）。建つまで3.5秒。30秒で崩れる。',stats:{hp:653,dmg:149,range:352,atk:5,r:15,proj:true,splash:30,life:30,deployTime:3.5}},
+  impcall:{name:'小鬼呼び',rarity:'GR',cost:3,type:'spell',emoji:'📜',radius:30,delay:4,summon:{key:'goblin',n:3},desc:'4秒後に、その場所へ小鬼を3体呼ぶ。'},
+  ironwall:{name:'鉄壁の巨兵',rarity:'GR',cost:7,type:'unit',emoji:'🤖',count:1,desc:'とても硬く一撃も重い、遅い近接兵。',stats:{hp:2127,dmg:415,range:24,atk:1.8,speed:S_S,r:18}},
+  twinblade:{name:'双剣士',rarity:'GR',cost:3,type:'unit',emoji:'🤺',count:1,desc:'攻撃がとても速い近接兵。',stats:{hp:485,dmg:90,range:22,atk:0.5,speed:S_F,r:12}},
+  selkie:{name:'海の精',rarity:'GR',cost:4,type:'unit',emoji:'🦭',count:1,desc:'水中タイプ。潜っている間は射程が2倍。',stats:{hp:306,dmg:133,range:77,atk:1.3,speed:S_S,r:12,water:true,hitsAir:true,proj:true,waterRange:154}},
+  shieldrider:{name:'盾の騎兵',rarity:'GR',cost:4,type:'unit',emoji:'🐴',count:1,desc:'バリア付き。走ると突撃して次の一撃が2倍（範囲）。',stats:{hp:637,dmg:125,range:22,atk:1.5,speed:S_N,r:13,splash:30,charge:true,barrier:158}},
+  firedrake:{name:'火竜',rarity:'GR',cost:7,type:'unit',emoji:'🐲',count:1,desc:'地上を歩く大きな竜。範囲の火を吐く。空も撃てる。',stats:{hp:1439,dmg:149,range:139,atk:2.0,speed:S_N,r:17,hitsAir:true,proj:true,splash:35}},
+  crimsonqueen:{name:'紅の女王',rarity:'GR',cost:5,type:'unit',emoji:'♥️',count:1,desc:'とても遠くから範囲攻撃（地上だけ）。体力は低い。',stats:{hp:304,dmg:165,range:260,atk:2.3,speed:S_N,r:11,proj:true,splash:35}},
+  hellfire:{name:'業火',rarity:'GR',cost:5,type:'spell',emoji:'🌋',radius:65,dot:{dps:135,bdps:48,dur:3},desc:'3秒間、範囲を強い炎で焼き続ける。'},
+  whirlwind:{name:'つむじ風',rarity:'GR',cost:2,type:'spell',emoji:'🌪️',radius:121,pull:{dur:2.5},desc:'2.5秒間、範囲の敵を真ん中へ引き寄せる。'},
+  bonerite:{name:'骸の儀式',rarity:'GR',cost:5,type:'spell',emoji:'🪦',radius:30,delay:2.5,summon:{key:'skel1',n:18,stream:0.15},desc:'2.5秒後から、その場所に骸骨を18体呼び続ける。'},
+  deathmage:{name:'死の魔導士',rarity:'GR',cost:4,type:'unit',emoji:'🕯️',count:1,desc:'空を飛ぶ。同じ使い魔を3回攻撃すると道連れにして倒す。',stats:{hp:435,dmg:113,range:22,atk:1.2,speed:S_N,r:12,air:true,hitsAir:true,lichHits:3}},
+  interceptor:{name:'迎撃の騎士',rarity:'GR',cost:5,type:'unit',emoji:'⚜️',count:1,desc:'広い範囲の使い魔だけを狙う。砦や本陣は攻撃しない。川を跳び越える。',stats:{hp:1022,dmg:271,range:22,atk:1.5,speed:S_VF,r:13,jump:true,unitOnly:true,sight:260}},
+  healarrow:{name:'癒しの矢',rarity:'GR',cost:3,type:'spell',emoji:'💚',radius:200,healSpell:{amt:149,times:3,every:1},desc:'範囲内でいちばん傷ついた味方を、1秒ごとに3回回復する。'},
+  sleeper:{name:'眠れる魔剣士',rarity:'GR',cost:6,type:'unit',emoji:'😴',count:1,desc:'眠った状態で出てくる。攻撃されると目を覚まし、とても強い。',stats:{hp:1012,dmg:317,range:22,atk:0.8,speed:S_F,r:14,sleep:true}},
+  blesstower:{name:'恵みの塔',rarity:'GR',cost:6,type:'building',emoji:'⛪',desc:'8.5秒ごとにマナを1生み出す建物。70秒で崩れる。',stats:{hp:520,dmg:0,range:0,atk:99,r:15,life:70,manaGen:8.5}},
+  spiritgirl:{name:'精霊の少女',rarity:'GR',cost:4,type:'unit',emoji:'💧',count:1,desc:'出たときに周りへ大きな範囲攻撃（空にも当たる）。',stats:{hp:321,dmg:79,range:22,atk:0.6,speed:S_F,r:11,spawnBlast:{dmg:319,r:90}}},
+  paladin:{name:'聖騎士',rarity:'GR',cost:4,type:'unit',emoji:'✝️',count:1,desc:'硬い、少し離れて範囲攻撃をする騎士（地上だけ）。',stats:{hp:1065,dmg:86,range:92,atk:1.5,speed:S_N,r:14,proj:true,splash:25}},
+  pigpal:{name:'小さな相棒',rarity:'GR',cost:2,type:'unit',emoji:'🐷',count:1,desc:'【推定】安くて使い勝手の良い近接兵。',stats:{hp:400,dmg:60,range:20,atk:1.0,speed:S_F,r:11}},
+  sorcerer:{name:'狂気の魔導師',rarity:'GR',cost:5,type:'unit',emoji:'📕',count:1,desc:'【推定】出たとき前方の地面を焼き続け、動き出すまで2秒かかる。空も撃てる。',stats:{hp:450,dmg:100,range:140,atk:1.4,speed:S_N,r:11,hitsAir:true,proj:true,moveDelay:2,spawnZone:{dps:60,r:70,dur:4,ahead:80}}},
+
+  // --- LE ---
+  moonhunter:{name:'月の狩人',rarity:'LE',cost:3,type:'unit',emoji:'🌙',count:1,desc:'とても遠くから爆発する矢を撃つ。空も撃てる。',stats:{hp:149,dmg:80,range:260,atk:3.0,speed:S_N,r:10,hitsAir:true,proj:true,splash:25}},
+  beamdrake:{name:'光線の竜',rarity:'LE',cost:4,type:'unit',emoji:'✨',count:1,desc:'空を飛ぶ。同じ敵を撃ち続けるほど威力が上がる。',stats:{hp:571,dmg:18,range:106,atk:0.4,speed:S_N,r:13,air:true,hitsAir:true,proj:true,ramp:11}},
+  dragonking:{name:'竜王',rarity:'LE',cost:9,type:'unit',emoji:'🦖',count:1,desc:'空を飛ぶ巨大な竜。広い範囲を焼く。',stats:{hp:1492,dmg:218,range:99,atk:3.5,speed:S_N,r:18,air:true,hitsAir:true,proj:true,splash:45}},
+  lovegoddess:{name:'愛の女神',rarity:'LE',cost:7,type:'unit',emoji:'💖',count:1,desc:'空を飛び、建物だけを狙う。倒れると精霊6体に分かれる。',stats:{hp:1777,dmg:32,range:53,atk:1.3,speed:S_S,r:16,air:true,hitsAir:true,buildingsOnly:true,deathSummon:{key:'spirit',n:6}}},
+  judgement:{name:'天罰の雷',rarity:'LE',cost:6,type:'spell',emoji:'🌟',radius:75,dmg:746,stun:1,delay:2,hitsWater:true,desc:'2秒後に巨大な雷が落ちる。しびれ1秒。水中にも当たる。'},
+  priestess:{name:'守りの巫女',rarity:'LE',cost:4,type:'unit',emoji:'🪬',count:1,desc:'出たとき周りの味方の受けるダメージを10秒間30%減らす。空も撃てる。',stats:{hp:356,dmg:91,range:158,atk:1.1,speed:S_N,r:11,hitsAir:true,proj:true,spawnBuff:{r:154,kind:'taken',v:-0.3,dur:10}}},
+  skyvalk:{name:'天翔ける戦女神',rarity:'LE',cost:4,type:'unit',emoji:'🪽',count:1,desc:'空を飛ぶ近接兵。空も攻撃できる。',stats:{hp:607,dmg:115,range:22,atk:2.0,speed:S_F,r:13,air:true,hitsAir:true}},
+  oneeye:{name:'隻眼の王',rarity:'LE',cost:6,type:'unit',emoji:'👁️',count:1,desc:'とても速く、川を跳び越える。範囲攻撃（地上だけ）。',stats:{hp:887,dmg:169,range:53,atk:1.2,speed:S_VF,r:14,jump:true,splash:30}},
+  chained:{name:'鎖の姫',rarity:'LE',cost:4,type:'unit',emoji:'⛓️',count:1,desc:'出たとき周りの敵を1.5秒しびれさせる。空も撃てる。',stats:{hp:356,dmg:81,range:132,atk:2.0,speed:S_N,r:11,hitsAir:true,proj:true,spawnStun:{r:110,dur:1.5}}},
+  gunner:{name:'冥府の砲手',rarity:'LE',cost:6,type:'unit',emoji:'🎇',count:1,desc:'力を溜めて撃つ、とても重い範囲攻撃（地上だけ）。遅い。',stats:{hp:937,dmg:719,range:119,atk:4.0,speed:S_S,r:14,proj:true,splash:40}},
+  summoner:{name:'魔神使い',rarity:'LE',cost:7,type:'unit',emoji:'📿',count:2,desc:'2体出る。7秒ごとに小魔神を呼ぶ。遠くから範囲攻撃。空も撃てる。',stats:{hp:436,dmg:48,range:187,atk:1.5,speed:S_N,r:11,hitsAir:true,proj:true,splash:25,summon:{key:'demon',n:1,every:7}}},
+  miasma:{name:'瘴気の女王',rarity:'LE',cost:4,type:'unit',emoji:'🦠',count:1,desc:'建物だけを狙う。周りに瘴気のダメージを与え続ける。川を跳び越える。',stats:{hp:1044,dmg:44,range:22,atk:1.8,speed:S_F,r:14,buildingsOnly:true,jump:true,poison:{dps:30,r:80}}},
+  flagmaiden:{name:'旗の聖女',rarity:'LE',cost:4,type:'unit',emoji:'🏳️',count:1,desc:'とても速い近接兵。倒れるとその場に、味方を8秒間速くする陣を残す。',stats:{hp:607,dmg:118,range:22,atk:0.7,speed:S_VF,r:12,deathZone:{r:90,dur:8,v:0.3}}},
+  bride:{name:'冥界の花嫁',rarity:'LE',cost:5,type:'unit',emoji:'🥀',count:1,desc:'空を飛び、建物だけを狙う。一撃がとても重い。',stats:{hp:935,dmg:678,range:22,atk:3.5,speed:S_N,r:14,air:true,buildingsOnly:true,splash:25}},
+  underking:{name:'冥王',rarity:'LE',cost:6,type:'unit',emoji:'🌑',count:1,desc:'とても硬い。倒れると1.5秒後に周りを巻き込んで自爆する。',stats:{hp:1733,dmg:108,range:22,atk:1.5,speed:S_N,r:16,deathBlast:{dmg:656,r:90,delay:1.5}}},
+  portal:{name:'転移の扉',rarity:'LE',cost:3,type:'spell',emoji:'🚪',radius:60,portal:true,desc:'タップした場所と同じ縦の列にいる味方を、その高さへ転移させる（体力85%）。'},
+  ward:{name:'守りの光',rarity:'LE',cost:2,type:'spell',emoji:'🔆',radius:100,ward:{v:0.3,dur:15},desc:'範囲内の味方の受けるダメージを15秒間30%減らす。'},
+  flamepillar:{name:'炎の柱',rarity:'LE',cost:2,type:'spell',emoji:'🧨',radius:50,dmg:157,delay:1,knock:70,desc:'1秒後に炎の柱が立ち、地上の敵を弾き飛ばす。'},
+  earthgiant:{name:'大地の巨神',rarity:'LE',cost:8,type:'unit',emoji:'⛰️',count:1,desc:'とても硬い巨神。殴った使い魔を弾き飛ばす。',stats:{hp:1798,dmg:297,range:26,atk:2.5,speed:S_S,r:19,knock:50}},
+  beauty:{name:'美の女神',rarity:'LE',cost:3,type:'unit',emoji:'🌸',count:1,desc:'出たとき周りの味方の最大体力を増やす。空も撃てる。',stats:{hp:199,dmg:59,range:110,atk:1.0,speed:S_N,r:10,hitsAir:true,proj:true,spawnBuff:{r:154,kind:'maxhp',v:99}}},
+  nightqueen:{name:'夜の魔女',rarity:'LE',cost:3,type:'unit',emoji:'😈',count:1,desc:'当てた敵が3秒間、50%多くダメージを受けるようになる。空も撃てる。',stats:{hp:218,dmg:40,range:176,atk:1.2,speed:S_N,r:10,hitsAir:true,proj:true,vuln:{v:0.5,dur:3}}},
+  tigers:{name:'虎人',rarity:'LE',cost:6,type:'unit',emoji:'🐯',count:2,desc:'2体出る強い近接兵。',stats:{hp:618,dmg:166,range:22,atk:1.4,speed:S_F,r:13}},
+  whiteunit:{name:'白き機兵',rarity:'LE',cost:5,type:'unit',emoji:'🤍',count:1,desc:'とても速い近接兵。付き添いの小型機が空にも光線を撃つ。',stats:{hp:746,dmg:108,range:22,atk:1.2,speed:S_VF,r:13,pod:{dmg:59,atk:1.5,range:139}}},
+  scoutunit:{name:'探査機兵',rarity:'LE',cost:4,type:'unit',emoji:'🛰️',count:1,desc:'とても速い。細かい連射で敵を止める。空も撃てる。',stats:{hp:373,dmg:19,range:154,atk:0.15,speed:S_VF,r:11,hitsAir:true,proj:true,hitStun:0.1}},
+  blackunit:{name:'黒き機兵',rarity:'LE',cost:5,type:'unit',emoji:'🖤',count:1,desc:'とても速い近接兵。走ると突撃して一撃が2倍。空も攻撃できる。',stats:{hp:682,dmg:109,range:22,atk:1.0,speed:S_VF,r:13,hitsAir:true,charge:true}},
+  dragonrider:{name:'竜騎士',rarity:'LE',cost:6,type:'unit',emoji:'🐉',count:1,desc:'竜に乗って空を飛ぶ。竜が倒れると、騎士が地上で突撃して戦い続ける。',stats:{hp:700,dmg:171,range:22,atk:1.1,speed:S_N,r:15,air:true,splash:30,transform:'rideronfoot'}},
+  songmaid:{name:'歌う人魚',rarity:'LE',cost:3,type:'unit',emoji:'🎶',count:1,desc:'5秒ごとに近くの味方を歌で強化する（攻撃+30%・被ダメージ-20%）。空も撃てる。',stats:{hp:399,dmg:112,range:110,atk:1.3,speed:S_N,r:10,hitsAir:true,proj:true,song:{every:5,dur:8}}},
+  snowhealer:{name:'白雪の癒し手',rarity:'LE',cost:3,type:'unit',emoji:'🍎',count:1,desc:'傷ついた味方がいれば回復し、いなければ攻撃する。空も撃てる。',stats:{hp:288,dmg:73,range:110,atk:1.8,speed:S_N,r:10,hitsAir:true,proj:true,heal:1.5}},
+  soulchooser:{name:'魂を選ぶ者',rarity:'LE',cost:6,type:'unit',emoji:'🪶',count:1,desc:'【推定】すでに自分の場にいるときは、魔法として範囲攻撃になる。',stats:{hp:900,dmg:180,range:22,atk:1.3,speed:S_F,r:14,renas:true}},
+  harvestblade:{name:'豊穣の剣神',rarity:'LE',cost:4,type:'unit',emoji:'🌾',count:1,desc:'【推定】倒れたとき周りの敵にダメージを与える。',stats:{hp:600,dmg:120,range:22,atk:1.2,speed:S_N,r:13,deathBlast:{dmg:300,r:80,delay:0}}},
+  crimsonblade:{name:'紅蓮の剣士',rarity:'LE',cost:3,type:'unit',emoji:'🌹',count:1,desc:'【推定】安いのに強い。ただし倒れると自分のマナを3失う。',stats:{hp:700,dmg:130,range:22,atk:1.1,speed:S_F,r:12,drain:3}},
+  commander:{name:'紅蓮の指揮官',rarity:'LE',cost:4,type:'unit',emoji:'🎖️',count:1,desc:'【推定】出たとき、周りの普通の近接兵に「突撃」を与える。',stats:{hp:650,dmg:110,range:22,atk:1.2,speed:S_N,r:13,spawnBuff:{r:154,kind:'charge'}}},
+  seal:{name:'刻印',rarity:'LE',cost:2,type:'spell',emoji:'🔏',radius:20,seal:true,desc:'次に使うロードスペルのマナが0になる。'},
+  heavymech:{name:'重装の機神',rarity:'LE',cost:8,type:'unit',emoji:'🦾',count:1,desc:'空を飛ぶ重い機神。遅い間隔で大きな範囲攻撃。',stats:{hp:1116,dmg:393,range:110,atk:4.5,speed:S_F,r:17,air:true,hitsAir:true,proj:true,splash:40}},
+  whitemech:{name:'白騎の機神',rarity:'LE',cost:5,type:'unit',emoji:'🏍️',count:1,desc:'出た直後に前へ高速で突進し、触れた敵にダメージ。突進中は攻撃を受けない。',stats:{hp:832,dmg:119,range:22,atk:1.4,speed:S_F,r:14,splash:25,dash:{dur:1.2,dmg:157}}},
+  redmech:{name:'紅の機神',rarity:'LE',cost:4,type:'unit',emoji:'🦿',count:1,desc:'敵をつかんで動けなくする、一撃の重い近接兵。',stats:{hp:858,dmg:429,range:22,atk:1.5,speed:S_F,r:14,root:true}},
+  demonblade:{name:'魔神の剣士',rarity:'LE',cost:6,type:'unit',emoji:'👿',count:1,desc:'倒れると魔神になってよみがえり、空を飛んで戦う。',stats:{hp:660,dmg:103,range:22,atk:1.1,speed:S_N,r:13,transform:'demonform'}},
+  arkprincess:{name:'聖櫃の姫',rarity:'LE',cost:3,type:'unit',emoji:'👸',count:1,desc:'当てた敵を0.5秒しびれさせる。空も撃てる。',stats:{hp:268,dmg:126,range:132,atk:2.0,speed:S_N,r:10,hitsAir:true,proj:true,hitStun:0.5}},
+  chargemage:{name:'溜めの魔導士',rarity:'LE',cost:4,type:'unit',emoji:'🔋',count:1,desc:'力を溜めて撃つ、とても重い一撃。空も撃てる。',stats:{hp:364,dmg:627,range:110,atk:4.0,speed:S_N,r:11,hitsAir:true,proj:true}},
+  redtower:{name:'紅の支配塔',rarity:'LE',cost:4,type:'building',emoji:'🟥',desc:'【推定】とても遠くまで超高速で撃つ建物（地上だけ）。建つまで4秒。35秒で崩れる。',stats:{hp:930,dmg:38,range:345,atk:0.5,r:15,proj:true,life:35,deployTime:4}},
+});
+
+const LORDS={
+  inspire:{name:'鼓舞の将',emoji:'📯',spell:'鼓舞の号令',cost:2,cd:30,radius:110,card:'rider',desc:'範囲内の味方の移動と攻撃が1.3倍速くなる（6秒）。初心者向け。'},
+  frost:{name:'氷結の将',emoji:'❄️',spell:'凍てつく呼び声',cost:3,cd:30,radius:90,card:'thunder',desc:'範囲内の敵を4秒間凍らせる。砦や本陣の攻撃も止まる。'},
+  guard:{name:'守護の将',emoji:'🛡️',spell:'守護の誓い',cost:2,cd:30,radius:110,card:'watch',desc:'範囲内の味方にバリアを張る。体力が高い兵ほど厚くなる（最大体力の35%）。'},
+  tide:{name:'潮流の将',emoji:'🌊',spell:'押し流す潮',cost:2,cd:30,radius:100,card:'kraken',desc:'範囲内の敵の使い魔を、水流で外側へ押し流して散らす（少しの間ふらつく）。上級者向け。'},
+};
+/* ---------- ガチャと育成の設定 ---------- */
+const RARITIES=['BR','SR','GR','LE'];
+const RATE={LE:0.12,GR:0.20,SR:0.30,BR:0.38};         // 1回1枚・LE 12%
+const DUP_SOUL={BR:30,SR:60,GR:200,LE:500};             // 重なったときのソウル
+const INIT_LV={BR:3,SR:3,GR:4,LE:5};                     // 手に入れた日から使える初期レベル
+const TOURN_LV={BR:6,SR:6,GR:5,LE:4};                    // 大会戦：レアほど低く揃える
+const MAX_LV=10,PULL_COST=100,PITY=50;
+const lvMult=lv=>1+0.08*(lv-5);
+const soulNeed=(k,lv)=>Math.round(DUP_SOUL[CARDS[k].rarity]*(lv-INIT_LV[CARDS[k].rarity]+1)*0.5);
+const goldNeed=lv=>150*lv;
+const STARTER=['knight','archer','goblin','golem','mermaid','fireball','dragon','rider','thunder','watch','kraken'];
+const COMMON_KEYS=Object.keys(CARDS).filter(k=>!CARDS[k].lord&&!CARDS[k].hidden);
+const DECK_KEYS=Object.keys(CARDS).filter(k=>!CARDS[k].hidden);
+const TEAMCOL=['#4a8cff','#ff5a5a'];
+
+/* ---------- 保存データ（この端末のブラウザだけに保存） ---------- */
+const SAVE_KEY='oujou-kessen-v1';
+function freshProfile(){
+  const cards={};for(const k of STARTER)cards[k]={lv:INIT_LV[CARDS[k].rarity],souls:0};
+  return{gems:1000,gold:500,pity:0,pulls:0,cards,deck:['knight','archer','goblin','golem','mermaid','fireball','dragon'],mode:'normal',seen:{}};
+}
+let P=freshProfile();
+try{const s=localStorage.getItem(SAVE_KEY);if(s){const d=JSON.parse(s);if(d&&d.cards)P=Object.assign(freshProfile(),d);}}catch(e){}
+// あとから増えた初期カード（ロード専用カードなど）を、古い保存データにも足す
+for(const k of STARTER)if(!P.cards[k])P.cards[k]={lv:INIT_LV[CARDS[k].rarity],souls:0};
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(P));}catch(e){}}
+
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const DPR=Math.min(2,window.devicePixelRatio||1);
+cv.width=W*DPR;cv.height=H*DPR;ctx.scale(DPR,DPR);
+const $=id=>document.getElementById(id);
+
+let G=null,nextId=1,lastTs=0;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+const BRIDGES=[[72,128],[272,328]];   // 川に架かる2本の橋（左右の砦の列）
+const onBridge=e=>BRIDGES.some(([a,b])=>e.x>=a&&e.x<=b);
+const inRiver=e=>Math.abs(e.y-MID)<RIVER&&!onBridge(e);
+const submerged=e=>e.water&&!e.isStruct&&inRiver(e);
+
+function mkSide(lord,deck7,levels){const d=shuffle([...deck7,LORDS[lord].card]);return{lord,levels,mana:5,hand:d.slice(0,4),queue:d.slice(4),lordCd:10,stars:0,think:1.5};}
+function mkEnt(team,o){
+  const e=Object.assign({id:nextId++,team,alive:true,cd:0,target:null,retarget:0,stunUntil:0,stunKind:'',buffUntil:0,spawnUntil:0,flash:0,shield:0,
+    speed:0,air:false,water:false,noRiverSlow:false,hitsAir:false,proj:false,splash:0,isStruct:false,buildingsOnly:false,kind:'unit'},o);
+  e.maxHp=e.hp;G.ents.push(e);return e;
+}
+function addStruct(team,kind,x,y,lv=5){
+  // 砦と本拠地の強さもプレイヤーのレベルで変わる（大会戦はLv5で固定）
+  const m=lvMult(lv);
+  const base=kind==='core'
+    ?{hp:Math.round(2112*m),dmg:Math.round(75*m),range:175,atk:1.0,r:26,emoji:'👑'}
+    :{hp:Math.round(1400*m),dmg:Math.round(55*m),range:165,atk:0.9,r:20,emoji:'🏰'};
+  return mkEnt(team,Object.assign(base,{x,y,kind,lv,isStruct:true,hitsAir:true,proj:true}));
+}
+function avgLevel(levels){const a=Object.values(levels);return Math.round(a.reduce((s,v)=>s+v,0)/a.length);}
+function levelsFor(team,deck){
+  const lv={};
+  for(const k of deck){
+    const r=CARDS[k].rarity;
+    if(P.mode==='tourn')lv[k]=TOURN_LV[r];
+    else if(team===0)lv[k]=P.cards[k].lv;
+  }
+  if(team===1&&P.mode!=='tourn'){
+    // 通常戦：自分のデッキの平均レベルに合わせた相手と当たる
+    const mine=[...P.deck,LORDS[G.sides[0].lord].card].map(k=>P.cards[k].lv);
+    const avg=Math.round(mine.reduce((a,b)=>a+b,0)/mine.length);
+    for(const k of deck)lv[k]=avg;
+  }
+  return lv;
+}
+function newGame(myLord){
+  nextId=1;
+  const keys=Object.keys(LORDS);
+  const enemyLord=keys[Math.random()*keys.length|0];
+  const enemyDeck=shuffle(COMMON_KEYS).slice(0,7);
+  G={t:0,time:180,overtime:false,ents:[],projs:[],fx:[],pending:[],zones:[],over:false,sides:[],selected:null,hover:null,myLord};
+  const myAll=[...P.deck,LORDS[myLord].card];
+  G.sides[0]=mkSide(myLord,P.deck,levelsFor(0,myAll));
+  G.sides[1]=mkSide(enemyLord,enemyDeck,levelsFor(1,[...enemyDeck,LORDS[enemyLord].card]));
+  const sl=t=>P.mode==='tourn'?5:avgLevel(G.sides[t].levels);
+  addStruct(0,'tower',100,590,sl(0));addStruct(0,'tower',300,590,sl(0));addStruct(0,'core',200,655,sl(0));
+  addStruct(1,'tower',100,110,sl(1));addStruct(1,'tower',300,110,sl(1));addStruct(1,'core',200,45,sl(1));
+  const el=G.sides[1].levels[enemyDeck[0]];
+  $('enemyLord').textContent=`${LORDS[enemyLord].emoji}${LORDS[enemyLord].name} Lv${el}`;
+  renderHand();
+}
+
+/* ---------- 出撃範囲（相手の砦を壊すと、その側だけ前に広がる） ---------- */
+function sideOpened(team,x){return G.ents.some(t=>t.kind==='tower'&&t.team!==team&&!t.alive&&((t.x<200)===(x<200)));}
+function zoneLimit(team,x){
+  if(team===0)return sideOpened(0,x)?MID-110:MID+30;
+  return sideOpened(1,x)?MID+110:MID-30;
+}
+function inZone(team,key,x,y){
+  if(key==='lord'||CARDS[key].type==='spell')return x>=0&&x<=W&&y>=0&&y<=H;
+  if(x<12||x>W-12)return false;
+  return team===0?(y>=zoneLimit(0,x)&&y<=H-12):(y>=12&&y<=zoneLimit(1,x));
+}
+function tryDeploy(team,key,x,y){
+  const s=G.sides[team],c=CARDS[key];
+  const idx=s.hand.indexOf(key);
+  if(idx<0)return false;
+  if(s.mana<c.cost){if(team===0)setInfo('マナが足りません');return false;}
+  if(!inZone(team,key,x,y)){if(team===0)setInfo('ここには出せません（青い枠の中に出してください）');return false;}
+  s.mana-=c.cost;
+  s.hand[idx]=s.queue.shift();s.queue.push(key);
+  deploy(team,key,x,y);
+  if(team===0){G.selected=null;renderHand();}
+  return true;
+}
+function scaledStats(st,m){
+  const o=Object.assign({},st);o.hp=Math.round(st.hp*m);o.dmg=Math.round(st.dmg*m);
+  for(const k of ['spawnBlast','deathBlast','pod','poison','spawnZone','dash'])if(st[k]){o[k]=Object.assign({},st[k]);if(st[k].dmg!=null)o[k].dmg=st[k].dmg*m;if(st[k].dps!=null)o[k].dps=st[k].dps*m;}
+  if(st.barrier)o.barrier=st.barrier*m;
+  return o;
+}
+/* ---------- 一時的な強化・弱体（buffs） ---------- */
+function addBuff(e,k,v,dur){(e.buffs||(e.buffs=[])).push({k,v,until:G.t+dur});}
+function mulOf(e,k){let m=1;if(e.buffs){e.buffs=e.buffs.filter(b=>b.until>G.t);for(const b of e.buffs)if(b.k===k)m+=b.v;}return Math.max(0.1,m);}
+const dmgOut=e=>e.dmg*mulOf(e,'dmg')*(e.auraDmg||1);
+const front=team=>team===0?-1:1;   // 相手陣地の方向（y）
+
+/* ---------- 出撃 ---------- */
+function spawnUnit(team,key,x,y,lv,extra={}){
+  const c=CARDS[key],st=scaledStats(c.stats,lvMult(lv));
+  const bld=c.type==='building';
+  const e=mkEnt(team,Object.assign(st,{x:clamp(x,10,W-10),y:clamp(y,10,H-10),key,lv,emoji:c.emoji,spawnUntil:G.t+(bld?(st.deployTime||0.6):1)},bld?{kind:'building',isStruct:true}:{},extra));
+  if(st.barrier)e.shield=st.barrier;
+  if(st.sleep)e.asleep=true;
+  if(st.summon)e.sumT=st.summon.every*0.6;
+  if(st.clones)e.cloneT=2;
+  if(st.song)e.songT=1;
+  if(st.manaGen)e.manaT=st.manaGen;
+  e.podCd=0;
+  return e;
+}
+function onSpawn(e){
+  const st=e;
+  if(st.spawnStun)for(const o of G.ents)if(o.alive&&o.team!==e.team&&!o.isStruct&&dist(o,e)<=st.spawnStun.r){o.stunUntil=Math.max(o.stunUntil,G.t+1+st.spawnStun.dur);o.stunKind='zap';}
+  if(st.spawnBlast)G.pending.push({at:e.spawnUntil,blast:{team:e.team,x:e.x,y:e.y,r:st.spawnBlast.r,dmg:st.spawnBlast.dmg,air:true}});
+  if(st.spawnBuff)for(const o of G.ents){
+    if(!o.alive||o.team!==e.team||o.isStruct||dist(o,e)>st.spawnBuff.r)continue;
+    const b=st.spawnBuff;
+    if(b.kind==='taken')addBuff(o,'taken',b.v,b.dur);
+    else if(b.kind==='maxhp'&&o!==e){const v=b.v*lvMult(e.lv);o.maxHp+=v;o.hp+=v;}
+    else if(b.kind==='charge'&&o!==e&&o.range<=26&&!o.air&&!o.proj)o.charge=true;
+  }
+  if(st.dash)e.dashUntil=e.spawnUntil+st.dash.dur;
+  if(st.moveDelay)e.moveUntil=e.spawnUntil+st.moveDelay;
+  if(st.spawnZone){const z=st.spawnZone;G.zones.push({type:'dot',x:e.x,y:e.y+front(e.team)*z.ahead,r:z.r,until:e.spawnUntil+z.dur,from:e.spawnUntil,team:e.team,dps:z.dps,bdps:z.dps*0.35,col:'#c06bff'});}
+}
+function tryDeploy(team,key,x,y){
+  const s=G.sides[team],c=CARDS[key];
+  const idx=s.hand.indexOf(key);
+  if(idx<0)return false;
+  if(s.mana<c.cost){if(team===0)setInfo('マナが足りません');return false;}
+  if(!inZone(team,key,x,y)){if(team===0)setInfo('ここには出せません（青い枠の中に出してください）');return false;}
+  s.mana-=c.cost;
+  s.hand[idx]=s.queue.shift();s.queue.push(key);
+  deploy(team,key,x,y);
+  if(team===0){G.selected=null;renderHand();}
+  return true;
+}
+function deploy(team,key,x,y){
+  const c=CARDS[key],lv=G.sides[team].levels[key]||5,m=lvMult(lv);
+  // 「魂を選ぶ者」：自分の場にすでにいれば、魔法として範囲攻撃になる
+  if(c.stats&&c.stats.renas&&G.ents.some(e=>e.alive&&e.team===team&&e.key===key)){splashAt(team,x,y,70,c.stats.dmg*1.5*m,0.3);return;}
+  if(c.type==='spell'){
+    if(c.delay&&!deploy._now){
+      G.fx.push({x,y,r:c.radius,t:0,max:c.delay,col:'#ffb36b',ring:true});
+      G.pending.push({at:G.t+c.delay,spell:{team,key,x,y}});
+      return;
+    }
+    castSpell(team,key,x,y,m);
+    return;
+  }
+  const n=c.type==='building'?1:c.count;
+  for(let i=0;i<n;i++){
+    const a=i/n*Math.PI*2,rr=n>8?26:n>4?20:n>1?14:0;
+    const e=spawnUnit(team,key,x+Math.cos(a)*rr,y+Math.sin(a)*rr,lv);
+    if(i===0)onSpawn(e);
+  }
+}
+function castSpell(team,key,x,y,m){
+  const c=CARDS[key],s=G.sides[team];
+  G.fx.push({x,y,r:c.radius,t:0,max:0.45,col:c.dot?'#9be36b':c.pull?'#cfe8ff':key==='fireball'?'#ff8a3c':'#9fd8ff',ring:true});
+  if(c.dmg){
+    for(const e of G.ents){
+      if(!e.alive||e.team===team||(submerged(e)&&!c.hitsWater))continue;
+      if(Math.hypot(e.x-x,e.y-y)<=c.radius+e.r*0.5){
+        if(c.knock&&e.air)continue;     // 炎の柱は地上だけ
+        damage(e,(e.isStruct?c.dmg*0.35:c.dmg)*m);
+        if(c.stun&&!e.isStruct){e.stunUntil=Math.max(e.stunUntil,G.t+c.stun);e.stunKind='zap';}
+        if(c.knock&&!e.isStruct)knockback(e,x,y,c.knock);
+      }
+    }
+  }
+  if(c.dot)G.zones.push({type:'dot',x,y,r:c.radius,until:G.t+c.dot.dur,team,dps:c.dot.dps*m,bdps:c.dot.bdps*m,col:'#9be36b'});
+  if(c.pull)G.zones.push({type:'pull',x,y,r:c.radius,until:G.t+c.pull.dur,team,col:'#cfe8ff'});
+  if(c.haste||c.ward)for(const e of G.ents)if(e.alive&&e.team===team&&!e.isStruct&&Math.hypot(e.x-x,e.y-y)<=c.radius){
+    if(c.haste)addBuff(e,'speed',c.haste.v,c.haste.dur);
+    if(c.ward)addBuff(e,'taken',-c.ward.v,c.ward.dur);
+  }
+  if(c.summon){
+    const sm=c.summon,lv=s.levels[key]||5;
+    if(sm.stream)for(let i=0;i<sm.n;i++)G.pending.push({at:G.t+i*sm.stream,spawn:{team,key:sm.key,x:x+(Math.random()*40-20),y:y+(Math.random()*30-15),lv}});
+    else for(let i=0;i<sm.n;i++)spawnUnit(team,sm.key,x+(i-1)*16,y,lv);
+  }
+  if(c.portal)for(const e of G.ents)if(e.alive&&e.team===team&&!e.isStruct&&Math.abs(e.x-x)<=c.radius){e.y=y;e.hp*=0.85;e.target=null;G.fx.push({x:e.x,y,r:16,t:0,max:0.4,col:'#d58cff',ring:true});}
+  if(c.healSpell)for(let i=0;i<c.healSpell.times;i++)G.pending.push({at:G.t+i*c.healSpell.every,heal:{team,x,y,r:c.radius,amt:c.healSpell.amt*m}});
+  if(c.seal){s.freeLord=true;if(team===0)setInfo('刻印：次のロードスペルはマナ0');}
+}
+function knockback(e,x,y,px){
+  const d=Math.hypot(e.x-x,e.y-y)||1,w=px*Math.min(1.5,14/Math.max(6,e.r));   // 軽い者ほど大きく飛ぶ
+  e.x=clamp(e.x+(e.x-x)/d*w,8,W-8);e.y=clamp(e.y+(e.y-y)/d*w,8,H-8);e.target=null;
+}
+
+/* ---------- ロードスペル ---------- */
+function castLord(team,x,y){
+  const s=G.sides[team],L=LORDS[s.lord],cost=s.freeLord?0:L.cost;
+  if(s.lordCd>0){if(team===0)setInfo(`あと${Math.ceil(s.lordCd)}秒で使えます`);return false;}
+  if(s.mana<cost){if(team===0)setInfo('マナが足りません');return false;}
+  s.mana-=cost;s.lordCd=L.cd;s.freeLord=false;
+  const col={inspire:'#ffd166',frost:'#9fe3ff',guard:'#7cf0c0',tide:'#5fb4ff'}[s.lord];
+  G.fx.push({x,y,r:L.radius,t:0,max:0.6,col,ring:true});
+  for(const e of G.ents){
+    if(!e.alive||Math.hypot(e.x-x,e.y-y)>L.radius+e.r*0.5)continue;
+    if(s.lord==='tide'){
+      if(e.team!==team&&!e.isStruct&&!submerged(e)){
+        const d=Math.hypot(e.x-x,e.y-y)||1,push=40+70*(1-Math.min(1,d/L.radius));
+        e.x=clamp(e.x+(e.x-x)/d*push,8,W-8);e.y=clamp(e.y+(e.y-y)/d*push,8,H-8);
+        e.stunUntil=Math.max(e.stunUntil,G.t+0.6);e.stunKind='zap';e.target=null;
+      }
+    }else if(s.lord==='frost'){
+      if(e.team!==team&&!submerged(e)){e.stunUntil=Math.max(e.stunUntil,G.t+4);e.stunKind='ice';}
+    }else if(e.team===team&&!e.isStruct){
+      if(s.lord==='inspire')e.buffUntil=G.t+6;
+      else e.shield=Math.max(e.shield,e.maxHp*0.35);
+    }
+  }
+  setInfo((team===0?'':'敵の')+`${L.spell}！`);
+  if(team===0){G.selected=null;updateUI();}
+  return true;
+}
+
+/* ---------- 戦闘 ---------- */
+function canHit(e,t){
+  if(!t.alive||t.team===e.team)return false;
+  if(t.kind==='core'&&t.locked)return false;
+  if(t.air&&!e.hitsAir)return false;
+  if(submerged(t)&&!e.hitsWater)return false;
+  if(t.dashUntil>G.t)return false;
+  return true;
+}
+function findTarget(e){
+  let best=null,bd=1e9;
+  if(e.isStruct){
+    for(const t of G.ents){if(t.isStruct||!canHit(e,t))continue;const d=dist(e,t);if(d<=e.range+t.r&&d<bd){bd=d;best=t;}}
+    return best;
+  }
+  const sight=e.sight||SIGHT;
+  if(!e.buildingsOnly){
+    for(const t of G.ents){if(t.isStruct||!canHit(e,t))continue;const d=dist(e,t);if(d<=sight&&d<bd){bd=d;best=t;}}
+    if(best||e.unitOnly)return best;
+  }
+  for(const t of G.ents){if(!t.isStruct||!canHit(e,t))continue;const d=dist(e,t);if(d<bd){bd=d;best=t;}}
+  return best;
+}
+function damage(e,amt){
+  if(!e.alive)return;
+  if(e.kind==='core'&&e.locked)return;
+  if(e.dashUntil>G.t)return;               // 突進中は攻撃を受けない
+  amt*=mulOf(e,'taken');
+  if(e.asleep){e.asleep=false;e.target=null;}
+  if(e.shield>0){const a=Math.min(e.shield,amt);e.shield-=a;amt-=a;}
+  e.hp-=amt;e.flash=0.12;
+  if(e.hp<=0){
+    e.alive=false;e.hp=0;
+    G.fx.push({x:e.x,y:e.y,r:e.r*1.6,t:0,max:0.5,col:'#ffffff',ring:false});
+    onDeath(e);
+    if(e.kind==='tower'){
+      G.sides[1-e.team].stars++;
+      if(G.overtime)endGame(e.team===1?'win':'lose',e.team===1?'延長戦で先に砦を壊した！':'延長戦で先に砦を壊された…');
+      else if(e.team===1)setInfo('砦を壊した！ その側の出撃範囲が前に広がり、本陣の守りが解けた');
+      else setInfo('砦を壊された… 本陣が狙われます');
+    }
+    if(e.kind==='core'){G.sides[1-e.team].stars=3;endGame(e.team===1?'win':'lose',e.team===1?'敵の本陣を落とした！':'自分の本陣が落とされた…');}
+  }
+}
+function onDeath(e){
+  if(e.revive&&!e.revived)G.pending.push({at:G.t+3,ent:e});
+  if(e.deathSummon)for(let i=0;i<e.deathSummon.n;i++){const a=i/e.deathSummon.n*Math.PI*2;spawnUnit(e.team,e.deathSummon.key,e.x+Math.cos(a)*18,e.y+Math.sin(a)*18,e.lv,{spawnUntil:G.t+0.3});}
+  if(e.deathBlast){G.pending.push({at:G.t+e.deathBlast.delay,blast:{team:e.team,x:e.x,y:e.y,r:e.deathBlast.r,dmg:e.deathBlast.dmg,air:true}});if(e.deathBlast.delay)G.fx.push({x:e.x,y:e.y,r:e.deathBlast.r,t:0,max:e.deathBlast.delay,col:'#ff5a5a',ring:true});}
+  if(e.transform){spawnUnit(e.team,e.transform,e.x,e.y,e.lv,{spawnUntil:G.t+0.4});G.fx.push({x:e.x,y:e.y,r:30,t:0,max:0.6,col:'#d58cff',ring:true});}
+  if(e.deathZone)G.zones.push({type:'boost',x:e.x,y:e.y,r:e.deathZone.r,until:G.t+e.deathZone.dur,team:e.team,v:e.deathZone.v,col:'#ffd166'});
+  if(e.drain){const s=G.sides[e.team];s.mana=Math.max(0,s.mana-e.drain);}
+  if(e.clones)for(const o of G.ents)if(o.alive&&o.cloneOf===e.id){o.alive=false;}
+}
+function splashAt(team,x,y,radius,dmg,stun,air=true){
+  G.fx.push({x,y,r:radius,t:0,max:0.3,col:'#ff9f43',ring:true});
+  for(const e of G.ents)if(e.alive&&e.team!==team&&!submerged(e)&&(air||!e.air)&&Math.hypot(e.x-x,e.y-y)<=radius+e.r*0.5){
+    damage(e,dmg);if(stun&&!e.isStruct){e.stunUntil=Math.max(e.stunUntil,G.t+stun);e.stunKind='zap';}
+  }
+}
+// 当たったときの追加効果（しびれ・弾き飛ばし・拘束・被ダメージ増加・道連れ）
+function onHit(src,t){
+  if(!t.alive||t.isStruct)return;
+  if(src.hitStun){t.stunUntil=Math.max(t.stunUntil,G.t+src.hitStun);t.stunKind='zap';}
+  if(src.knock)knockback(t,src.x,src.y,src.knock);
+  if(src.root)t.rootUntil=G.t+src.atk+0.2;
+  if(src.vuln)addBuff(t,'taken',src.vuln.v,src.vuln.dur);
+  if(src.lichHits){src.lichN=src.lichT===t.id?(src.lichN||0)+1:1;src.lichT=t.id;
+    if(src.lichN>=src.lichHits){src.lichN=0;G.fx.push({x:t.x,y:t.y,r:20,t:0,max:0.5,col:'#b06bff',ring:true});damage(t,1e9);}}
+}
+function attack(e,t){
+  let dmg=dmgOut(e);
+  if(e.ramp){e.rampN=e.lastT===t.id?Math.min((e.rampN||0)+1,60):0;e.lastT=t.id;dmg*=Math.min(e.ramp,1+0.2*e.rampN);}
+  if(e.charge&&e.charged){dmg*=2;e.charged=false;e.run=0;G.fx.push({x:t.x,y:t.y,r:18,t:0,max:0.3,col:'#ffd166',ring:true});}
+  if(e.proj){G.projs.push({x:e.x,y:e.y,tx:t.x,ty:t.y,tgt:t,dmg,splash:e.splash,team:e.team,src:e,air:e.hitsAir});return;}
+  if(e.kamikaze){splashAt(e.team,e.x,e.y,e.splash,dmg,e.stun);e.alive=false;onDeath(e);return;}
+  if(e.splash){
+    for(const o of G.ents)if(o.alive&&o.team!==e.team&&canHit(e,o)&&dist(o,t)<=e.splash+o.r*0.5){damage(o,dmg);onHit(e,o);}
+    G.fx.push({x:t.x,y:t.y,r:e.splash,t:0,max:0.2,col:'#fff',ring:true});
+    return;
+  }
+  damage(t,dmg);onHit(e,t);G.fx.push({x:t.x,y:t.y,r:6,t:0,max:0.15,col:'#fff',ring:false});
+}
+function updateEnt(e,dt){
+  if(e.flash>0)e.flash-=dt;
+  if(e.kind==='building'&&e.life){e.hp-=e.maxHp/e.life*dt;if(e.hp<=0){e.alive=false;onDeath(e);return;}}
+  if(G.t<e.spawnUntil||G.t<e.stunUntil||e.asleep)return;
+  const zb=e.zoneBoost>G.t?1.3:1;
+  const passiveOnly=e.isStruct&&e.kind==='building'&&!e.dmg;
+  const mult=(G.t<e.buffUntil?1.3:1)*zb;
+  // 時間で起きること
+  if(e.manaGen&&(e.manaT-=dt)<=0){const s=G.sides[e.team];s.mana=Math.min(10,s.mana+1);e.manaT=e.manaGen;G.fx.push({x:e.x,y:e.y,r:22,t:0,max:0.5,col:'#c45cff',ring:true});}
+  if(e.summon&&(e.sumT-=dt)<=0){for(let i=0;i<e.summon.n;i++)spawnUnit(e.team,e.summon.key,e.x+(i-(e.summon.n-1)/2)*16,e.y+front(e.team)*22,e.lv,{spawnUntil:G.t+0.4});e.sumT=e.summon.every;}
+  if(e.clones&&(e.cloneT-=dt)<=0){
+    if(G.ents.filter(o=>o.alive&&o.cloneOf===e.id).length<e.clones.max){
+      const c=mkEnt(e.team,{x:e.x+(Math.random()*30-15),y:e.y+(Math.random()*20-10),hp:1,dmg:e.dmg,range:e.range,atk:e.atk,speed:e.speed,r:e.r*0.9,hitsAir:e.hitsAir,proj:e.proj,emoji:e.emoji,cloneOf:e.id,spawnUntil:G.t+0.3,lv:e.lv});
+      c.maxHp=1;
+    }
+    e.cloneT=e.clones.every;
+  }
+  if(e.poison)for(const o of G.ents)if(o.alive&&o.team!==e.team&&!submerged(o)&&dist(o,e)<=e.poison.r)damage(o,e.poison.dps*dt*(o.isStruct?0.35:1));
+  if(e.song&&(e.songT-=dt)<=0){
+    const ally=G.ents.filter(o=>o.alive&&o.team===e.team&&!o.isStruct&&o!==e&&dist(o,e)<=e.range+40&&!(o.buffs||[]).some(b=>b.k==='dmg'&&b.until>G.t)).sort((a,b)=>dist(a,e)-dist(b,e))[0];
+    if(ally){addBuff(ally,'dmg',0.3,e.song.dur);addBuff(ally,'taken',-0.2,e.song.dur);G.fx.push({x:ally.x,y:ally.y,r:18,t:0,max:0.5,col:'#ffb6e6',ring:true});}
+    e.songT=e.song.every;
+  }
+  if(e.pod&&(e.podCd-=dt)<=0){
+    const t=G.ents.filter(o=>o.alive&&o.team!==e.team&&!o.isStruct&&!submerged(o)&&!(o.dashUntil>G.t)&&dist(o,e)<=e.pod.range).sort((a,b)=>dist(a,e)-dist(b,e))[0];
+    if(t){G.projs.push({x:e.x+10,y:e.y-10,tx:t.x,ty:t.y,tgt:t,dmg:e.pod.dmg,splash:0,team:e.team,src:null});e.podCd=e.pod.atk;}
+  }
+  if(passiveOnly)return;
+  // 突進（出た直後）
+  if(e.dashUntil>G.t){
+    e.y+=front(e.team)*220*dt;e.y=clamp(e.y,8,H-8);
+    for(const o of G.ents)if(o.alive&&o.team!==e.team&&!o.isStruct&&!o.air&&dist(o,e)<e.r+o.r+4&&!(e.dashHit||(e.dashHit=new Set())).has(o.id)){e.dashHit.add(o.id);damage(o,e.dash.dmg);knockback(o,e.x,e.y,40);}
+    return;
+  }
+  e.cd-=dt*mult;e.retarget-=dt;
+  // 回復役：傷ついた味方がいれば回復を優先
+  if(e.heal){
+    const hurt=G.ents.filter(o=>o.alive&&o.team===e.team&&!o.isStruct&&o!==e&&o.hp<o.maxHp*0.95&&dist(o,e)<=e.range+o.r).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
+    if(hurt){if(e.cd<=0){hurt.hp=Math.min(hurt.maxHp,hurt.hp+e.dmg*e.heal);e.cd=e.atk;G.fx.push({x:hurt.x,y:hurt.y,r:14,t:0,max:0.4,col:'#7cf0a0',ring:true});}return;}
+  }
+  if(!e.target||!canHit(e,e.target)||e.retarget<=0){e.target=findTarget(e);e.retarget=0.35;}
+  const t=e.target;if(!t)return;
+  const d=dist(e,t),reach=((submerged(e)&&e.waterRange)||e.range)+t.r+e.r*0.3;
+  if(d<=reach){
+    if(e.cd<=0){attack(e,t);e.cd=e.atk;}
+  }else if(e.speed&&!(e.moveUntil>G.t)&&!(e.rootUntil>G.t)){
+    let sp=e.speed*mult*mulOf(e,'speed');
+    if(!e.air&&inRiver(e)){if(e.water)sp*=1.7;else if(e.jump)sp*=1.6;else if(!e.noRiverSlow)sp*=0.5;}
+    if(e.charge){e.run=(e.run||0)+sp*dt;if(e.run>70)e.charged=true;if(e.charged)sp*=1.4;}
+    sp*=dt;
+    e.x+=(t.x-e.x)/d*sp;e.y+=(t.y-e.y)/d*sp;
+  }
+}
+// オーラ（周りの敵を弱くする／味方を強くする）と、地面に残る効果
+function updateAuras(dt){
+  for(const e of G.ents)e.auraDmg=1;
+  for(const s of G.ents){
+    if(!s.alive||G.t<s.spawnUntil)continue;
+    if(s.aura)for(const o of G.ents)if(o.alive&&o.team!==s.team&&dist(o,s)<=s.aura.r)o.auraDmg=Math.min(o.auraDmg,1-s.aura.v);
+    if(s.buffAura)for(const o of G.ents)if(o.alive&&o.team===s.team&&!o.isStruct&&dist(o,s)<=s.buffAura.r)o.auraDmg*=1+s.buffAura.v;
+  }
+  for(const z of G.zones){
+    if(z.from&&G.t<z.from)continue;
+    for(const o of G.ents){
+      if(!o.alive||Math.hypot(o.x-z.x,o.y-z.y)>z.r+o.r*0.5)continue;
+      if(z.type==='dot'&&o.team!==z.team&&!submerged(o))damage(o,(o.isStruct?z.bdps:z.dps)*dt);
+      else if(z.type==='pull'&&o.team!==z.team&&!o.isStruct){const d=Math.hypot(o.x-z.x,o.y-z.y)||1;const p=Math.min(d,70*dt);o.x-=(o.x-z.x)/d*p;o.y-=(o.y-z.y)/d*p;}
+      else if(z.type==='boost'&&o.team===z.team&&!o.isStruct)o.zoneBoost=G.t+0.15;
+    }
+  }
+  G.zones=G.zones.filter(z=>z.until>G.t);
+}
+function separate(){
+  const us=G.ents.filter(e=>e.alive);
+  for(let i=0;i<us.length;i++)for(let j=i+1;j<us.length;j++){
+    const a=us[i],b=us[j];
+    if(a.air!==b.air)continue;
+    if(a.isStruct&&b.isStruct)continue;
+    const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||0.01,min=(a.r+b.r)*0.9;
+    if(d<min){
+      const p=(min-d),nx=dx/d,ny=dy/d;
+      if(a.isStruct){b.x+=nx*p;b.y+=ny*p;}
+      else if(b.isStruct){a.x-=nx*p;a.y-=ny*p;}
+      else{a.x-=nx*p/2;a.y-=ny*p/2;b.x+=nx*p/2;b.y+=ny*p/2;}
+    }
+  }
+  for(const e of us)if(!e.isStruct){e.x=clamp(e.x,8,W-8);e.y=clamp(e.y,8,H-8);}
+}
+function updateProjs(dt){
+  for(const p of G.projs){
+    if(p.tgt.alive){p.tx=p.tgt.x;p.ty=p.tgt.y;}
+    const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy),sp=420*dt;
+    if(d<=sp){
+      p.done=true;
+      if(p.splash)splashAt(p.team,p.tx,p.ty,p.splash,p.dmg,0,p.air!==false);
+      else if(p.tgt.alive&&(!submerged(p.tgt)||(p.src&&p.src.hitsWater))){damage(p.tgt,p.dmg);if(p.src)onHit(p.src,p.tgt);}
+    }else{p.x+=dx/d*sp;p.y+=dy/d*sp;}
+  }
+  G.projs=G.projs.filter(p=>!p.done);
+}
+function updatePending(){
+  for(const q of G.pending){
+    if(G.t<q.at)continue;q.done=true;
+    if(q.spell){deploy._now=true;deploy(q.spell.team,q.spell.key,q.spell.x,q.spell.y);deploy._now=false;continue;}
+    if(q.blast){splashAt(q.blast.team,q.blast.x,q.blast.y,q.blast.r,q.blast.dmg,0,q.blast.air);continue;}
+    if(q.spawn){spawnUnit(q.spawn.team,q.spawn.key,q.spawn.x,q.spawn.y,q.spawn.lv,{spawnUntil:G.t+0.3});continue;}
+    if(q.heal){const h=q.heal;const t=G.ents.filter(o=>o.alive&&o.team===h.team&&!o.isStruct&&o.hp<o.maxHp&&Math.hypot(o.x-h.x,o.y-h.y)<=h.r).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
+      if(t){t.hp=Math.min(t.maxHp,t.hp+h.amt);G.fx.push({x:t.x,y:t.y,r:16,t:0,max:0.5,col:'#7cf0a0',ring:true});}continue;}
+    const o=q.ent;
+    const e=mkEnt(o.team,{x:o.x,y:o.y,hp:o.maxHp*0.6,dmg:o.dmg,range:o.range,atk:o.atk,speed:o.speed,r:o.r,air:o.air,hitsAir:o.hitsAir,proj:o.proj,emoji:o.emoji,revive:true,revived:true,spawnUntil:G.t+0.5,key:o.key,lv:o.lv});
+    e.maxHp=o.maxHp;
+    G.fx.push({x:o.x,y:o.y,r:30,t:0,max:0.6,col:'#ffb347',ring:true});
+  }
+  G.pending=G.pending.filter(q=>!q.done);
+}
+
+/* ---------- 敵AI ---------- */
+function bestCluster(list,radius){
+  let best=null,bc=0;
+  for(const u of list){const c=list.filter(o=>dist(o,u)<=radius).length;if(c>bc){bc=c;best=u;}}
+  return {at:best,count:bc};
+}
+// T＝AIが動かす側。T=1（上側）の座標で考え、T=0のときは上下を反転して使う
+const fy=(T,y)=>T===1?y:H-y;
+function aiLord(T=1){
+  const O=1-T,s=G.sides[T],L=LORDS[s.lord];
+  if(s.lordCd>0||s.mana<L.cost+1)return false;
+  if(s.lord==='frost'||s.lord==='tide'){
+    const foes=G.ents.filter(e=>e.alive&&e.team===O&&!e.isStruct&&fy(T,e.y)<MID+40);
+    const b=bestCluster(foes,L.radius);
+    return b.count>=2?castLord(T,b.at.x,b.at.y):false;
+  }
+  const mine=G.ents.filter(e=>e.alive&&e.team===T&&!e.isStruct&&G.t>=e.spawnUntil);
+  const b=bestCluster(mine,L.radius);
+  if(!b.at)return false;
+  const foeNear=G.ents.some(e=>e.alive&&e.team===O&&dist(e,b.at)<140);
+  if((s.lord==='inspire'&&b.count>=3)||(s.lord==='guard'&&b.count>=2&&foeNear))return castLord(T,b.at.x,b.at.y);
+  return false;
+}
+function aiUpdate(dt,T=1){
+  const O=1-T,s=G.sides[T];
+  s.think-=dt;if(s.think>0)return;
+  s.think=0.6+Math.random()*0.6;
+  if(aiLord(T))return;
+  const can=k=>CARDS[k].cost<=s.mana;
+  const limM=x=>fy(T,zoneLimit(T,x));   // 反転した座標での「出せる一番前」
+  const threats=G.ents.filter(e=>e.alive&&e.team===O&&!e.isStruct&&!submerged(e)&&fy(T,e.y)<430).sort((a,b)=>fy(T,a.y)-fy(T,b.y));
+  if(threats.length){
+    const t=threats[0],ty=fy(T,t.y);
+    const near=threats.filter(o=>dist(o,t)<75);
+    if(near.length>=3){
+      const sp=s.hand.find(k=>{const c=CARDS[k];return c.type==='spell'&&(c.dmg||c.dot||c.pull)&&can(k);});
+      if(sp){const cx=near.reduce((a,o)=>a+o.x,0)/near.length,cy=near.reduce((a,o)=>a+o.y,0)/near.length;tryDeploy(T,sp,cx,cy);return;}
+    }
+    let opts=s.hand.filter(k=>CARDS[k].type!=='spell'&&!CARDS[k].stats.buildingsOnly&&can(k));
+    if(t.air)opts=opts.filter(k=>CARDS[k].stats.hitsAir);
+    if(!opts.length)return;
+    const k=opts[Math.random()*opts.length|0];
+    const x=clamp(t.x+(Math.random()*30-15),15,W-15);
+    const ym=CARDS[k].type==='building'?clamp(ty-110,150,limM(x)):clamp(ty-80,30,limM(x));
+    tryDeploy(T,k,x,fy(T,ym));
+    return;
+  }
+  const util=s.hand.find(k=>{const c=CARDS[k];return c.type==='spell'&&!(c.dmg||c.dot||c.pull)&&can(k);});
+  if(util&&s.mana>=7){
+    const c=CARDS[util],mine=G.ents.filter(e=>e.alive&&e.team===T&&!e.isStruct);
+    const b=bestCluster(mine,c.radius||80);
+    const core=G.ents.find(e=>e.kind==='core'&&e.team===T);
+    let px=b.at?b.at.x:core.x,py=b.at?b.at.y:core.y+front(T)*60;
+    if(c.summon){px=100+Math.random()*200;py=fy(T,limM(px)-20);}
+    if(c.portal&&b.at){py=b.at.y+front(T)*120;}
+    tryDeploy(T,util,clamp(px,15,W-15),clamp(py,15,H-15));return;
+  }
+  if(s.mana>=8.5||(s.mana>=6&&Math.random()<0.15)){
+    const opts=s.hand.filter(k=>CARDS[k].type==='unit'&&can(k));
+    if(!opts.length)return;
+    const big=opts.find(k=>CARDS[k].stats.buildingsOnly);
+    const k=big||opts[Math.random()*opts.length|0];
+    const towers=G.ents.filter(e=>e.alive&&e.team===O&&e.kind==='tower').sort((a,b)=>a.hp-b.hp);
+    let lx=towers.length?towers[0].x:200;
+    if(sideOpened(T,100))lx=100;else if(sideOpened(T,300))lx=300;
+    lx+=Math.random()*40-20;
+    tryDeploy(T,k,lx,fy(T,big?Math.min(200,limM(lx)):limM(lx)-10));
+  }
+}
+
+/* ---------- 進行 ---------- */
+function grantRewards(res){
+  const R={win:{gold:300,gems:120,cards:3},draw:{gold:180,gems:70,cards:2},lose:{gold:100,gems:40,cards:1}}[res];
+  P.gold+=R.gold;P.gems+=R.gems;
+  const owned=Object.keys(P.cards),got=[];
+  for(let i=0;i<R.cards;i++){
+    const k=owned[Math.random()*owned.length|0];
+    const n=Math.round(DUP_SOUL[CARDS[k].rarity]*0.4);
+    P.cards[k].souls+=n;got.push(`${CARDS[k].emoji}${CARDS[k].name} ソウル+${n}`);
+  }
+  save();
+  return {R,got};
+}
+function endGame(res,why){
+  if(G.over)return;
+  G.over=true;
+  const {R,got}=grantRewards(res);
+  const title=res==='win'?'勝利！':res==='lose'?'敗北…':'引き分け';
+  const ov=$('overlay');
+  ov.innerHTML=`<div class="result"><h1>${title}</h1><p>${why}</p><p>自分 ★${G.sides[0].stars} ／ 敵 ★${G.sides[1].stars}</p>
+    <h2>報酬</h2><div class="reward"><span>💎+${R.gems}</span><span>🪙+${R.gold}</span></div>
+    <p>${got.join('<br>')}</p>
+    <div class="row" style="margin-top:8px"><button class="btn" id="againBtn">もう一度（${LORDS[G.myLord].name}）</button><button class="btn sub" id="menuBtn">メニューへ</button></div></div>`;
+  ov.classList.remove('hidden');
+  const lord=G.myLord;
+  $('againBtn').onclick=()=>start(lord);
+  $('menuBtn').onclick=()=>showMenu('battle');
+}
+function timeUp(){
+  const a=G.sides[0].stars,b=G.sides[1].stars;
+  if(a!==b)return endGame(a>b?'win':'lose','時間切れ：壊した砦の数で判定');
+  if(!G.overtime){G.overtime=true;G.time=60;setInfo('延長戦！ 1分以内に先に砦を壊したほうが勝ち（マナ2倍）');return;}
+  const ratio=team=>G.ents.filter(e=>e.team===team&&(e.kind==='tower'||e.kind==='core')).reduce((s,e)=>s+Math.max(0,e.hp)/e.maxHp,0);
+  const ra=ratio(0),rb=ratio(1);
+  if(Math.abs(ra-rb)<0.02)return endGame('draw','延長戦でも決着がつかず、砦の残り体力もほぼ同じ');
+  endGame(ra>rb?'win':'lose','延長戦でも決着がつかず、砦の残り体力で判定');
+}
+function step(dt){
+  G.t+=dt;G.time-=dt;
+  const rate=((G.overtime||G.time<=60)?2:1)/2.8;
+  for(const s of G.sides){s.mana=Math.min(10,s.mana+rate*dt);s.lordCd=Math.max(0,s.lordCd-dt);}
+  for(const core of G.ents.filter(e=>e.kind==='core'))core.locked=G.ents.filter(e=>e.alive&&e.kind==='tower'&&e.team===core.team).length===2;
+  aiUpdate(dt,1);
+  if(G.autoPlay)aiUpdate(dt,0);
+  updateAuras(dt);
+  for(const e of G.ents)if(e.alive)updateEnt(e,dt);
+  updateProjs(dt);
+  updatePending();
+  separate();
+  G.ents=G.ents.filter(e=>e.alive||e.kind==='tower'||e.kind==='core');
+  for(const f of G.fx)f.t+=dt;
+  G.fx=G.fx.filter(f=>f.t<f.max);
+  if(G.time<=0&&!G.over){G.time=0;timeUp();}
+}
+
+/* ---------- 描画 ---------- */
+function emoji(ch,x,y,size){ctx.font=`${size}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ch,x,y+1);}
+function hpBar(e,w,yoff){
+  const p=Math.max(0,e.hp/e.maxHp);
+  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(e.x-w/2,e.y+yoff,w,4);
+  ctx.fillStyle=e.team===0?'#6fe08a':'#ff6b6b';ctx.fillRect(e.x-w/2,e.y+yoff,w*p,4);
+  if(e.shield>0){ctx.fillStyle='#7cf0c0';ctx.fillRect(e.x-w/2,e.y+yoff-3,w*Math.min(1,e.shield/e.maxHp),2);}
+}
+function drawZone(){
+  for(const [x0,x1] of [[12,200],[200,W-12]]){
+    const top=zoneLimit(0,(x0+x1)/2);
+    ctx.fillStyle=top<MID?'rgba(255,209,102,.13)':'rgba(120,200,255,.13)';
+    ctx.fillRect(x0,top,x1-x0,H-12-top);
+    ctx.strokeStyle='rgba(160,220,255,.5)';ctx.setLineDash([6,6]);ctx.strokeRect(x0,top,x1-x0,H-12-top);ctx.setLineDash([]);
+  }
+}
+function draw(){
+  for(let i=0;i<14;i++){ctx.fillStyle=i%2?'#354e42':'#3b5648';ctx.fillRect(0,i*50,W,50);}
+  ctx.fillStyle='#32586a';ctx.fillRect(0,MID-RIVER,W,RIVER*2);
+  ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=2;
+  for(let i=0;i<8;i++){const x=(i*57+(G?G.t*12:0))%W;ctx.beginPath();ctx.moveTo(x,MID-6+((i%3)*6));ctx.lineTo(x+18,MID-6+((i%3)*6));ctx.stroke();}
+  for(const [a,b] of BRIDGES){
+    ctx.fillStyle='#927652';ctx.fillRect(a,MID-RIVER-3,b-a,RIVER*2+6);
+    ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1;
+    for(let y=MID-RIVER;y<MID+RIVER;y+=8){ctx.beginPath();ctx.moveTo(a,y);ctx.lineTo(b,y);ctx.stroke();}
+  }
+  if(!G)return;
+  const sel=G.selected;
+  if(sel&&sel!=='lord'&&CARDS[sel].type!=='spell')drawZone();
+  for(const z of G.zones){if(z.from&&G.t<z.from)continue;ctx.globalAlpha=0.22;ctx.fillStyle=z.col||'#fff';ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,7);ctx.fill();ctx.globalAlpha=0.6;ctx.strokeStyle=z.col||'#fff';ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1;}
+  const ents=G.ents.slice().sort((a,b)=>(a.air-b.air)||(a.y-b.y));
+  for(const e of ents){
+    if(!e.alive){
+      if(e.isStruct){ctx.fillStyle='rgba(40,40,40,.7)';ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.fill();emoji('💥',e.x,e.y,e.r);}
+      continue;
+    }
+    const spawning=G.t<e.spawnUntil,sub=submerged(e);
+    ctx.globalAlpha=spawning?0.45:sub?0.35:e.cloneOf?0.55:1;
+    const frozen=G.t<e.stunUntil&&e.stunKind==='ice';
+    if(e.isStruct){
+      const s=e.r*2;
+      ctx.fillStyle=e.flash>0?'#fff':frozen?'#9fe3ff':TEAMCOL[e.team];
+      ctx.beginPath();ctx.roundRect(e.x-s/2,e.y-s/2,s,s,6);ctx.fill();
+      ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=2;ctx.stroke();
+      emoji(e.emoji,e.x,e.y,e.r*1.2);
+      if(e.lv&&e.kind==='core'){ctx.fillStyle='#000a';ctx.fillRect(e.x-e.r-2,e.y-e.r-2,22,13);ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.fillText('Lv'+e.lv,e.x-e.r+9,e.y-e.r+5);}
+      if(e.locked)emoji('🔒',e.x+e.r-4,e.y-e.r+4,14);
+      if(frozen)emoji('❄️',e.x-e.r+4,e.y-e.r+4,12);
+      hpBar(e,s+4,e.r+3);
+    }else{
+      if(e.air){ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(e.x,e.y+e.r+6,e.r*.8,e.r*.35,0,0,7);ctx.fill();}
+      ctx.fillStyle=e.flash>0?'#fff':frozen?'#9fe3ffcc':TEAMCOL[e.team]+'cc';
+      ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.fill();
+      if(e.shield>0){ctx.strokeStyle='#7cf0c0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+3,0,7);ctx.stroke();}
+      if(G.t<e.buffUntil){ctx.strokeStyle='#ffd166';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.stroke();}
+      emoji(e.emoji,e.x,e.y,e.r*1.3);
+      if(G.t<e.stunUntil)emoji(frozen?'❄️':'💫',e.x,e.y-e.r-6,12);
+      if(sub)emoji('🌊',e.x+e.r,e.y-e.r,10);
+      if(e.asleep)emoji('💤',e.x+e.r,e.y-e.r,11);
+      if(e.charged)emoji('💢',e.x-e.r,e.y-e.r,10);
+      if(e.hp<e.maxHp||e.shield>0)hpBar(e,e.r*2+4,-e.r-8);
+    }
+    ctx.globalAlpha=1;
+  }
+  for(const p of G.projs){ctx.fillStyle=p.splash?'#ff9f43':'#fff';ctx.beginPath();ctx.arc(p.x,p.y,p.splash?5:3,0,7);ctx.fill();}
+  for(const f of G.fx){
+    const k=f.t/f.max;ctx.globalAlpha=1-k;
+    if(f.ring){ctx.strokeStyle=f.col;ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(0.5+0.5*k),0,7);ctx.stroke();
+      ctx.fillStyle=f.col;ctx.globalAlpha=(1-k)*0.25;ctx.fill();}
+    else{ctx.fillStyle=f.col;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(0.5+k),0,7);ctx.fill();}
+    ctx.globalAlpha=1;
+  }
+  if(sel&&G.hover){
+    const isLord=sel==='lord',L=LORDS[G.sides[0].lord];
+    const radius=isLord?L.radius:CARDS[sel].radius;
+    const ok=inZone(0,sel,G.hover.x,G.hover.y);
+    ctx.globalAlpha=0.6;
+    if(radius){ctx.strokeStyle=isLord?'#ffd166':ok?'#fff':'#f55';ctx.lineWidth=2;ctx.beginPath();ctx.arc(G.hover.x,G.hover.y,radius,0,7);ctx.stroke();}
+    emoji(isLord?L.emoji:CARDS[sel].emoji,G.hover.x,G.hover.y,26);
+    ctx.globalAlpha=1;
+  }
+}
+
+/* ---------- 対戦UI ---------- */
+let infoTimer=0;
+const DEFAULT_INFO='カードを選んで、青い枠の中をタップして出撃';
+function setInfo(t){$('info').textContent=t;infoTimer=3;}
+function cardHTML(k,lv){const c=CARDS[k];return `<span class="cost">${c.cost}</span><span class="lv r-${c.rarity}">Lv${lv}</span><span class="em">${c.emoji}</span><span class="nm">${c.name}</span>`;}
+function renderHand(){
+  const s=G.sides[0];
+  $('hand').innerHTML='';
+  s.hand.forEach(k=>{
+    const b=document.createElement('button');b.className='card'+(CARDS[k].lord?' lordc':'');b.dataset.key=k;b.innerHTML=cardHTML(k,s.levels[k]);
+    b.onclick=()=>{if(G.over)return;G.selected=G.selected===k?null:k;
+      if(G.selected){$('info').textContent=`${CARDS[k].name}：${CARDS[k].desc}`;infoTimer=99;}
+      else $('info').textContent=DEFAULT_INFO;
+      updateUI();};
+    $('hand').appendChild(b);
+  });
+  $('nextCard').innerHTML=`<div class="card${CARDS[s.queue[0]].lord?' lordc':''}">${cardHTML(s.queue[0],s.levels[s.queue[0]])}</div>`;
+  updateUI();
+}
+function updateUI(){
+  const s=G.sides[0],L=LORDS[s.lord];
+  $('manaFill').style.width=(s.mana*10)+'%';
+  $('manaText').textContent='マナ '+Math.floor(s.mana)+' / 10';
+  for(const b of $('hand').children){
+    b.classList.toggle('sel',b.dataset.key===G.selected);
+    b.setAttribute('aria-pressed',b.dataset.key===G.selected);
+    b.classList.toggle('poor',CARDS[b.dataset.key].cost>s.mana);
+  }
+  const lb=$('lordBtn'),ready=s.lordCd<=0;
+  lb.classList.toggle('ready',ready&&s.mana>=L.cost);
+  lb.classList.toggle('sel',G.selected==='lord');
+  lb.setAttribute('aria-pressed',G.selected==='lord');
+  const pct=(1-s.lordCd/L.cd)*100;
+  lb.style.background=ready?'#5a4510':`linear-gradient(90deg,#4a3a12 ${pct}%,#2f3649 ${pct}%)`;
+  lb.innerHTML=`${L.emoji}${L.spell}<br>マナ${L.cost}${ready?'':` ・あと${Math.ceil(s.lordCd)}秒`}`;
+  const tm=Math.max(0,Math.ceil(G.time));
+  $('timer').textContent=(G.overtime?'延長 ':'')+`${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`;
+  $('timer').classList.toggle('rush',!G.overtime&&G.time<=60);
+  $('timer').classList.toggle('ot',G.overtime);
+  $('myStars').textContent='★'+G.sides[0].stars;
+  $('enemyStars').textContent='★'+G.sides[1].stars;
+}
+function toWorld(ev){const r=cv.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H};}
+cv.addEventListener('pointermove',ev=>{if(G)G.hover=toWorld(ev);});
+cv.addEventListener('pointerleave',()=>{if(G)G.hover=null;});
+cv.addEventListener('pointerdown',ev=>{
+  if(!G||G.over)return;
+  const p=toWorld(ev);G.hover=p;
+  if(!G.selected){setInfo('先に下のカードかロードスペルを選んでください');return;}
+  if(G.selected==='lord')castLord(0,p.x,p.y);
+  else tryDeploy(0,G.selected,p.x,p.y);
+  updateUI();
+});
+$('lordBtn').onclick=()=>{
+  if(!G||G.over)return;
+  const L=LORDS[G.sides[0].lord];
+  G.selected=G.selected==='lord'?null:'lord';
+  if(G.selected){$('info').textContent=`${L.spell}：${L.desc} 使う場所をタップ`;infoTimer=99;}
+  else $('info').textContent=DEFAULT_INFO;
+  updateUI();
+};
+
+/* ---------- ガチャ ---------- */
+function rollRarity(){
+  if(P.pity+1>=PITY)return 'LE';
+  let r=Math.random();
+  for(const k of ['LE','GR','SR','BR']){if(r<RATE[k])return k;r-=RATE[k];}
+  return 'BR';
+}
+function pull(n){
+  if(P.gems<PULL_COST*n)return null;
+  P.gems-=PULL_COST*n;
+  const out=[];
+  for(let i=0;i<n;i++){
+    const rar=rollRarity();
+    P.pulls++;P.pity=rar==='LE'?0:P.pity+1;
+    const pool=DECK_KEYS.filter(k=>CARDS[k].rarity===rar);
+    const k=pool[Math.random()*pool.length|0];
+    if(P.cards[k]){P.cards[k].souls+=DUP_SOUL[rar];out.push({k,isNew:false,souls:DUP_SOUL[rar]});}
+    else{P.cards[k]={lv:INIT_LV[rar],souls:0};out.push({k,isNew:true});}
+  }
+  save();
+  return out;
+}
+
+/* ---------- メニュー ---------- */
+let menuTab='battle',lastPull=null,lordChoice=Object.keys(LORDS)[0];
+function walletHTML(){return `<div class="wallet"><span>💎 ${P.gems}</span><span>🪙 ${P.gold}</span></div>`;}
+function showMenu(tab){
+  if(tab)menuTab=tab;
+  const ov=$('overlay');
+  const tabs=[['battle','対戦'],['deck','デッキ'],['gacha','ガチャ'],['grow','育成']];
+  $('app').classList.remove('playing');
+  $('battleHud').inert=true;
+  ov.innerHTML=`<header class="menuHead"><div><p>リアルタイムカード対戦</p><h1>王城決戦</h1></div>${walletHTML()}</header>
+    <nav class="tabs" aria-label="メニュー">${tabs.map(([k,n])=>`<button data-tab="${k}" aria-current="${k===menuTab?'page':'false'}" class="${k===menuTab?'on':''}">${n}</button>`).join('')}</nav>
+    <div id="tabBody"></div>`;
+  ov.classList.remove('hidden');
+  ov.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showMenu(b.dataset.tab));
+  ({battle:tabBattle,deck:tabDeck,gacha:tabGacha,grow:tabGrow})[menuTab]($('tabBody'));
+}
+function tabBattle(el){
+  el.innerHTML=`<h2>対戦モード</h2>
+  <div class="modePick">
+    <button data-mode="normal" aria-pressed="${P.mode==='normal'}" class="${P.mode==='normal'?'on':''}"><b>通常戦</b><span>育てたカードのレベルで戦う。相手はデッキの平均レベルに合わせて選ばれる。</span></button>
+    <button data-mode="tourn" aria-pressed="${P.mode==='tourn'}" class="${P.mode==='tourn'?'on':''}"><b>大会戦</b><span>全員のレベルを揃える（BR・SRはLv6、GRはLv5、LEはLv4）。腕前だけの勝負。</span></button>
+  </div>
+  <h2>ロード</h2>
+  <div class="lordPick">${Object.entries(LORDS).map(([k,L])=>{const c=CARDS[L.card];return `<button data-lord="${k}" aria-pressed="${k===lordChoice}"><b>${L.emoji} ${L.name}</b><span class="spellName">${L.spell} · マナ${L.cost} · ${L.cd}秒ごと</span><span>${L.desc}</span><span>専用カード：${c.emoji}${c.name}（Lv${P.cards[L.card]?.lv??'-'}）</span></button>`;}).join('')}</div>
+  <button class="btn startButton" id="startMatch">AIと対戦する</button>
+  <details><summary>遊び方</summary><ul>
+    <li>相手の<b>本陣（👑）</b>を壊せば勝ち。本陣は、左右の<b>砦（🏰）</b>のどちらかを壊すまで守られています（🔒）。</li>
+    <li>砦を壊すと、その側だけ出撃範囲が川の向こうまで広がります（黄色の枠）。</li>
+    <li>カードとロードスペルは<b>マナ</b>を使います（最大10）。残り1分と延長戦は回復が2倍。</li>
+    <li>川では地上の兵が遅くなります（左右の橋の上は普通の速さ）。水中タイプ（🧜）は川の中で潜り、攻撃を受けません。</li>
+    <li>通常戦では、砦と本陣の体力もデッキの平均レベルに合わせて増えます。</li>
+    <li>3分で決着がつかず、壊した砦の数が同じなら延長戦（1分）。先に砦を壊したほうが勝ち。</li>
+    <li>勝つと💎と🪙と、カードのソウルがもらえます。💎でガチャ、ソウルと🪙でカードを強化できます。</li>
+  </ul></details>`;
+  el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{P.mode=b.dataset.mode;save();showMenu();});
+  el.querySelectorAll('[data-lord]').forEach(b=>b.onclick=()=>{
+    lordChoice=b.dataset.lord;
+    el.querySelectorAll('[data-lord]').forEach(choice=>choice.setAttribute('aria-pressed',choice===b));
+  });
+  $('startMatch').onclick=()=>start(lordChoice);
+}
+function ccHTML(k,extra=''){
+  const c=CARDS[k],own=P.cards[k];
+  return `<button class="cc b-${c.rarity} ${own?'':'locked'} ${extra}" data-k="${k}"><span class="rar r-${c.rarity}">${c.rarity}</span><span class="em">${c.emoji}</span><span class="nm">${c.name}</span><span class="meta">${own?`Lv${own.lv}・マナ${c.cost}`:'未入手'}</span></button>`;
+}
+function tabDeck(el){
+  const sel=new Set(P.deck);
+  el.innerHTML=`<h2>デッキ（${sel.size}/7枚）＋ロード専用カード1枚</h2>
+    <p class="note">タップで入れ替え。ちょうど7枚にしてください。専用カードはロードを選ぶと自動で入ります。</p>
+    <div class="grid">${COMMON_KEYS.map(k=>ccHTML(k,sel.has(k)?'on':'')).join('')}</div>
+    <h2>ロード専用カード</h2>
+    <div class="grid">${Object.values(LORDS).map(L=>ccHTML(L.card)).join('')}</div>
+    <p class="note" id="deckMsg"></p>`;
+  el.querySelectorAll('.grid:first-of-type .cc').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.k;if(!P.cards[k])return;
+    if(sel.has(k)){if(sel.size<=1)return;sel.delete(k);}
+    else{if(sel.size>=7){$('deckMsg').textContent='7枚までです。先に外すカードをタップしてください';return;}sel.add(k);}
+    if(sel.size===7){P.deck=[...sel];save();}
+    else P._draft=[...sel];
+    renderDeckSel(el,sel);
+  });
+}
+function renderDeckSel(el,sel){
+  el.querySelector('h2').textContent=`デッキ（${sel.size}/7枚）＋ロード専用カード1枚`;
+  el.querySelectorAll('.grid:first-of-type .cc').forEach(b=>b.classList.toggle('on',sel.has(b.dataset.k)));
+  $('deckMsg').textContent=sel.size===7?'保存しました':'あと'+(7-sel.size)+'枚選んでください（7枚になるまで保存されません）';
+}
+function tabGacha(el){
+  el.innerHTML=`<h2>カード召喚</h2>
+    <p class="note">1回 💎${PULL_COST} で1枚。LE 12%・GR 20%・SR 30%・BR 38%。<br>${PITY}回以内に必ずLEが出ます（あと${PITY-P.pity}回）。重なったカードはソウルになります。</p>
+    <div class="row" style="margin:6px 0"><button class="btn" id="pull1" ${P.gems<PULL_COST?'disabled':''}>1回 💎${PULL_COST}</button><button class="btn" id="pull10" ${P.gems<PULL_COST*10?'disabled':''}>10回 💎${PULL_COST*10}</button></div>
+    <div id="pullOut"></div>
+    <details><summary>召喚できるカード</summary>
+    ${RARITIES.slice().reverse().map(r=>`<p><b class="r-${r}">${r}</b>（${Math.round(RATE[r]*100)}%）：${DECK_KEYS.filter(k=>CARDS[k].rarity===r).map(k=>CARDS[k].emoji+CARDS[k].name+(P.cards[k]?'':'（未入手）')).join('、')}</p>`).join('')}</details>`;
+  const showOut=()=>{if(!lastPull)return;$('pullOut').innerHTML=`<div class="grid">${lastPull.map(o=>{const c=CARDS[o.k];return `<div class="cc b-${c.rarity} ${o.isNew?'new':''}" style="cursor:default"><span class="rar r-${c.rarity}">${c.rarity}</span><span class="em">${c.emoji}</span><span class="nm">${c.name}</span><span class="meta">${o.isNew?`入手！Lv${P.cards[o.k].lv}`:`ソウル+${o.souls}`}</span></div>`;}).join('')}</div>`;};
+  $('pull1').onclick=()=>{lastPull=pull(1);showMenu('gacha');};
+  $('pull10').onclick=()=>{lastPull=pull(10);showMenu('gacha');};
+  showOut();
+}
+function tabGrow(el){
+  const keys=DECK_KEYS.filter(k=>P.cards[k]).sort((a,b)=>RARITIES.indexOf(CARDS[b].rarity)-RARITIES.indexOf(CARDS[a].rarity));
+  el.innerHTML=`<h2>カード強化</h2><p class="note">ソウル（カードごと）と🪙で1レベルずつ上がります。1レベルで体力と攻撃が約8%上がります（最大Lv${MAX_LV}）。</p>
+  <div class="list">${keys.map(k=>{const c=CARDS[k],o=P.cards[k];
+    if(o.lv>=MAX_LV)return `<div class="item"><span class="em">${c.emoji}</span><div><div class="nm"><span class="r-${c.rarity}">${c.rarity}</span> ${c.name} Lv${o.lv}</div><div class="meta">最大レベル・ソウル${o.souls}</div></div><button disabled>MAX</button></div>`;
+    const need=soulNeed(k,o.lv),gold=goldNeed(o.lv),ok=o.souls>=need&&P.gold>=gold;
+    return `<div class="item"><span class="em">${c.emoji}</span><div><div class="nm"><span class="r-${c.rarity}">${c.rarity}</span> ${c.name} Lv${o.lv}</div><div class="meta">ソウル ${o.souls}/${need}・🪙${gold}</div><div class="bar"><i style="width:${Math.min(100,o.souls/need*100)}%"></i></div></div><button data-up="${k}" ${ok?'':'disabled'}>強化</button></div>`;}).join('')}</div>
+  <div class="row" style="margin-top:10px"><button class="btn sub" id="resetBtn" style="font-size:12px;padding:6px 12px">データを最初に戻す</button></div><p class="note" id="resetMsg"></p>`;
+  el.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.up,o=P.cards[k],need=soulNeed(k,o.lv),gold=goldNeed(o.lv);
+    if(o.souls<need||P.gold<gold)return;
+    o.souls-=need;P.gold-=gold;o.lv++;save();showMenu('grow');
+  });
+  let armed=false;
+  $('resetBtn').onclick=()=>{
+    if(!armed){armed=true;$('resetMsg').textContent='もう一度押すと、カード・💎・🪙がすべて最初の状態に戻ります';return;}
+    P=freshProfile();save();lastPull=null;showMenu('battle');
+  };
+}
+
+function start(lord){
+  newGame(lord);
+  $('app').classList.add('playing');
+  $('battleHud').inert=false;
+  $('overlay').classList.add('hidden');
+  $('info').textContent=DEFAULT_INFO;
+  window.scrollTo(0,0);
+}
+showMenu('battle');
+
+function loop(ts){
+  const dt=Math.min(0.05,(ts-lastTs)/1000||0);lastTs=ts;
+  if(G&&!G.over){step(dt);updateUI();
+    if(infoTimer>0){infoTimer-=dt;if(infoTimer<=0)$('info').textContent=G.selected?'':DEFAULT_INFO;}}
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

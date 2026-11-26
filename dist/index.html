@@ -143,6 +143,8 @@ details p{padding:5px 0}
 #lordBtn.ready{box-shadow:none}
 #handRow{padding-top:10px;gap:8px}
 #hand{gap:5px;min-width:0}
+#hand .card{touch-action:none;cursor:grab}
+#hand.dragging .card.sel{cursor:grabbing;opacity:.75}
 .card{height:72px;border-color:var(--line)}
 .card .em{font-size:24px}
 .card .nm{font-size:11px;white-space:normal;line-height:1.1;overflow-wrap:anywhere}
@@ -1140,9 +1142,11 @@ function draw(){
   if(sel&&G.hover){
     const isLord=sel==='lord',L=LORDS[G.sides[0].lord];
     const radius=isLord?L.radius:CARDS[sel].radius;
-    const ok=inZone(0,sel,G.hover.x,G.hover.y);
+    const side=G.sides[0];
+    const ready=isLord?side.lordCd<=0&&side.mana>=(side.freeLord?0:L.cost):side.mana>=CARDS[sel].cost;
+    const ok=ready&&inZone(0,sel,G.hover.x,G.hover.y);
     ctx.globalAlpha=0.6;
-    if(radius){ctx.strokeStyle=isLord?'#ffd166':ok?'#fff':'#f55';ctx.lineWidth=2;ctx.beginPath();ctx.arc(G.hover.x,G.hover.y,radius,0,7);ctx.stroke();}
+    if(radius){ctx.strokeStyle=ok?(isLord?'#ffd166':'#fff'):'#f55';ctx.lineWidth=2;ctx.beginPath();ctx.arc(G.hover.x,G.hover.y,radius,0,7);ctx.stroke();}
     const x=G.hover.x,y=G.hover.y;
     ctx.strokeStyle=ok?'#c0e6e9':'#ff9999';ctx.lineWidth=2;
     for(let i=0;i<4;i++){
@@ -1158,7 +1162,7 @@ function draw(){
 /* ---------- 対戦UI ---------- */
 let infoTimer=0;
 const reducedEffects=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
-const DEFAULT_INFO='カードを選んで、青い枠の中をタップして出撃';
+const DEFAULT_INFO='カードを盤面へドラッグ、またはカードと配置先を順にタップ';
 function setInfo(t){$('info').textContent=t;infoTimer=3;}
 function cardMotif(c){
   if(c.type==='building')return 'tower';
@@ -1175,7 +1179,8 @@ function renderHand(){
   $('hand').innerHTML='';
   s.hand.forEach(k=>{
     const b=document.createElement('button');b.className='card rank-'+CARDS[k].rarity+(CARDS[k].lord?' lordc':'');b.dataset.key=k;b.innerHTML=cardHTML(k,s.levels[k]);
-    b.onclick=()=>{if(G.over)return;G.selected=G.selected===k?null:k;
+    bindCardDrag(b,k);
+    b.onclick=ev=>{if(G.over||(b.dataset.dragged==='true'&&ev.detail>0))return;G.selected=G.selected===k?null:k;
       if(G.selected){$('info').textContent=`${CARDS[k].name}：${CARDS[k].desc}`;infoTimer=99;}
       else $('info').textContent=DEFAULT_INFO;
       updateUI();};
@@ -1208,10 +1213,56 @@ function updateUI(){
   $('enemyStars').textContent='★'+G.sides[1].stars;
 }
 function toWorld(ev){const r=cv.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H};}
-cv.addEventListener('pointermove',ev=>{if(G)G.hover=toWorld(ev);});
+let handDrag=null;
+function inBoard(p){return p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H;}
+function bindCardDrag(button,key){
+  button.addEventListener('pointerdown',ev=>{
+    if(!G||G.over||handDrag||!ev.isPrimary||ev.button!==0)return;
+    button.dataset.dragged='false';
+    handDrag={id:ev.pointerId,x:ev.clientX,y:ev.clientY,game:G,active:false};
+    button.setPointerCapture(ev.pointerId);
+  });
+  button.addEventListener('pointermove',ev=>{
+    const drag=handDrag;
+    if(!drag||drag.id!==ev.pointerId||drag.game!==G||G.over)return;
+    if(!drag.active){
+      if(Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)<7)return;
+      drag.active=true;
+      button.dataset.dragged='true';
+      $('hand').classList.add('dragging');
+      G.selected=key;
+      $('info').textContent=CARDS[key].name+'：配置する場所で指を離してください';
+      infoTimer=0;
+      updateUI();
+    }
+    const p=toWorld(ev);
+    G.hover=inBoard(p)?p:null;
+  });
+  function finish(ev,drop){
+    const drag=handDrag;
+    if(!drag||drag.id!==ev.pointerId)return;
+    handDrag=null;
+    if(!drag.active)return;
+    $('hand').classList.remove('dragging');
+    if(drag.game!==G)return;
+    G.hover=null;
+    G.selected=null;
+    if(!G.over){
+      const p=toWorld(ev);
+      if(drop&&inBoard(p)){
+        if(tryDeploy(0,key,p.x,p.y))$('info').textContent=DEFAULT_INFO;
+      }else $('info').textContent=DEFAULT_INFO;
+      updateUI();
+    }
+  }
+  button.addEventListener('pointerup',ev=>finish(ev,true));
+  button.addEventListener('pointercancel',ev=>finish(ev,false));
+  button.addEventListener('lostpointercapture',ev=>finish(ev,false));
+}
+cv.addEventListener('pointermove',ev=>{if(G&&!handDrag)G.hover=toWorld(ev);});
 cv.addEventListener('pointerleave',()=>{if(G)G.hover=null;});
 cv.addEventListener('pointerdown',ev=>{
-  if(!G||G.over)return;
+  if(!G||G.over||handDrag)return;
   const p=toWorld(ev);G.hover=p;
   if(!G.selected){setInfo('先に下のカードかロードスペルを選んでください');return;}
   if(G.selected==='lord')castLord(0,p.x,p.y);

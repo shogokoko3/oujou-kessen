@@ -153,15 +153,60 @@ details p{padding:5px 0}
 #next{width:44px;font-size:11px;flex:none}
 @media(max-width:350px){.modePick,.lordPick{grid-template-columns:1fr}#overlay{padding:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}
+
+/* Citadel theme */
+:root{
+  --bg:#101318;--panel:#1d242d;--panel2:#293441;--line:#46515d;
+  --text:#f3ebdb;--sub:#bdc8d1;--gold:#eac38b;--blue:#8bd9dd;--mana:#a779e7
+}
+body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
+#overlay{background:#161c24;border-color:#47505d;border-radius:14px}
+.menuHead{padding:12px 0}
+.menuHead.citadel{
+  min-height:clamp(174px,34vw,250px);padding:18px;align-content:flex-end;
+  background:linear-gradient(90deg,#111720eb,#11172026),linear-gradient(0deg,#111720bc,transparent 55%),url("citadel.jpg") center 54%/cover,#253446;
+  border:1px solid #847154;border-radius:10px
+}
+#overlay h1{color:#fff1d7;text-shadow:0 2px 10px #000;font-size:clamp(34px,8vw,56px)}
+.wallet span{background:#161b23dc;border-color:#76674f;font-size:12px;color:var(--sub)}
+.wallet b{color:var(--gold);margin-left:3px;font-variant-numeric:tabular-nums}
+.tabs{padding:4px;background:#0e131a;border-radius:9px}
+.tabs button{background:transparent;border-color:transparent}
+.tabs button.on{background:#383026;border-color:#9e7b51}
+#tabBody h2{color:var(--text);padding-left:9px;border-left:2px solid var(--gold)}
+.modePick button,.lordPick button,.item{
+  background:linear-gradient(#25303d,#1b232d);border-color:var(--line)
+}
+.modePick button.on,.lordPick button[aria-pressed=true],.cc.on{
+  border-color:var(--blue);box-shadow:inset 0 0 0 1px #8bd9dd50;background:linear-gradient(#233e47,#1a3038)
+}
+.btn,.item button{background:linear-gradient(#f1d2a0,#cfa064);border:1px solid #e4bc84;color:#211a13}
+.btn.sub{background:#242b36;color:var(--text);border-color:var(--line)}
+.cc,.card{background:linear-gradient(155deg,#394653,#1b242d 70%);border-color:#5d6b77}
+.cc.b-BR{border-color:#947356}.cc.b-SR{border-color:#9baabd}.cc.b-GR{border-color:#b49154}.cc.b-LE{border-color:#c696e9}
+.cc.on{border-color:var(--blue)}
+.cc.locked .em{filter:grayscale(1)}
+.card.lordc{border-color:var(--gold)}
+.card.sel{border-color:#ffdc9e;box-shadow:0 0 0 1px #ffdc9e}
+.card .cost{color:#fff;background:#65459b}
+.team{min-width:0;padding:4px 6px;border-radius:5px;background:#242b37}
+.team.enemy{border-left:2px solid #f28f8f}
+.team.ally{border-right:2px solid #8bd9dd}
+.team .lordName{display:block;color:var(--sub)}
+#timer{margin:auto;font-size:clamp(17px,5vw,22px)}
+#manaBar{background:#1b1329;border-color:#63527c}
+#manaFill{background:linear-gradient(90deg,#6441a3,#ac80f1)}
+#c{box-shadow:0 0 0 1px #8e8066}
+@media(max-width:380px){.menuHead.citadel{padding:12px}.wallet{gap:4px}.wallet span{padding:4px 6px}}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="battleHud" inert>
   <div id="top">
-    <span>敵 <span class="stars" id="enemyStars">★0</span> <span class="lordName" id="enemyLord"></span></span>
+    <span class="team enemy">敵 <span class="stars" id="enemyStars">★0</span> <span class="lordName" id="enemyLord"></span></span>
     <span id="timer">3:00</span>
-    <span>自分 <span class="stars" id="myStars">★0</span></span>
+    <span class="team ally">自分 <span class="stars" id="myStars">★0</span></span>
   </div>
   <canvas id="c" aria-label="対戦盤面"></canvas>
   <div id="info"></div>
@@ -902,7 +947,15 @@ function drawZone(){
   }
 }
 function draw(){
-  for(let i=0;i<14;i++){ctx.fillStyle=i%2?'#354e42':'#3b5648';ctx.fillRect(0,i*50,W,50);}
+  const terrain=ctx.createLinearGradient(0,0,0,H);
+  terrain.addColorStop(0,'#534343');terrain.addColorStop(.5,'#344846');terrain.addColorStop(1,'#304a56');
+  ctx.fillStyle=terrain;ctx.fillRect(0,0,W,H);
+  for(let y=0;y<H;y+=25)for(let x=0;x<W;x+=25){
+    ctx.fillStyle=(x/25+y/25)%2?'#ffffff08':'#11172616';
+    ctx.fillRect(x,y,25,25);
+  }
+  ctx.fillStyle='#c7ac7828';
+  for(const [a,b] of BRIDGES)ctx.fillRect(a,0,b-a,H);
   ctx.fillStyle='#32586a';ctx.fillRect(0,MID-RIVER,W,RIVER*2);
   ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=2;
   for(let i=0;i<8;i++){const x=(i*57+(G?G.t*12:0))%W;ctx.beginPath();ctx.moveTo(x,MID-6+((i%3)*6));ctx.lineTo(x+18,MID-6+((i%3)*6));ctx.stroke();}
@@ -1055,14 +1108,14 @@ function pull(n){
 
 /* ---------- メニュー ---------- */
 let menuTab='battle',lastPull=null,lordChoice=Object.keys(LORDS)[0];
-function walletHTML(){return `<div class="wallet"><span>💎 ${P.gems}</span><span>🪙 ${P.gold}</span></div>`;}
+function walletHTML(){return `<div class="wallet"><span>宝石 <b>${P.gems}</b></span><span>ゴールド <b>${P.gold}</b></span></div>`;}
 function showMenu(tab){
   if(tab)menuTab=tab;
   const ov=$('overlay');
   const tabs=[['battle','対戦'],['deck','デッキ'],['gacha','ガチャ'],['grow','育成']];
   $('app').classList.remove('playing');
   $('battleHud').inert=true;
-  ov.innerHTML=`<header class="menuHead"><div><p>リアルタイムカード対戦</p><h1>王城決戦</h1></div>${walletHTML()}</header>
+  ov.innerHTML=`<header class="menuHead ${menuTab==='battle'?'citadel':''}"><div><p>リアルタイムカード対戦</p><h1>王城決戦</h1></div>${walletHTML()}</header>
     <nav class="tabs" aria-label="メニュー">${tabs.map(([k,n])=>`<button data-tab="${k}" aria-current="${k===menuTab?'page':'false'}" class="${k===menuTab?'on':''}">${n}</button>`).join('')}</nav>
     <div id="tabBody"></div>`;
   ov.classList.remove('hidden');
@@ -1096,35 +1149,39 @@ function tabBattle(el){
 }
 function ccHTML(k,extra=''){
   const c=CARDS[k],own=P.cards[k];
-  return `<button class="cc b-${c.rarity} ${own?'':'locked'} ${extra}" data-k="${k}"><span class="rar r-${c.rarity}">${c.rarity}</span><span class="em">${c.emoji}</span><span class="nm">${c.name}</span><span class="meta">${own?`Lv${own.lv}・マナ${c.cost}`:'未入手'}</span></button>`;
+  return `<button class="cc b-${c.rarity} ${own?'':'locked'} ${extra}" data-k="${k}" aria-pressed="${extra==='on'}"><span class="rar r-${c.rarity}">${c.rarity}</span><span class="em">${c.emoji}</span><span class="nm">${c.name}</span><span class="meta">${own?`Lv${own.lv}・マナ${c.cost}`:'未入手'}</span></button>`;
 }
 function tabDeck(el){
-  const sel=new Set(P.deck);
+  const sel=new Set(P._draft||P.deck);
   el.innerHTML=`<h2>デッキ（${sel.size}/7枚）＋ロード専用カード1枚</h2>
     <p class="note">タップで入れ替え。ちょうど7枚にしてください。専用カードはロードを選ぶと自動で入ります。</p>
-    <div class="grid">${COMMON_KEYS.map(k=>ccHTML(k,sel.has(k)?'on':'')).join('')}</div>
+    <div class="grid deckGrid">${COMMON_KEYS.map(k=>ccHTML(k,sel.has(k)?'on':'')).join('')}</div>
     <h2>ロード専用カード</h2>
     <div class="grid">${Object.values(LORDS).map(L=>ccHTML(L.card)).join('')}</div>
-    <p class="note" id="deckMsg"></p>`;
-  el.querySelectorAll('.grid:first-of-type .cc').forEach(b=>b.onclick=()=>{
+    <p class="note" id="deckMsg" role="status">${sel.size===7?'':'あと'+(7-sel.size)+'枚選んでください（編集中）'}</p>`;
+  el.querySelectorAll('.deckGrid .cc').forEach(b=>b.onclick=()=>{
     const k=b.dataset.k;if(!P.cards[k])return;
     if(sel.has(k)){if(sel.size<=1)return;sel.delete(k);}
     else{if(sel.size>=7){$('deckMsg').textContent='7枚までです。先に外すカードをタップしてください';return;}sel.add(k);}
-    if(sel.size===7){P.deck=[...sel];save();}
+    if(sel.size===7){P.deck=[...sel];delete P._draft;save();}
     else P._draft=[...sel];
     renderDeckSel(el,sel);
   });
 }
 function renderDeckSel(el,sel){
   el.querySelector('h2').textContent=`デッキ（${sel.size}/7枚）＋ロード専用カード1枚`;
-  el.querySelectorAll('.grid:first-of-type .cc').forEach(b=>b.classList.toggle('on',sel.has(b.dataset.k)));
+  el.querySelectorAll('.deckGrid .cc').forEach(b=>{
+    const active=sel.has(b.dataset.k);
+    b.classList.toggle('on',active);
+    b.setAttribute('aria-pressed',active);
+  });
   $('deckMsg').textContent=sel.size===7?'保存しました':'あと'+(7-sel.size)+'枚選んでください（7枚になるまで保存されません）';
 }
 function tabGacha(el){
   el.innerHTML=`<h2>カード召喚</h2>
     <p class="note">1回 💎${PULL_COST} で1枚。LE 12%・GR 20%・SR 30%・BR 38%。<br>${PITY}回以内に必ずLEが出ます（あと${PITY-P.pity}回）。重なったカードはソウルになります。</p>
     <div class="row" style="margin:6px 0"><button class="btn" id="pull1" ${P.gems<PULL_COST?'disabled':''}>1回 💎${PULL_COST}</button><button class="btn" id="pull10" ${P.gems<PULL_COST*10?'disabled':''}>10回 💎${PULL_COST*10}</button></div>
-    <div id="pullOut"></div>
+    <div id="pullOut" aria-live="polite"></div>
     <details><summary>召喚できるカード</summary>
     ${RARITIES.slice().reverse().map(r=>`<p><b class="r-${r}">${r}</b>（${Math.round(RATE[r]*100)}%）：${DECK_KEYS.filter(k=>CARDS[k].rarity===r).map(k=>CARDS[k].emoji+CARDS[k].name+(P.cards[k]?'':'（未入手）')).join('、')}</p>`).join('')}</details>`;
   const showOut=()=>{if(!lastPull)return;$('pullOut').innerHTML=`<div class="grid">${lastPull.map(o=>{const c=CARDS[o.k];return `<div class="cc b-${c.rarity} ${o.isNew?'new':''}" style="cursor:default"><span class="rar r-${c.rarity}">${c.rarity}</span><span class="em">${c.emoji}</span><span class="nm">${c.name}</span><span class="meta">${o.isNew?`入手！Lv${P.cards[o.k].lv}`:`ソウル+${o.souls}`}</span></div>`;}).join('')}</div>`;};

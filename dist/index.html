@@ -421,7 +421,7 @@ const RATE={LE:0.12,GR:0.20,SR:0.30,BR:0.38};         // 1回1枚・LE 12%
 const DUP_SOUL={BR:30,SR:60,GR:200,LE:500};             // 重なったときのソウル
 const INIT_LV={BR:3,SR:3,GR:4,LE:5};                     // 手に入れた日から使える初期レベル
 const TOURN_LV={BR:6,SR:6,GR:5,LE:4};                    // 大会戦：レアほど低く揃える
-const MAX_LV=10,PULL_COST=100,PITY=50;
+const MAX_LV=10,PITY=50;
 const lvMult=lv=>1+0.08*(lv-5);
 const soulNeed=(k,lv)=>Math.round(DUP_SOUL[CARDS[k].rarity]*(lv-INIT_LV[CARDS[k].rarity]+1)*0.5);
 const goldNeed=lv=>150*lv;
@@ -601,9 +601,28 @@ function deploy(team,key,x,y){
     if(i===0)onSpawn(e);
   }
 }
+function effectStyle(key,card,team){
+  let seed=0;
+  for(const ch of key||'')seed=(seed*31+ch.charCodeAt(0))>>>0;
+  const data=card.stats||card;
+  let family='slash',hue=team===0?191:14;
+  if(data.hitStun||data.stun){family='spark';hue=52;}
+  else if(data.poison||data.dot){family='mist';hue=115;}
+  else if(data.pull||data.portal){family='vortex';hue=268;}
+  else if(data.heal||data.healSpell||data.ward||data.seal||data.haste||data.summon){family='rune';hue=157;}
+  else if(data.splash||data.kamikaze||data.knock||card.type==='spell'){family='burst';hue=26;}
+  else if(data.proj){family='bolt';hue=data.air?213:team===0?191:14;}
+  return {family,color:`hsl(${hue+seed%29-14} 92% 72%)`,angle:(seed%360)*Math.PI/180,marks:4+seed%5};
+}
+const cardFx=Object.fromEntries(Object.entries(CARDS).map(([key,card])=>[
+  key,[effectStyle(key,card,0),effectStyle(key,card,1)]
+]));
+function strikeFx(style,x,y,r,angle=style.angle){
+  G.fx.push({x,y,r,t:0,max:style.family==='slash'?.22:.44,kind:'strike',style,angle});
+}
 function castSpell(team,key,x,y,m){
   const c=CARDS[key],s=G.sides[team];
-  G.fx.push({x,y,r:c.radius,t:0,max:0.45,col:c.dot?'#9be36b':c.pull?'#cfe8ff':key==='fireball'?'#ff8a3c':'#9fd8ff',ring:true});
+  strikeFx(cardFx[key][team],x,y,c.radius);
   if(c.dmg){
     for(const e of G.ents){
       if(!e.alive||e.team===team||(submerged(e)&&!c.hitsWater))continue;
@@ -736,16 +755,18 @@ function onHit(src,t){
 }
 function attack(e,t){
   let dmg=dmgOut(e);
+  const style=cardFx[e.key]?.[e.team]||effectStyle(e.kind,e,e.team);
+  const angle=Math.atan2(t.y-e.y,t.x-e.x);
   if(e.ramp){e.rampN=e.lastT===t.id?Math.min((e.rampN||0)+1,60):0;e.lastT=t.id;dmg*=Math.min(e.ramp,1+0.2*e.rampN);}
   if(e.charge&&e.charged){dmg*=2;e.charged=false;e.run=0;G.fx.push({x:t.x,y:t.y,r:18,t:0,max:0.3,col:'#ffd166',ring:true});}
-  if(e.proj){G.projs.push({x:e.x,y:e.y,tx:t.x,ty:t.y,tgt:t,dmg,splash:e.splash,team:e.team,src:e,air:e.hitsAir});return;}
-  if(e.kamikaze){splashAt(e.team,e.x,e.y,e.splash,dmg,e.stun);e.alive=false;onDeath(e);return;}
+  if(e.proj){G.projs.push({x:e.x,y:e.y,tx:t.x,ty:t.y,tgt:t,dmg,splash:e.splash,team:e.team,src:e,air:e.hitsAir,style});return;}
+  if(e.kamikaze){strikeFx(style,e.x,e.y,e.splash);splashAt(e.team,e.x,e.y,e.splash,dmg,e.stun);e.alive=false;onDeath(e);return;}
   if(e.splash){
     for(const o of G.ents)if(o.alive&&o.team!==e.team&&canHit(e,o)&&dist(o,t)<=e.splash+o.r*0.5){damage(o,dmg);onHit(e,o);}
-    G.fx.push({x:t.x,y:t.y,r:e.splash,t:0,max:0.2,col:'#fff',ring:true});
+    strikeFx(style,t.x,t.y,e.splash,angle);
     return;
   }
-  damage(t,dmg);onHit(e,t);G.fx.push({x:t.x,y:t.y,r:6,t:0,max:0.15,col:'#fff',ring:false});
+  damage(t,dmg);onHit(e,t);strikeFx(style,t.x,t.y,Math.max(11,t.r),angle);
 }
 function updateEnt(e,dt){
   if(e.flash>0)e.flash-=dt;
@@ -772,7 +793,7 @@ function updateEnt(e,dt){
   }
   if(e.pod&&(e.podCd-=dt)<=0){
     const t=G.ents.filter(o=>o.alive&&o.team!==e.team&&!o.isStruct&&!submerged(o)&&!(o.dashUntil>G.t)&&dist(o,e)<=e.pod.range).sort((a,b)=>dist(a,e)-dist(b,e))[0];
-    if(t){G.projs.push({x:e.x+10,y:e.y-10,tx:t.x,ty:t.y,tgt:t,dmg:e.pod.dmg,splash:0,team:e.team,src:null});e.podCd=e.pod.atk;}
+    if(t){G.projs.push({x:e.x+10,y:e.y-10,tx:t.x,ty:t.y,tgt:t,dmg:e.pod.dmg,splash:0,team:e.team,src:null,style:cardFx[e.key]?.[e.team]});e.podCd=e.pod.atk;}
   }
   if(passiveOnly)return;
   // 突進（出た直後）
@@ -841,6 +862,7 @@ function updateProjs(dt){
     const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy),sp=420*dt;
     if(d<=sp){
       p.done=true;
+      if(p.style)strikeFx(p.style,p.tx,p.ty,p.splash||Math.max(10,p.tgt.r),Math.atan2(dy,dx));
       if(p.splash)splashAt(p.team,p.tx,p.ty,p.splash,p.dmg,0,p.air!==false);
       else if(p.tgt.alive&&(!submerged(p.tgt)||(p.src&&p.src.hitsWater))){damage(p.tgt,p.dmg);if(p.src)onHit(p.src,p.tgt);}
     }else{p.x+=dx/d*sp;p.y+=dy/d*sp;}
@@ -1078,6 +1100,29 @@ function unitArt(e,frozen){
   ctx.fillStyle='#101722';ctx.beginPath();ctx.arc(e.x,e.y+r-1,Math.max(6,r*.48),0,Math.PI*2);ctx.fill();
   emoji(e.emoji,e.x,e.y+r-1,Math.max(9,r*.82));
 }
+function paintStrike(f,k){
+  const {style}=f;
+  const r=f.r*(.45+.55*k);
+  ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);
+  ctx.strokeStyle=style.color;ctx.fillStyle=style.color;ctx.lineWidth=2.5;
+  if(style.family==='slash'){
+    ctx.beginPath();ctx.ellipse(-3,0,r,r*.73,0,-1.05,1.05);ctx.stroke();
+  }else{
+    ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();
+    if(!reducedEffects){
+      for(let i=0;i<style.marks;i++){
+        ctx.save();ctx.rotate(i*Math.PI*2/style.marks+(style.family==='vortex'?k:0));
+        if(style.family==='rune'){ctx.strokeRect(r*.78,-3,6,6);}
+        else if(style.family==='spark'){
+          ctx.beginPath();ctx.moveTo(r*.42,4);ctx.lineTo(r*.7,-3);ctx.lineTo(r,-1);ctx.stroke();
+        }else if(style.family==='mist'){ctx.beginPath();ctx.arc(r*.7,0,Math.max(2,r*.13),0,Math.PI*2);ctx.fill();}
+        else{ctx.fillRect(r*.73,-1,Math.max(3,r*.23),2);}
+        ctx.restore();
+      }
+    }
+  }
+  ctx.restore();
+}
 function draw(){
   ctx.drawImage(fieldLayer,0,0,W,H);
   if(!reducedEffects){
@@ -1130,10 +1175,17 @@ function draw(){
     }
     ctx.globalAlpha=1;
   }
-  for(const p of G.projs){ctx.fillStyle=p.splash?'#ff9f43':'#fff';ctx.beginPath();ctx.arc(p.x,p.y,p.splash?5:3,0,7);ctx.fill();}
+  for(const p of G.projs){
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.ty-p.y,p.tx-p.x));
+    ctx.fillStyle=p.style?.color||(p.splash?'#ff9f43':'#fff');
+    const width=p.splash?5:p.style?.family==='spark'?3:2;
+    ctx.beginPath();ctx.ellipse(0,0,reducedEffects?width:width+5,width,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
   for(const f of G.fx){
     const k=f.t/f.max;ctx.globalAlpha=1-k;
-    if(f.kind){
+    if(f.kind==='strike'){paintStrike(f,k);}
+    else if(f.kind){
       const extent=f.kind==='lord'||f.kind==='warning'?f.r:f.r*(0.32+0.68*k);
       ctx.strokeStyle=f.col;ctx.fillStyle=f.col;ctx.lineWidth=f.kind==='lord'?3:2;
       if(f.kind==='warning'){
@@ -1302,8 +1354,6 @@ function rollRarity(){
   return 'BR';
 }
 function pull(n){
-  if(P.gems<PULL_COST*n)return null;
-  P.gems-=PULL_COST*n;
   const out=[];
   for(let i=0;i<n;i++){
     const rar=rollRarity();
@@ -1403,8 +1453,8 @@ function renderDeckSel(el,sel){
 }
 function tabGacha(el){
   el.innerHTML=`<h2>カード召喚</h2>
-    <p class="note">1回 💎${PULL_COST} で1枚。LE 12%・GR 20%・SR 30%・BR 38%。<br>${PITY}回以内に必ずLEが出ます（あと${PITY-P.pity}回）。重なったカードはソウルになります。</p>
-    <div class="row" style="margin:6px 0"><button class="btn" id="pull1" ${P.gems<PULL_COST?'disabled':''}>1回 💎${PULL_COST}</button><button class="btn" id="pull10" ${P.gems<PULL_COST*10?'disabled':''}>10回 💎${PULL_COST*10}</button></div>
+    <p class="note">開発版では宝石を使わず、何回でも召喚できます。<br>LE 12%・GR 20%・SR 30%・BR 38%。<br>${PITY}回以内に必ずLEが出ます（あと${PITY-P.pity}回）。重なったカードはソウルになります。</p>
+    <div class="row" style="margin:6px 0"><button class="btn" id="pull1">1回召喚</button><button class="btn" id="pull10">10回召喚</button></div>
     <div id="pullOut" aria-live="polite"></div>
     <details><summary>召喚できるカード</summary>
     ${RARITIES.slice().reverse().map(r=>`<p><b class="r-${r}">${r}</b>（${Math.round(RATE[r]*100)}%）：${DECK_KEYS.filter(k=>CARDS[k].rarity===r).map(k=>CARDS[k].emoji+CARDS[k].name+(P.cards[k]?'':'（未入手）')).join('、')}</p>`).join('')}</details>`;

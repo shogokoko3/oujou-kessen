@@ -617,6 +617,44 @@ const motionHue={
   gate:268,mend:146,shield:48,wind:176,summon:312,ritual:283,seal:45,
   curse:286,bind:18,quake:32,mortar:29,beam:254,needle:187,dive:203
 };
+// Each row describes the anticipation, travel silhouette and contact for this card.
+const attackChoreography={
+  knight:['raise','cut','cleave'],archer:['draw','arrow','pierce'],goblin:['crouch','jab','nick'],
+  bomb:['compress','hop','iceburst'],golem:['brace','slam','fissure'],mermaid:['coil','ripple','splash'],
+  fireball:['mark','meteor','crater'],cannon:['brace','lob','scatter'],dragon:['inhale','fan','embers'],
+  skeletons:['rattle','jab','splinter'],valkyrie:['pivot','sweep','haloring'],phoenix:['flare','feather','plume'],
+  rider:['lower','lance','furrow'],thunder:['mark','bolt','fork'],kraken:['coil','snap','waterspout'],
+  watch:['track','needle','pin'],spearimp:['cock','javelin','pierce'],wolves:['crouch','pounce','claw'],
+  skel3:['rattle','cut','splinter'],harpy:['hover','feather','nick'],harpies:['pivot','fan','plume'],
+  ranger:['draw','arrow','split'],skeltower:['rattle','rise','splinter'],mandrake:['inhale','pulse','haloring'],
+  mandratower:['compress','rise','pulse'],speartower:['track','rise','pin'],wolftower:['crouch','rise','claw'],
+  mermtower:['coil','rise','waterspout'],fairies:['hover','orbit','glint'],bigthunder:['gather','bolt','fork'],
+  hextower:['focus','orbit','hex'],poison:['mark','pool','bubbles'],brute:['raise','slam','dust'],
+  trident:['cock','lance','trident'],nightwitch:['hover','spiral','hex'],magtower:['gather','bolt','waterspout'],
+  wargoddess:['draw','javelin','crest'],gust:['gather','fan','windwake'],wartower:['standard','pulse','crest'],
+  centaur:['lower','lance','furrow'],necro:['rattle','spiral','skull'],siren:['inhale','ripple','chord'],
+  shadow:['crouch','disc','echo'],ninjamaster:['pivot','cut','echo'],doomtower:['focus','lob','crater'],
+  impcall:['mark','rise','claw'],ironwall:['brace','slam','crest'],twinblade:['pivot','double','cross'],
+  selkie:['coil','ripple','rings'],shieldrider:['brace','lance','guard'],firedrake:['inhale','fan','flame'],
+  crimsonqueen:['focus','orbit','rose'],hellfire:['gather','flame','embers'],whirlwind:['gather','spiral','windwake'],
+  bonerite:['mark','rise','skull'],deathmage:['focus','spiral','seal'],interceptor:['crouch','pounce','cross'],
+  healarrow:['draw','arrow','restore'],sleeper:['raise','cut','fissure'],blesstower:['focus','rise','glint'],
+  spiritgirl:['flare','pulse','starlight'],paladin:['brace','sweep','guard'],pigpal:['compress','hop','dust'],
+  sorcerer:['focus','flame','scorch'],moonhunter:['draw','lob','crescent'],beamdrake:['inhale','ray','bore'],
+  dragonking:['flare','fan','scorch'],lovegoddess:['hover','orbit','rose'],judgement:['gather','bolt','storm'],
+  priestess:['standard','ripple','guard'],skyvalk:['hover','sweep','crest'],oneeye:['crouch','pounce','fissure'],
+  chained:['cock','chain','bind'],gunner:['gather','lob','crater'],summoner:['standard','orbit','seal'],
+  miasma:['coil','pool','bubbles'],flagmaiden:['standard','lance','windwake'],bride:['hover','pounce','rose'],
+  underking:['compress','slam','rupture'],portal:['focus','gate','warp'],ward:['gather','gate','guard'],
+  flamepillar:['mark','flame','eruption'],earthgiant:['raise','slam','rupture'],beauty:['flare','orbit','bloom'],
+  nightqueen:['focus','spiral','curse'],tigers:['crouch','double','claw'],whiteunit:['cock','ray','pin'],
+  scoutunit:['track','needle','spark'],blackunit:['lower','jab','cross'],dragonrider:['hover','pounce','flame'],
+  songmaid:['inhale','ripple','chord'],snowhealer:['draw','orb','restore'],soulchooser:['focus','disc','bore'],
+  harvestblade:['raise','sweep','bloom'],crimsonblade:['cock','cut','flame'],commander:['standard','lance','crest'],
+  seal:['mark','gate','seal'],heavymech:['brace','lob','rupture'],whitemech:['compress','lance','windwake'],
+  redmech:['cock','chain','bind'],demonblade:['raise','cut','scorch'],arkprincess:['gather','orb','spark'],
+  chargemage:['gather','ray','bore'],redtower:['track','needle','split']
+};
 function effectStyle(key,card,team){
   let seed=0;
   for(const ch of key||'')seed=(seed*31+ch.charCodeAt(0))>>>0;
@@ -629,7 +667,9 @@ function effectStyle(key,card,team){
     data.hitStun?'lightning':data.vuln?'curse':data.poison?'pool':
     data.range>34?'thrust':'slash');
   const hue=motionHue[motion]??(team===0?191:14);
-  return {motion,color:`hsl(${hue+seed%17-8} 89% 72%)`,angle:(seed%360)*Math.PI/180,
+  const [prep,travel,contact]=attackChoreography[key]||['track','arrow','pin'];
+  const lead={gather:.28,draw:.22,brace:.2,raise:.18,focus:.19,track:.08,crouch:.15,pivot:.13,hover:.12,inhale:.24,coil:.21};
+  return {motion,prep,travel,contact,lead:lead[prep]??.14,color:`hsl(${hue+seed%17-8} 89% 72%)`,angle:(seed%360)*Math.PI/180,
     marks:4+seed%5, swing:seed%2?1:-1};
 }
 const cardFx=Object.fromEntries(Object.entries(CARDS).map(([key,card])=>[
@@ -776,6 +816,7 @@ function attack(e,t){
   const style=cardFx[e.key]?.[e.team]||effectStyle(e.kind,e,e.team);
   const angle=Math.atan2(t.y-e.y,t.x-e.x);
   e.attackPose={at:G.t,angle,style};
+  if(!e.proj)G.fx.push({x:e.x,y:e.y,r:Math.min(48,Math.hypot(t.x-e.x,t.y-e.y)),t:0,max:.2,kind:'swing',style,angle});
   if(e.ramp){e.rampN=e.lastT===t.id?Math.min((e.rampN||0)+1,60):0;e.lastT=t.id;dmg*=Math.min(e.ramp,1+0.2*e.rampN);}
   if(e.charge&&e.charged){dmg*=2;e.charged=false;e.run=0;G.fx.push({x:t.x,y:t.y,r:18,t:0,max:0.3,col:'#ffd166',ring:true});}
   if(e.proj){G.projs.push({x:e.x,y:e.y,tx:t.x,ty:t.y,tgt:t,dmg,splash:e.splash,team:e.team,src:e,air:e.hitsAir,style,originX:e.x,originY:e.y});return;}
@@ -795,8 +836,11 @@ function updateEnt(e,dt){
   const passiveOnly=e.isStruct&&e.kind==='building'&&!e.dmg;
   const mult=(G.t<e.buffUntil?1.3:1)*zb;
   // 時間で起きること
-  if(e.manaGen&&(e.manaT-=dt)<=0){const s=G.sides[e.team];s.mana=Math.min(10,s.mana+1);e.manaT=e.manaGen;G.fx.push({x:e.x,y:e.y,r:22,t:0,max:0.5,col:'#c45cff',ring:true});}
-  if(e.summon&&(e.sumT-=dt)<=0){for(let i=0;i<e.summon.n;i++)spawnUnit(e.team,e.summon.key,e.x+(i-(e.summon.n-1)/2)*16,e.y+front(e.team)*22,e.lv,{spawnUntil:G.t+0.4});e.sumT=e.summon.every;}
+  if(e.manaGen&&(e.manaT-=dt)<=0){const s=G.sides[e.team];s.mana=Math.min(10,s.mana+1);e.manaT=e.manaGen;strikeFx(cardFx.blesstower[e.team],e.x,e.y,22);}
+  if(e.summon&&(e.sumT-=dt)<=0){
+    const style=cardFx[e.key]?.[e.team];
+    if(style)strikeFx(style,e.x,e.y+front(e.team)*22,26);
+    for(let i=0;i<e.summon.n;i++)spawnUnit(e.team,e.summon.key,e.x+(i-(e.summon.n-1)/2)*16,e.y+front(e.team)*22,e.lv,{spawnUntil:G.t+0.4});e.sumT=e.summon.every;}
   if(e.clones&&(e.cloneT-=dt)<=0){
     if(G.ents.filter(o=>o.alive&&o.cloneOf===e.id).length<e.clones.max){
       const c=mkEnt(e.team,{x:e.x+(Math.random()*30-15),y:e.y+(Math.random()*20-10),hp:1,dmg:e.dmg,range:e.range,atk:e.atk,speed:e.speed,r:e.r*0.9,hitsAir:e.hitsAir,proj:e.proj,emoji:e.emoji,cloneOf:e.id,spawnUntil:G.t+0.3,lv:e.lv});
@@ -825,13 +869,22 @@ function updateEnt(e,dt){
   // 回復役：傷ついた味方がいれば回復を優先
   if(e.heal){
     const hurt=G.ents.filter(o=>o.alive&&o.team===e.team&&!o.isStruct&&o!==e&&o.hp<o.maxHp*0.95&&dist(o,e)<=e.range+o.r).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
-    if(hurt){if(e.cd<=0){hurt.hp=Math.min(hurt.maxHp,hurt.hp+e.dmg*e.heal);e.cd=e.atk;G.fx.push({x:hurt.x,y:hurt.y,r:14,t:0,max:0.4,col:'#7cf0a0',ring:true});}return;}
+    if(hurt){if(e.cd<=0){hurt.hp=Math.min(hurt.maxHp,hurt.hp+e.dmg*e.heal);e.cd=e.atk;const style=cardFx[e.key]?.[e.team]||cardFx.healarrow[e.team];strikeFx({...style,contact:'restore',motion:'mend'},hurt.x,hurt.y,19);}return;}
   }
   if(!e.target||!canHit(e,e.target)||e.retarget<=0){e.target=findTarget(e);e.retarget=0.35;}
   const t=e.target;if(!t)return;
   const d=dist(e,t),reach=((submerged(e)&&e.waterRange)||e.range)+t.r+e.r*0.3;
   if(d<=reach){
-    if(e.cd<=0){attack(e,t);e.cd=e.atk;}
+    if(e.cd<=0){
+      const style=cardFx[e.key]?.[e.team];
+      if(!e.hasAttacked&&style){
+        e.hasAttacked=true;
+        e.cd=Math.min(style.lead,e.atk*.55);
+        e.firstAttackLead=e.cd;
+      }else{
+        attack(e,t);e.hasAttacked=true;e.firstAttackLead=0;e.cd=e.atk;
+      }
+    }
   }else if(e.speed&&!(e.moveUntil>G.t)&&!(e.rootUntil>G.t)){
     let sp=e.speed*mult*mulOf(e,'speed');
     if(!e.air&&inRiver(e)){if(e.water)sp*=1.7;else if(e.jump)sp*=1.6;else if(!e.noRiverSlow)sp*=0.5;}
@@ -1191,35 +1244,107 @@ function paintStrike(f,k){
   ctx.restore();
 }
 function artOffset(e){
+  if(reducedEffects)return [0,0];
   const pose=e.attackPose;
-  if(!pose||reducedEffects)return [0,0];
-  const age=(G.t-pose.at)/.23;
-  if(age>=1)return [0,0];
-  const pulse=Math.sin(age*Math.PI);
-  const motion=pose.style.motion;
-  const recoil=e.proj||motion==='quake'?-.22:motion==='dash'||motion==='thrust'?.46:.27;
-  return [Math.cos(pose.angle)*e.r*pulse*recoil,
-    Math.sin(pose.angle)*e.r*pulse*recoil-(motion==='dive'?e.r*.3*pulse:0)];
+  const age=pose?(G.t-pose.at)/.23:1;
+  if(age<1){
+    const pulse=Math.sin(age*Math.PI);
+    const travel=pose.style.travel;
+    const recoil=e.proj?-.24:travel==='lance'||travel==='jab'?.55:.28;
+    return [Math.cos(pose.angle)*e.r*pulse*recoil,
+      Math.sin(pose.angle)*e.r*pulse*recoil-(['pounce','hop','feather'].includes(travel)?e.r*.35*pulse:0)];
+  }
+  const target=e.target;
+  const style=cardFx[e.key]?.[e.team];
+  const window=e.firstAttackLead||Math.min(style?.lead??.2,e.atk*.55);
+  if(!target?.alive||e.cd<=0||e.cd>window||dist(e,target)>e.range+target.r+e.r*.3)return [0,0];
+  const prep=style?.prep;
+  const angle=Math.atan2(target.y-e.y,target.x-e.x);
+  const charge=.25+.75*(1-e.cd/window);
+  const back=['draw','cock','lower','gather','brace'].includes(prep)?-.33:-.13;
+  const lift=['raise','flare','hover','standard'].includes(prep)?-.32:prep==='crouch'||prep==='compress'?.19:0;
+  return [Math.cos(angle)*e.r*charge*back,Math.sin(angle)*e.r*charge*back+e.r*charge*lift];
 }
 function paintProjectile(p){
-  const motion=p.style?.motion||'arrow';
+  const travel=p.style?.travel||'arrow';
   const angle=Math.atan2(p.ty-p.y,p.tx-p.x);
   let rise=0;
-  if(!reducedEffects&&motion==='mortar'&&p.originX!==undefined){
+  if(!reducedEffects&&travel==='lob'&&p.originX!==undefined){
     const distance=Math.hypot(p.tx-p.originX,p.ty-p.originY)||1;
     const progress=Math.min(1,Math.hypot(p.x-p.originX,p.y-p.originY)/distance);
     rise=Math.sin(progress*Math.PI)*Math.min(28,distance*.22);
   }
-  ctx.save();ctx.translate(p.x,p.y-rise);ctx.rotate(angle);
+  const phase=G.t*13;
+  const wave=reducedEffects?0:travel==='ripple'?Math.sin(phase)*5:travel==='spiral'?Math.sin(phase)*7:0;
+  ctx.save();ctx.translate(p.x-Math.sin(angle)*wave,p.y-rise+Math.cos(angle)*wave);ctx.rotate(angle);
   ctx.fillStyle=p.style?.color||'#f6ddae';ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=2;
-  if(motion==='mortar'){
+  if(travel==='lob'){
     ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.fill();
     if(!reducedEffects)strokePath([[-13,2],[-5,0]]);
-  }else if(motion==='beam'||motion==='needle'){
-    ctx.fillRect(reducedEffects?-6:-18,-1.5,reducedEffects?8:22,3);
+  }else if(travel==='ray'||travel==='needle'){
+    ctx.fillRect(reducedEffects?-6:travel==='ray'?-25:-10,-1.5,reducedEffects?8:travel==='ray'?30:15,travel==='ray'?4:2);
+  }else if(['orb','orbit','spiral','ripple','pulse','disc'].includes(travel)){
+    if(travel==='disc')ctx.rotate(phase);
+    ctx.beginPath();ctx.ellipse(0,0,travel==='disc'?7:5,travel==='ripple'?2:4,0,0,Math.PI*2);ctx.stroke();
+  }else if(travel==='fan'||travel==='flame'||travel==='feather'){
+    for(const y of [-4,0,4])strokePath([[-10,y*1.5],[4,y*.5]]);
+  }else if(travel==='chain'||travel==='bolt'){
+    strokePath([[-17,0],[-12,-3],[-8,3],[-4,-3],[4,0]]);
+  }else if(travel==='javelin'){
+    strokePath([[-16,0],[6,0],[0,-2]]);
   }else{
     strokePath([[-9,0],[4,0],[0,-3]]);
     strokePath([[4,0],[0,3]]);
+  }
+  ctx.restore();
+}
+function paintContact(f,k){
+  const {style}=f, contact=style.contact, r=Math.max(6,f.r*(.4+.6*k));
+  ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);
+  ctx.strokeStyle=style.color;ctx.fillStyle=style.color;ctx.lineWidth=2;
+  if(['nick','pierce','pin','split','trident'].includes(contact)){
+    const count=contact==='trident'?3:contact==='split'?2:1;
+    for(let i=0;i<count;i++)strokePath([[0,0],[r,(i-(count-1)/2)*r*.38]]);
+  }else if(['claw','cross','cleave','crescent'].includes(contact)){
+    if(contact==='claw'){
+      for(const y of [-.3,0,.3])strokePath([[-r*.5,r*y-r*.26],[r*.42,r*y+r*.22]]);
+    }else if(contact==='cross'){
+      strokePath([[-r*.4,-r*.4],[r*.4,r*.4]]);strokePath([[-r*.4,r*.4],[r*.4,-r*.4]]);
+    }else strikeRing(r*.76,-1.25,1.12);
+  }else if(['glint','spark','starlight','scatter','splinter','dust','embers','bloom','plume','bubbles'].includes(contact)){
+    for(let i=0;i<style.marks;i++){
+      ctx.rotate(Math.PI*2/style.marks);
+      const reach=r*(i%2?.66:.91);
+      ctx.beginPath();ctx.arc(reach,0,contact==='bubbles'?3.6:1.7,0,Math.PI*2);
+      if(contact==='bubbles')ctx.stroke();else ctx.fill();
+    }
+  }else if(['hex','seal','bind','guard','crest','curse','skull'].includes(contact)){
+    const n=contact==='hex'||contact==='skull'?6:4;
+    const points=Array.from({length:n+1},(_,i)=>[Math.cos(i*Math.PI*2/n)*r*.66,Math.sin(i*Math.PI*2/n)*r*.66]);
+    strokePath(points);
+  }else if(['bore','rings','echo','windwake','waterspout','warp','pulse','chord','restore'].includes(contact)){
+    ctx.scale(contact==='warp'?.45:1,contact==='windwake'?.38:.7);
+    strikeRing(r*.82);strikeRing(r*.46);
+  }else if(['crater','fissure','rupture','furrow'].includes(contact)){
+    for(let i=0;i<5;i++){
+      ctx.rotate(Math.PI*2/5);strokePath([[r*.21,0],[r*.45,4],[r*.62,-3],[r,0]]);
+    }
+  }
+  ctx.restore();
+}
+function paintSwing(f,k){
+  const travel=f.style.travel,r=f.r;
+  ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);
+  ctx.strokeStyle=f.style.color;ctx.lineWidth=2;
+  if(['cut','double','sweep'].includes(travel)){
+    ctx.translate(r*.42,0);ctx.scale(1,f.style.swing);ctx.rotate(k*.8);
+    strikeRing(r*.55,-.8,1.01);
+    if(travel==='double')strikeRing(r*.4,-1.3,.9);
+  }else if(['lance','jab','pounce','chain','ray'].includes(travel)){
+    strokePath([[r*k*.2,0],[r*(.5+.5*k),0]]);
+    if(travel==='chain')strokePath([[r*.23,-3],[r*.48,3],[r*.72,-3]]);
+  }else{
+    ctx.translate(r*.63,0);ctx.scale(1,.6);strikeRing(r*(.2+k*.45));
   }
   ctx.restore();
 }
@@ -1287,7 +1412,8 @@ function draw(){
   for(const p of G.projs)paintProjectile(p);
   for(const f of G.fx){
     const k=f.t/f.max;ctx.globalAlpha=1-k;
-    if(f.kind==='strike'){paintStrike(f,k);}
+    if(f.kind==='strike'){paintStrike(f,k);paintContact(f,k);}
+    else if(f.kind==='swing'){if(!reducedEffects)paintSwing(f,k);}
     else if(f.kind==='warning'&&f.style.motion==='meteor'&&!reducedEffects){
       ctx.save();ctx.translate(f.x,f.y);
       ctx.strokeStyle=f.col;ctx.lineWidth=3;ctx.globalAlpha=.8;

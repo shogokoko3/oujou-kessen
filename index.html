@@ -236,6 +236,15 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
   .pullCards .cc.b-LE{animation-duration:.48s}
   @keyframes reveal-card{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 }
+.deckEntry{min-width:0;display:grid;gap:4px}
+.deckEntry .cc{width:100%}
+.deckEntry .cardDetails{min-height:40px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;font:inherit;font-size:13px;cursor:pointer}
+#cardDialog{width:min(calc(100% - 24px),390px);max-height:calc(100dvh - 24px);background:var(--panel);color:var(--text);border:1px solid var(--gold);border-radius:12px;padding:16px}
+#cardDialog::backdrop{background:#080b12c9}
+#cardDialog h2{margin:12px 0 4px;font-size:21px}
+#cardDialog p{margin:8px 0 14px;line-height:1.65}
+#cardDialog .portrait{height:145px;border-radius:8px;background-position:center 38%}
+#cardDialog .btn{width:100%}
 </style>
 </head>
 <body>
@@ -258,6 +267,13 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
   </div>
   </div>
   <main id="overlay"></main>
+  <dialog id="cardDialog" aria-labelledby="cardDetailName">
+    <div id="cardDetailArt"></div>
+    <h2 id="cardDetailName"></h2>
+    <p id="cardDetailMeta"></p>
+    <p id="cardDetailEffect"></p>
+    <form method="dialog"><button class="btn sub" autofocus>閉じる</button></form>
+  </dialog>
 </div>
 <script>
 const W=400,H=700,MID=350,RIVER=20,SIGHT=170;
@@ -1346,14 +1362,27 @@ function ccHTML(k,extra=''){
   const c=CARDS[k],own=P.cards[k];
   return `<button class="cc b-${c.rarity} ${own?'':'locked'} ${extra}" data-k="${k}" ${own?'':'disabled'} aria-pressed="${extra==='on'}"><span class="rar r-${c.rarity}">${c.rarity}</span>${cardPortrait(c)}<span class="nm">${c.name}</span><span class="meta">${own?`Lv${own.lv}・マナ${c.cost}`:'未入手'}</span></button>`;
 }
+function deckEntry(key,selected=false){
+  return `<div class="deckEntry">${ccHTML(key,selected?'on':'')}<button class="cardDetails" data-details="${key}" aria-label="${CARDS[key].name}の効果">効果を見る</button></div>`;
+}
+function showCardDetails(key){
+  const card=CARDS[key];
+  const type={unit:'使い魔',spell:'スペル',building:'タワー'}[card.type];
+  $('cardDetailArt').innerHTML=cardPortrait(card);
+  $('cardDetailName').textContent=card.name;
+  $('cardDetailMeta').textContent=`${type} · ${card.rarity} · マナ ${card.cost}`;
+  $('cardDetailEffect').textContent=card.desc;
+  $('cardDialog').showModal();
+}
 function tabDeck(el){
   const sel=new Set(P._draft||P.deck);
   el.innerHTML=`<h2>デッキ（${sel.size}/7枚）＋ロード専用カード1枚</h2>
-    <p class="note">タップで入れ替え。ちょうど7枚にしてください。専用カードはロードを選ぶと自動で入ります。</p>
-    <div class="grid deckGrid">${COMMON_KEYS.map(k=>ccHTML(k,sel.has(k)?'on':'')).join('')}</div>
+    <p class="note">カードをタップして7枚を編成できます。「効果を見る」でカードの詳細を確認できます。ロード専用カードは自動で入ります。</p>
+    <div class="grid deckGrid">${COMMON_KEYS.map(k=>deckEntry(k,sel.has(k))).join('')}</div>
     <h2>ロード専用カード</h2>
-    <div class="grid">${Object.values(LORDS).map(L=>ccHTML(L.card)).join('')}</div>
+    <div class="grid">${Object.values(LORDS).map(L=>deckEntry(L.card)).join('')}</div>
     <p class="note" id="deckMsg" role="status">${sel.size===7?'':'あと'+(7-sel.size)+'枚選んでください（編集中）'}</p>`;
+  el.querySelectorAll('[data-details]').forEach(button=>button.onclick=()=>showCardDetails(button.dataset.details));
   el.querySelectorAll('.deckGrid .cc').forEach(b=>b.onclick=()=>{
     const k=b.dataset.k;if(!P.cards[k])return;
     if(sel.has(k)){if(sel.size<=1)return;sel.delete(k);}

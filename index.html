@@ -274,6 +274,7 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 .item{border-left:2px solid #8e765c}
 .pullCards .cc{box-shadow:0 4px 13px #080e1690}
 @media(max-width:380px){#hand .card{height:74px}#next{width:42px}.team{padding-inline:5px}}
+.item > .portrait{width:34px;height:36px;border-radius:5px;border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -312,22 +313,22 @@ const W=400,H=700,MID=350,RIVER=20,SIGHT=170;
    移動速度 とてもはやい85／はやい70／ふつう50／おそい32。 */
 const K_SCALE=0.66;
 const CARDS={
-  knight:{name:'剣士',rarity:'BR',cost:3,type:'unit',emoji:'🗡️',count:1,desc:'体力が高い近接兵。地上の敵だけを攻撃。',stats:{hp:912,dmg:103,range:22,atk:1.1,speed:50,r:13}},
-  archer:{name:'弓兵',rarity:'SR',cost:4,type:'unit',emoji:'🏹',count:1,desc:'射程の長い遠距離兵。空の敵も撃てる。',stats:{hp:390,dmg:107,range:154,atk:1.1,speed:50,r:11,hitsAir:true,proj:true}},
-  goblin:{name:'小鬼の群れ',rarity:'BR',cost:2,type:'unit',emoji:'👺',count:3,desc:'3体出るとても速い群れ（軍勢）。範囲攻撃に弱い。',stats:{hp:107,dmg:72,range:18,atk:1.1,speed:85,r:8}},
-  bomb:{name:'爆弾岩',rarity:'BR',cost:1,type:'unit',emoji:'💣',count:1,desc:'敵に近づくと自爆。周りにダメージを与え、1.2秒凍らせる。',stats:{hp:112,dmg:56,range:40,atk:0.5,speed:85,r:10,splash:79,kamikaze:true,stun:1.2,hitsAir:true}},
-  golem:{name:'岩の巨人',rarity:'SR',cost:5,type:'unit',emoji:'🗿',count:1,desc:'とても硬く遅い。建物だけを狙う。',stats:{hp:2400,dmg:125,range:24,atk:1.5,speed:32,r:18,buildingsOnly:true}},
-  mermaid:{name:'水妖',rarity:'BR',cost:3,type:'unit',emoji:'🧜',count:3,desc:'3体出る水中タイプ。川の中では潜って攻撃を受けない。空も撃てる。',stats:{hp:76,dmg:43,range:77,atk:1.2,speed:50,r:9,water:true,hitsAir:true,proj:true,waterRange:154}},
-  fireball:{name:'火球',rarity:'BR',cost:3,type:'spell',emoji:'🔥',radius:70,dmg:213,desc:'範囲に大ダメージ（建物には35%）。0.5秒後に落ちる。',delay:0.5},
-  cannon:{name:'大砲塔',rarity:'SR',cost:4,type:'building',emoji:'🎯',desc:'地上の敵だけを範囲で撃つ建物。30秒で崩れる。',stats:{hp:719,dmg:107,range:145,atk:0.8,r:15,proj:true,splash:35,life:30}},
-  dragon:{name:'飛竜',rarity:'GR',cost:4,type:'unit',emoji:'🐉',count:1,desc:'空を飛び、範囲攻撃をする。地上の近接兵の攻撃を受けない。',stats:{hp:615,dmg:79,range:92,atk:1.4,speed:70,r:15,air:true,hitsAir:true,splash:26,proj:true}},
-  skeletons:{name:'骸骨兵団',rarity:'GR',cost:3,type:'unit',emoji:'💀',count:16,desc:'16体の骸骨が出る大軍勢。1体ずつはとても弱い。',stats:{hp:34,dmg:34,range:16,atk:1.0,speed:70,r:6}},
-  valkyrie:{name:'戦乙女',rarity:'LE',cost:3,type:'unit',emoji:'⚔️',count:1,desc:'周りの敵をまとめて斬る近接兵。軍勢に強い。',stats:{hp:564,dmg:132,range:24,atk:1.5,speed:70,r:13,splash:50}},
-  phoenix:{name:'不死鳥',rarity:'LE',cost:5,type:'unit',emoji:'🦅',count:1,desc:'空を飛ぶ。倒されても3秒後に一度だけよみがえる。',stats:{hp:356,dmg:94,range:106,atk:1.5,speed:50,r:14,air:true,hitsAir:true,proj:true,revive:true}},
-  rider:{name:'疾風騎兵',rarity:'GR',cost:4,type:'unit',emoji:'🐎',count:1,lord:'inspire',desc:'【鼓舞の将 専用】建物だけを狙う、とても速い兵。川でも減速しない。',stats:{hp:834,dmg:141,range:22,atk:1.6,speed:85,r:14,noRiverSlow:true,buildingsOnly:true}},
-  thunder:{name:'雷撃',rarity:'SR',cost:2,type:'spell',emoji:'⚡',radius:50,dmg:77,stun:0.5,lord:'frost',desc:'【氷結の将 専用】狭い範囲にダメージを与え、0.5秒しびれさせる。水中の敵にも当たる。',hitsWater:true},
-  kraken:{name:'大海蛇',rarity:'LE',cost:6,type:'unit',emoji:'🐍',count:1,lord:'tide',desc:'【潮流の将 専用】とても速い水中タイプ。攻撃は強いが体力は低め。空は攻撃できない。',stats:{hp:414,dmg:339,range:22,atk:1.1,speed:85,r:14,water:true}},
-  watch:{name:'見張りの塔',rarity:'SR',cost:5,type:'building',emoji:'🏯',lord:'guard',desc:'【守護の将 専用】素早く撃ち続ける建物。空も撃てる。40秒で崩れる。',stats:{hp:916,dmg:32,range:158,atk:0.4,r:16,hitsAir:true,proj:true,life:40}},
+  knight:{name:'剣士',rarity:'BR',cost:3,type:'unit',count:1,desc:'体力が高い近接兵。地上の敵だけを攻撃。',stats:{hp:912,dmg:103,range:22,atk:1.1,speed:50,r:13}},
+  archer:{name:'弓兵',rarity:'SR',cost:4,type:'unit',count:1,desc:'射程の長い遠距離兵。空の敵も撃てる。',stats:{hp:390,dmg:107,range:154,atk:1.1,speed:50,r:11,hitsAir:true,proj:true}},
+  goblin:{name:'小鬼の群れ',rarity:'BR',cost:2,type:'unit',count:3,desc:'3体出るとても速い群れ（軍勢）。範囲攻撃に弱い。',stats:{hp:107,dmg:72,range:18,atk:1.1,speed:85,r:8}},
+  bomb:{name:'爆弾岩',rarity:'BR',cost:1,type:'unit',count:1,desc:'敵に近づくと自爆。周りにダメージを与え、1.2秒凍らせる。',stats:{hp:112,dmg:56,range:40,atk:0.5,speed:85,r:10,splash:79,kamikaze:true,stun:1.2,hitsAir:true}},
+  golem:{name:'岩の巨人',rarity:'SR',cost:5,type:'unit',count:1,desc:'とても硬く遅い。建物だけを狙う。',stats:{hp:2400,dmg:125,range:24,atk:1.5,speed:32,r:18,buildingsOnly:true}},
+  mermaid:{name:'水妖',rarity:'BR',cost:3,type:'unit',count:3,desc:'3体出る水中タイプ。川の中では潜って攻撃を受けない。空も撃てる。',stats:{hp:76,dmg:43,range:77,atk:1.2,speed:50,r:9,water:true,hitsAir:true,proj:true,waterRange:154}},
+  fireball:{name:'火球',rarity:'BR',cost:3,type:'spell',radius:70,dmg:213,desc:'範囲に大ダメージ（建物には35%）。0.5秒後に落ちる。',delay:0.5},
+  cannon:{name:'大砲塔',rarity:'SR',cost:4,type:'building',desc:'地上の敵だけを範囲で撃つ建物。30秒で崩れる。',stats:{hp:719,dmg:107,range:145,atk:0.8,r:15,proj:true,splash:35,life:30}},
+  dragon:{name:'飛竜',rarity:'GR',cost:4,type:'unit',count:1,desc:'空を飛び、範囲攻撃をする。地上の近接兵の攻撃を受けない。',stats:{hp:615,dmg:79,range:92,atk:1.4,speed:70,r:15,air:true,hitsAir:true,splash:26,proj:true}},
+  skeletons:{name:'骸骨兵団',rarity:'GR',cost:3,type:'unit',count:16,desc:'16体の骸骨が出る大軍勢。1体ずつはとても弱い。',stats:{hp:34,dmg:34,range:16,atk:1.0,speed:70,r:6}},
+  valkyrie:{name:'戦乙女',rarity:'LE',cost:3,type:'unit',count:1,desc:'周りの敵をまとめて斬る近接兵。軍勢に強い。',stats:{hp:564,dmg:132,range:24,atk:1.5,speed:70,r:13,splash:50}},
+  phoenix:{name:'不死鳥',rarity:'LE',cost:5,type:'unit',count:1,desc:'空を飛ぶ。倒されても3秒後に一度だけよみがえる。',stats:{hp:356,dmg:94,range:106,atk:1.5,speed:50,r:14,air:true,hitsAir:true,proj:true,revive:true}},
+  rider:{name:'疾風騎兵',rarity:'GR',cost:4,type:'unit',count:1,lord:'inspire',desc:'【鼓舞の将 専用】建物だけを狙う、とても速い兵。川でも減速しない。',stats:{hp:834,dmg:141,range:22,atk:1.6,speed:85,r:14,noRiverSlow:true,buildingsOnly:true}},
+  thunder:{name:'雷撃',rarity:'SR',cost:2,type:'spell',radius:50,dmg:77,stun:0.5,lord:'frost',desc:'【氷結の将 専用】狭い範囲にダメージを与え、0.5秒しびれさせる。水中の敵にも当たる。',hitsWater:true},
+  kraken:{name:'大海蛇',rarity:'LE',cost:6,type:'unit',count:1,lord:'tide',desc:'【潮流の将 専用】とても速い水中タイプ。攻撃は強いが体力は低め。空は攻撃できない。',stats:{hp:414,dmg:339,range:22,atk:1.1,speed:85,r:14,water:true}},
+  watch:{name:'見張りの塔',rarity:'SR',cost:5,type:'building',lord:'guard',desc:'【守護の将 専用】素早く撃ち続ける建物。空も撃てる。40秒で崩れる。',stats:{hp:916,dmg:32,range:158,atk:0.4,r:16,hitsAir:true,proj:true,life:40}},
 };
 /* ---------- 追加カード（元のゲームの残り88枚を、オリジナルの名前で再現） ----------
    数値の換算は上と同じ（体力・攻撃×0.66、射程1→22px）。「推定」は元の数値が見つからず、同じマナの近いカードから決めたもの。
@@ -335,114 +336,114 @@ const CARDS={
 const S_VF=85,S_F=70,S_N=50,S_S=32;   // とてもはやい／はやい／ふつう／おそい
 Object.assign(CARDS,{
   // --- 召喚専用（デッキには入らない） ---
-  skel1:{hidden:1,name:'骸骨',rarity:'BR',cost:0,type:'unit',emoji:'☠️',count:1,desc:'',stats:{hp:39,dmg:39,range:16,atk:1.0,speed:S_F,r:6}},
-  spirit:{hidden:1,name:'精霊',rarity:'LE',cost:0,type:'unit',emoji:'🫧',count:1,desc:'',stats:{hp:86,dmg:32,range:88,atk:1.0,speed:S_N,r:7,air:true,hitsAir:true,proj:true}},
-  demon:{hidden:1,name:'小魔神',rarity:'LE',cost:0,type:'unit',emoji:'👺',count:1,desc:'',stats:{hp:109,dmg:48,range:18,atk:0.8,speed:S_N,r:8,hitsAir:true}},
-  demonform:{hidden:1,name:'魔神化した剣士',rarity:'LE',cost:0,type:'unit',emoji:'👹',count:1,desc:'',stats:{hp:528,dmg:197,range:22,atk:1.4,speed:S_VF,r:14,air:true,hitsAir:true}},
-  rideronfoot:{hidden:1,name:'竜を降りた騎士',rarity:'LE',cost:0,type:'unit',emoji:'🗡️',count:1,desc:'',stats:{hp:661,dmg:171,range:22,atk:1.1,speed:S_N,r:12,charge:true}},
+  skel1:{hidden:1,name:'骸骨',rarity:'BR',cost:0,type:'unit',count:1,desc:'',stats:{hp:39,dmg:39,range:16,atk:1.0,speed:S_F,r:6}},
+  spirit:{hidden:1,name:'精霊',rarity:'LE',cost:0,type:'unit',count:1,desc:'',stats:{hp:86,dmg:32,range:88,atk:1.0,speed:S_N,r:7,air:true,hitsAir:true,proj:true}},
+  demon:{hidden:1,name:'小魔神',rarity:'LE',cost:0,type:'unit',count:1,desc:'',stats:{hp:109,dmg:48,range:18,atk:0.8,speed:S_N,r:8,hitsAir:true}},
+  demonform:{hidden:1,name:'魔神化した剣士',rarity:'LE',cost:0,type:'unit',count:1,desc:'',stats:{hp:528,dmg:197,range:22,atk:1.4,speed:S_VF,r:14,air:true,hitsAir:true}},
+  rideronfoot:{hidden:1,name:'竜を降りた騎士',rarity:'LE',cost:0,type:'unit',count:1,desc:'',stats:{hp:661,dmg:171,range:22,atk:1.1,speed:S_N,r:12,charge:true}},
 
   // --- BR ---
-  spearimp:{name:'槍小鬼',rarity:'BR',cost:2,type:'unit',emoji:'🔱',count:3,desc:'3体出る、とても速い槍投げの小鬼。空も撃てる。',stats:{hp:69,dmg:33,range:132,atk:1.1,speed:S_VF,r:8,hitsAir:true,proj:true}},
-  wolves:{name:'狼男の群れ',rarity:'BR',cost:5,type:'unit',emoji:'🐺',count:4,desc:'4体出る近接の群れ。地上だけを攻撃。',stats:{hp:443,dmg:108,range:20,atk:1.5,speed:S_N,r:11}},
-  skel3:{name:'骸骨兵',rarity:'BR',cost:1,type:'unit',emoji:'☠️',count:3,desc:'1マナで3体出る弱い骸骨。',stats:{hp:39,dmg:39,range:16,atk:1.0,speed:S_F,r:6}},
-  harpy:{name:'鳥人',rarity:'BR',cost:3,type:'unit',emoji:'🦜',count:3,desc:'3体出る空飛ぶ兵。空も撃てる。',stats:{hp:108,dmg:61,range:53,atk:1.0,speed:S_F,r:8,air:true,hitsAir:true}},
-  harpies:{name:'鳥人の大群',rarity:'BR',cost:5,type:'unit',emoji:'🦜',count:6,desc:'6体出る空飛ぶ兵の大群。',stats:{hp:108,dmg:61,range:53,atk:1.0,speed:S_F,r:8,air:true,hitsAir:true}},
-  ranger:{name:'森の射手',rarity:'BR',cost:3,type:'unit',emoji:'🌲',count:1,desc:'攻撃の速い弓使い。空も撃てる。',stats:{hp:360,dmg:108,range:110,atk:0.9,speed:S_N,r:11,hitsAir:true,proj:true}},
-  skeltower:{name:'骸骨の祭壇',rarity:'BR',cost:3,type:'building',emoji:'⚰️',desc:'骸骨を次々に呼ぶ建物。壊れると骸骨が4体出る。40秒で崩れる。',stats:{hp:320,dmg:0,range:0,atk:99,r:14,life:40,summon:{key:'skel1',n:1,every:2.9},deathSummon:{key:'skel1',n:4}}},
-  mandrake:{name:'叫び草',rarity:'BR',cost:2,type:'unit',emoji:'🌱',count:3,desc:'3体出る。敵に近づくと叫んで周りにダメージを与え、自分も倒れる。',stats:{hp:55,dmg:113,range:40,atk:0.5,speed:S_VF,r:8,splash:79,kamikaze:true,hitsAir:true}},
-  mandratower:{name:'叫び草の苗床',rarity:'BR',cost:4,type:'building',emoji:'🪴',desc:'叫び草を2体ずつ呼ぶ建物。50秒で崩れる。',stats:{hp:593,dmg:0,range:0,atk:99,r:15,life:50,summon:{key:'mandrake',n:2,every:9.8}}},
-  speartower:{name:'槍小鬼の砦',rarity:'BR',cost:5,type:'building',emoji:'🛖',desc:'槍小鬼を呼び続ける建物。50秒で崩れる。',stats:{hp:688,dmg:0,range:0,atk:99,r:15,life:50,summon:{key:'spearimp',n:1,every:4.9}}},
-  wolftower:{name:'狼の巣',rarity:'BR',cost:7,type:'building',emoji:'🕳️',desc:'狼男を2体ずつ呼ぶ建物。60秒で崩れる。',stats:{hp:1147,dmg:0,range:0,atk:99,r:17,life:60,summon:{key:'wolves',n:2,every:14}}},
-  mermtower:{name:'水妖の泉',rarity:'BR',cost:5,type:'building',emoji:'⛲',desc:'水妖を2体ずつ呼ぶ建物。25秒で崩れる。',stats:{hp:688,dmg:0,range:0,atk:99,r:15,life:25,summon:{key:'mermaid',n:2,every:7.5}}},
-  fairies:{name:'妖精の群れ',rarity:'BR',cost:2,type:'unit',emoji:'🧚',count:5,desc:'5体出る空飛ぶ小さな群れ。',stats:{hp:35,dmg:39,range:18,atk:1.0,speed:S_F,r:6,air:true,hitsAir:true}},
+  spearimp:{name:'槍小鬼',rarity:'BR',cost:2,type:'unit',count:3,desc:'3体出る、とても速い槍投げの小鬼。空も撃てる。',stats:{hp:69,dmg:33,range:132,atk:1.1,speed:S_VF,r:8,hitsAir:true,proj:true}},
+  wolves:{name:'狼男の群れ',rarity:'BR',cost:5,type:'unit',count:4,desc:'4体出る近接の群れ。地上だけを攻撃。',stats:{hp:443,dmg:108,range:20,atk:1.5,speed:S_N,r:11}},
+  skel3:{name:'骸骨兵',rarity:'BR',cost:1,type:'unit',count:3,desc:'1マナで3体出る弱い骸骨。',stats:{hp:39,dmg:39,range:16,atk:1.0,speed:S_F,r:6}},
+  harpy:{name:'鳥人',rarity:'BR',cost:3,type:'unit',count:3,desc:'3体出る空飛ぶ兵。空も撃てる。',stats:{hp:108,dmg:61,range:53,atk:1.0,speed:S_F,r:8,air:true,hitsAir:true}},
+  harpies:{name:'鳥人の大群',rarity:'BR',cost:5,type:'unit',count:6,desc:'6体出る空飛ぶ兵の大群。',stats:{hp:108,dmg:61,range:53,atk:1.0,speed:S_F,r:8,air:true,hitsAir:true}},
+  ranger:{name:'森の射手',rarity:'BR',cost:3,type:'unit',count:1,desc:'攻撃の速い弓使い。空も撃てる。',stats:{hp:360,dmg:108,range:110,atk:0.9,speed:S_N,r:11,hitsAir:true,proj:true}},
+  skeltower:{name:'骸骨の祭壇',rarity:'BR',cost:3,type:'building',desc:'骸骨を次々に呼ぶ建物。壊れると骸骨が4体出る。40秒で崩れる。',stats:{hp:320,dmg:0,range:0,atk:99,r:14,life:40,summon:{key:'skel1',n:1,every:2.9},deathSummon:{key:'skel1',n:4}}},
+  mandrake:{name:'叫び草',rarity:'BR',cost:2,type:'unit',count:3,desc:'3体出る。敵に近づくと叫んで周りにダメージを与え、自分も倒れる。',stats:{hp:55,dmg:113,range:40,atk:0.5,speed:S_VF,r:8,splash:79,kamikaze:true,hitsAir:true}},
+  mandratower:{name:'叫び草の苗床',rarity:'BR',cost:4,type:'building',desc:'叫び草を2体ずつ呼ぶ建物。50秒で崩れる。',stats:{hp:593,dmg:0,range:0,atk:99,r:15,life:50,summon:{key:'mandrake',n:2,every:9.8}}},
+  speartower:{name:'槍小鬼の砦',rarity:'BR',cost:5,type:'building',desc:'槍小鬼を呼び続ける建物。50秒で崩れる。',stats:{hp:688,dmg:0,range:0,atk:99,r:15,life:50,summon:{key:'spearimp',n:1,every:4.9}}},
+  wolftower:{name:'狼の巣',rarity:'BR',cost:7,type:'building',desc:'狼男を2体ずつ呼ぶ建物。60秒で崩れる。',stats:{hp:1147,dmg:0,range:0,atk:99,r:17,life:60,summon:{key:'wolves',n:2,every:14}}},
+  mermtower:{name:'水妖の泉',rarity:'BR',cost:5,type:'building',desc:'水妖を2体ずつ呼ぶ建物。25秒で崩れる。',stats:{hp:688,dmg:0,range:0,atk:99,r:15,life:25,summon:{key:'mermaid',n:2,every:7.5}}},
+  fairies:{name:'妖精の群れ',rarity:'BR',cost:2,type:'unit',count:5,desc:'5体出る空飛ぶ小さな群れ。',stats:{hp:35,dmg:39,range:18,atk:1.0,speed:S_F,r:6,air:true,hitsAir:true}},
 
   // --- SR ---
-  bigthunder:{name:'大雷',rarity:'SR',cost:4,type:'spell',emoji:'🌩️',radius:60,dmg:339,stun:0.5,delay:1,hitsWater:true,desc:'1秒後に大きな雷が落ちる。しびれ0.5秒。水中にも当たる。'},
-  hextower:{name:'妖術の塔',rarity:'SR',cost:4,type:'building',emoji:'🔮',desc:'素早く撃つ建物。空も撃てる。30秒で崩れる。',stats:{hp:672,dmg:75,range:145,atk:0.6,r:15,hitsAir:true,proj:true,life:30}},
-  poison:{name:'毒沼',rarity:'SR',cost:4,type:'spell',emoji:'☣️',radius:65,dot:{dps:49,bdps:17,dur:8},desc:'8秒間、範囲に毒のダメージを与え続ける。'},
-  brute:{name:'大鬼',rarity:'SR',cost:4,type:'unit',emoji:'👹',count:1,desc:'体力の高い近接兵。地上だけを攻撃。',stats:{hp:1008,dmg:138,range:22,atk:1.5,speed:S_N,r:14}},
-  trident:{name:'三叉槍の戦士',rarity:'SR',cost:4,type:'unit',emoji:'🪓',count:1,desc:'一撃が重い近接兵。',stats:{hp:626,dmg:339,range:22,atk:1.8,speed:S_F,r:12}},
-  nightwitch:{name:'夜鳥の魔女',rarity:'SR',cost:3,type:'unit',emoji:'🦇',count:1,desc:'空を飛ぶ魔女。空も攻撃できる。',stats:{hp:376,dmg:146,range:53,atk:1.5,speed:S_N,r:11,air:true,hitsAir:true}},
-  magtower:{name:'雷鳴の塔',rarity:'SR',cost:4,type:'building',emoji:'🗼',desc:'水中の敵も撃てる建物。空も撃てる。30秒で崩れる。',stats:{hp:672,dmg:131,range:154,atk:1.5,r:15,hitsAir:true,proj:true,life:30,hitsWater:true}},
-  wargoddess:{name:'戦の女神',rarity:'SR',cost:5,type:'unit',emoji:'🦉',count:1,desc:'射程の長い遠距離兵。空も撃てる。',stats:{hp:354,dmg:148,range:145,atk:1.4,speed:S_N,r:11,hitsAir:true,proj:true}},
-  gust:{name:'追い風',rarity:'SR',cost:2,type:'spell',emoji:'💨',radius:90,haste:{v:1.3,dur:2.65},desc:'範囲内の味方の移動が2.65秒間とても速くなる。'},
+  bigthunder:{name:'大雷',rarity:'SR',cost:4,type:'spell',radius:60,dmg:339,stun:0.5,delay:1,hitsWater:true,desc:'1秒後に大きな雷が落ちる。しびれ0.5秒。水中にも当たる。'},
+  hextower:{name:'妖術の塔',rarity:'SR',cost:4,type:'building',desc:'素早く撃つ建物。空も撃てる。30秒で崩れる。',stats:{hp:672,dmg:75,range:145,atk:0.6,r:15,hitsAir:true,proj:true,life:30}},
+  poison:{name:'毒沼',rarity:'SR',cost:4,type:'spell',radius:65,dot:{dps:49,bdps:17,dur:8},desc:'8秒間、範囲に毒のダメージを与え続ける。'},
+  brute:{name:'大鬼',rarity:'SR',cost:4,type:'unit',count:1,desc:'体力の高い近接兵。地上だけを攻撃。',stats:{hp:1008,dmg:138,range:22,atk:1.5,speed:S_N,r:14}},
+  trident:{name:'三叉槍の戦士',rarity:'SR',cost:4,type:'unit',count:1,desc:'一撃が重い近接兵。',stats:{hp:626,dmg:339,range:22,atk:1.8,speed:S_F,r:12}},
+  nightwitch:{name:'夜鳥の魔女',rarity:'SR',cost:3,type:'unit',count:1,desc:'空を飛ぶ魔女。空も攻撃できる。',stats:{hp:376,dmg:146,range:53,atk:1.5,speed:S_N,r:11,air:true,hitsAir:true}},
+  magtower:{name:'雷鳴の塔',rarity:'SR',cost:4,type:'building',desc:'水中の敵も撃てる建物。空も撃てる。30秒で崩れる。',stats:{hp:672,dmg:131,range:154,atk:1.5,r:15,hitsAir:true,proj:true,life:30,hitsWater:true}},
+  wargoddess:{name:'戦の女神',rarity:'SR',cost:5,type:'unit',count:1,desc:'射程の長い遠距離兵。空も撃てる。',stats:{hp:354,dmg:148,range:145,atk:1.4,speed:S_N,r:11,hitsAir:true,proj:true}},
+  gust:{name:'追い風',rarity:'SR',cost:2,type:'spell',radius:90,haste:{v:1.3,dur:2.65},desc:'範囲内の味方の移動が2.65秒間とても速くなる。'},
 
   // --- GR ---
-  wartower:{name:'軍旗の塔',rarity:'GR',cost:3,type:'building',emoji:'🚩',desc:'周りの味方の攻撃力を50%上げる建物。40秒で崩れる。',stats:{hp:640,dmg:0,range:0,atk:99,r:14,life:40,buffAura:{r:150,v:0.5}}},
-  centaur:{name:'半人馬',rarity:'GR',cost:5,type:'unit',emoji:'🏇',count:1,desc:'走ると「突撃」になり、速くなって次の一撃が2倍。',stats:{hp:1047,dmg:213,range:22,atk:1.4,speed:S_N,r:14,charge:true}},
-  necro:{name:'死霊使いの少女',rarity:'GR',cost:5,type:'unit',emoji:'🧟',count:1,desc:'範囲攻撃をしながら、7秒ごとに骸骨を3体呼ぶ。',stats:{hp:372,dmg:50,range:132,atk:0.7,speed:S_N,r:11,hitsAir:true,proj:true,splash:25,summon:{key:'skel1',n:3,every:7}}},
-  siren:{name:'魅惑の歌姫',rarity:'GR',cost:4,type:'unit',emoji:'🎤',count:1,desc:'周りの敵の攻撃力を30%下げる。空も撃てる。',stats:{hp:394,dmg:64,range:132,atk:1.0,speed:S_N,r:11,hitsAir:true,proj:true,aura:{r:154,v:0.3}}},
-  shadow:{name:'影の忍',rarity:'GR',cost:4,type:'unit',emoji:'🥷',count:1,desc:'分身を最大4体まで作る遠距離の忍。分身は体力1。本体が倒れると分身も消える。',stats:{hp:213,dmg:71,range:145,atk:1.0,speed:S_N,r:11,hitsAir:true,proj:true,clones:{max:4,every:4}}},
-  ninjamaster:{name:'忍の頭領',rarity:'GR',cost:5,type:'unit',emoji:'🎭',count:1,desc:'分身を最大4体まで作る近接の忍。',stats:{hp:546,dmg:100,range:22,atk:0.8,speed:S_F,r:12,clones:{max:4,every:4}}},
-  doomtower:{name:'凶星の塔',rarity:'GR',cost:4,type:'building',emoji:'☄️',desc:'とても遠くまで届く範囲攻撃の建物（地上だけ）。建つまで3.5秒。30秒で崩れる。',stats:{hp:653,dmg:149,range:352,atk:5,r:15,proj:true,splash:30,life:30,deployTime:3.5}},
-  impcall:{name:'小鬼呼び',rarity:'GR',cost:3,type:'spell',emoji:'📜',radius:30,delay:4,summon:{key:'goblin',n:3},desc:'4秒後に、その場所へ小鬼を3体呼ぶ。'},
-  ironwall:{name:'鉄壁の巨兵',rarity:'GR',cost:7,type:'unit',emoji:'🤖',count:1,desc:'とても硬く一撃も重い、遅い近接兵。',stats:{hp:2127,dmg:415,range:24,atk:1.8,speed:S_S,r:18}},
-  twinblade:{name:'双剣士',rarity:'GR',cost:3,type:'unit',emoji:'🤺',count:1,desc:'攻撃がとても速い近接兵。',stats:{hp:485,dmg:90,range:22,atk:0.5,speed:S_F,r:12}},
-  selkie:{name:'海の精',rarity:'GR',cost:4,type:'unit',emoji:'🦭',count:1,desc:'水中タイプ。潜っている間は射程が2倍。',stats:{hp:306,dmg:133,range:77,atk:1.3,speed:S_S,r:12,water:true,hitsAir:true,proj:true,waterRange:154}},
-  shieldrider:{name:'盾の騎兵',rarity:'GR',cost:4,type:'unit',emoji:'🐴',count:1,desc:'バリア付き。走ると突撃して次の一撃が2倍（範囲）。',stats:{hp:637,dmg:125,range:22,atk:1.5,speed:S_N,r:13,splash:30,charge:true,barrier:158}},
-  firedrake:{name:'火竜',rarity:'GR',cost:7,type:'unit',emoji:'🐲',count:1,desc:'地上を歩く大きな竜。範囲の火を吐く。空も撃てる。',stats:{hp:1439,dmg:149,range:139,atk:2.0,speed:S_N,r:17,hitsAir:true,proj:true,splash:35}},
-  crimsonqueen:{name:'紅の女王',rarity:'GR',cost:5,type:'unit',emoji:'♥️',count:1,desc:'とても遠くから範囲攻撃（地上だけ）。体力は低い。',stats:{hp:304,dmg:165,range:260,atk:2.3,speed:S_N,r:11,proj:true,splash:35}},
-  hellfire:{name:'業火',rarity:'GR',cost:5,type:'spell',emoji:'🌋',radius:65,dot:{dps:135,bdps:48,dur:3},desc:'3秒間、範囲を強い炎で焼き続ける。'},
-  whirlwind:{name:'つむじ風',rarity:'GR',cost:2,type:'spell',emoji:'🌪️',radius:121,pull:{dur:2.5},desc:'2.5秒間、範囲の敵を真ん中へ引き寄せる。'},
-  bonerite:{name:'骸の儀式',rarity:'GR',cost:5,type:'spell',emoji:'🪦',radius:30,delay:2.5,summon:{key:'skel1',n:18,stream:0.15},desc:'2.5秒後から、その場所に骸骨を18体呼び続ける。'},
-  deathmage:{name:'死の魔導士',rarity:'GR',cost:4,type:'unit',emoji:'🕯️',count:1,desc:'空を飛ぶ。同じ使い魔を3回攻撃すると道連れにして倒す。',stats:{hp:435,dmg:113,range:22,atk:1.2,speed:S_N,r:12,air:true,hitsAir:true,lichHits:3}},
-  interceptor:{name:'迎撃の騎士',rarity:'GR',cost:5,type:'unit',emoji:'⚜️',count:1,desc:'広い範囲の使い魔だけを狙う。砦や本陣は攻撃しない。川を跳び越える。',stats:{hp:1022,dmg:271,range:22,atk:1.5,speed:S_VF,r:13,jump:true,unitOnly:true,sight:260}},
-  healarrow:{name:'癒しの矢',rarity:'GR',cost:3,type:'spell',emoji:'💚',radius:200,healSpell:{amt:149,times:3,every:1},desc:'範囲内でいちばん傷ついた味方を、1秒ごとに3回回復する。'},
-  sleeper:{name:'眠れる魔剣士',rarity:'GR',cost:6,type:'unit',emoji:'😴',count:1,desc:'眠った状態で出てくる。攻撃されると目を覚まし、とても強い。',stats:{hp:1012,dmg:317,range:22,atk:0.8,speed:S_F,r:14,sleep:true}},
-  blesstower:{name:'恵みの塔',rarity:'GR',cost:6,type:'building',emoji:'⛪',desc:'8.5秒ごとにマナを1生み出す建物。70秒で崩れる。',stats:{hp:520,dmg:0,range:0,atk:99,r:15,life:70,manaGen:8.5}},
-  spiritgirl:{name:'精霊の少女',rarity:'GR',cost:4,type:'unit',emoji:'💧',count:1,desc:'出たときに周りへ大きな範囲攻撃（空にも当たる）。',stats:{hp:321,dmg:79,range:22,atk:0.6,speed:S_F,r:11,spawnBlast:{dmg:319,r:90}}},
-  paladin:{name:'聖騎士',rarity:'GR',cost:4,type:'unit',emoji:'✝️',count:1,desc:'硬い、少し離れて範囲攻撃をする騎士（地上だけ）。',stats:{hp:1065,dmg:86,range:92,atk:1.5,speed:S_N,r:14,proj:true,splash:25}},
-  pigpal:{name:'小さな相棒',rarity:'GR',cost:2,type:'unit',emoji:'🐷',count:1,desc:'【推定】安くて使い勝手の良い近接兵。',stats:{hp:400,dmg:60,range:20,atk:1.0,speed:S_F,r:11}},
-  sorcerer:{name:'狂気の魔導師',rarity:'GR',cost:5,type:'unit',emoji:'📕',count:1,desc:'【推定】出たとき前方の地面を焼き続け、動き出すまで2秒かかる。空も撃てる。',stats:{hp:450,dmg:100,range:140,atk:1.4,speed:S_N,r:11,hitsAir:true,proj:true,moveDelay:2,spawnZone:{dps:60,r:70,dur:4,ahead:80}}},
+  wartower:{name:'軍旗の塔',rarity:'GR',cost:3,type:'building',desc:'周りの味方の攻撃力を50%上げる建物。40秒で崩れる。',stats:{hp:640,dmg:0,range:0,atk:99,r:14,life:40,buffAura:{r:150,v:0.5}}},
+  centaur:{name:'半人馬',rarity:'GR',cost:5,type:'unit',count:1,desc:'走ると「突撃」になり、速くなって次の一撃が2倍。',stats:{hp:1047,dmg:213,range:22,atk:1.4,speed:S_N,r:14,charge:true}},
+  necro:{name:'死霊使いの少女',rarity:'GR',cost:5,type:'unit',count:1,desc:'範囲攻撃をしながら、7秒ごとに骸骨を3体呼ぶ。',stats:{hp:372,dmg:50,range:132,atk:0.7,speed:S_N,r:11,hitsAir:true,proj:true,splash:25,summon:{key:'skel1',n:3,every:7}}},
+  siren:{name:'魅惑の歌姫',rarity:'GR',cost:4,type:'unit',count:1,desc:'周りの敵の攻撃力を30%下げる。空も撃てる。',stats:{hp:394,dmg:64,range:132,atk:1.0,speed:S_N,r:11,hitsAir:true,proj:true,aura:{r:154,v:0.3}}},
+  shadow:{name:'影の忍',rarity:'GR',cost:4,type:'unit',count:1,desc:'分身を最大4体まで作る遠距離の忍。分身は体力1。本体が倒れると分身も消える。',stats:{hp:213,dmg:71,range:145,atk:1.0,speed:S_N,r:11,hitsAir:true,proj:true,clones:{max:4,every:4}}},
+  ninjamaster:{name:'忍の頭領',rarity:'GR',cost:5,type:'unit',count:1,desc:'分身を最大4体まで作る近接の忍。',stats:{hp:546,dmg:100,range:22,atk:0.8,speed:S_F,r:12,clones:{max:4,every:4}}},
+  doomtower:{name:'凶星の塔',rarity:'GR',cost:4,type:'building',desc:'とても遠くまで届く範囲攻撃の建物（地上だけ）。建つまで3.5秒。30秒で崩れる。',stats:{hp:653,dmg:149,range:352,atk:5,r:15,proj:true,splash:30,life:30,deployTime:3.5}},
+  impcall:{name:'小鬼呼び',rarity:'GR',cost:3,type:'spell',radius:30,delay:4,summon:{key:'goblin',n:3},desc:'4秒後に、その場所へ小鬼を3体呼ぶ。'},
+  ironwall:{name:'鉄壁の巨兵',rarity:'GR',cost:7,type:'unit',count:1,desc:'とても硬く一撃も重い、遅い近接兵。',stats:{hp:2127,dmg:415,range:24,atk:1.8,speed:S_S,r:18}},
+  twinblade:{name:'双剣士',rarity:'GR',cost:3,type:'unit',count:1,desc:'攻撃がとても速い近接兵。',stats:{hp:485,dmg:90,range:22,atk:0.5,speed:S_F,r:12}},
+  selkie:{name:'海の精',rarity:'GR',cost:4,type:'unit',count:1,desc:'水中タイプ。潜っている間は射程が2倍。',stats:{hp:306,dmg:133,range:77,atk:1.3,speed:S_S,r:12,water:true,hitsAir:true,proj:true,waterRange:154}},
+  shieldrider:{name:'盾の騎兵',rarity:'GR',cost:4,type:'unit',count:1,desc:'バリア付き。走ると突撃して次の一撃が2倍（範囲）。',stats:{hp:637,dmg:125,range:22,atk:1.5,speed:S_N,r:13,splash:30,charge:true,barrier:158}},
+  firedrake:{name:'火竜',rarity:'GR',cost:7,type:'unit',count:1,desc:'地上を歩く大きな竜。範囲の火を吐く。空も撃てる。',stats:{hp:1439,dmg:149,range:139,atk:2.0,speed:S_N,r:17,hitsAir:true,proj:true,splash:35}},
+  crimsonqueen:{name:'紅の女王',rarity:'GR',cost:5,type:'unit',count:1,desc:'とても遠くから範囲攻撃（地上だけ）。体力は低い。',stats:{hp:304,dmg:165,range:260,atk:2.3,speed:S_N,r:11,proj:true,splash:35}},
+  hellfire:{name:'業火',rarity:'GR',cost:5,type:'spell',radius:65,dot:{dps:135,bdps:48,dur:3},desc:'3秒間、範囲を強い炎で焼き続ける。'},
+  whirlwind:{name:'つむじ風',rarity:'GR',cost:2,type:'spell',radius:121,pull:{dur:2.5},desc:'2.5秒間、範囲の敵を真ん中へ引き寄せる。'},
+  bonerite:{name:'骸の儀式',rarity:'GR',cost:5,type:'spell',radius:30,delay:2.5,summon:{key:'skel1',n:18,stream:0.15},desc:'2.5秒後から、その場所に骸骨を18体呼び続ける。'},
+  deathmage:{name:'死の魔導士',rarity:'GR',cost:4,type:'unit',count:1,desc:'空を飛ぶ。同じ使い魔を3回攻撃すると道連れにして倒す。',stats:{hp:435,dmg:113,range:22,atk:1.2,speed:S_N,r:12,air:true,hitsAir:true,lichHits:3}},
+  interceptor:{name:'迎撃の騎士',rarity:'GR',cost:5,type:'unit',count:1,desc:'広い範囲の使い魔だけを狙う。砦や本陣は攻撃しない。川を跳び越える。',stats:{hp:1022,dmg:271,range:22,atk:1.5,speed:S_VF,r:13,jump:true,unitOnly:true,sight:260}},
+  healarrow:{name:'癒しの矢',rarity:'GR',cost:3,type:'spell',radius:200,healSpell:{amt:149,times:3,every:1},desc:'範囲内でいちばん傷ついた味方を、1秒ごとに3回回復する。'},
+  sleeper:{name:'眠れる魔剣士',rarity:'GR',cost:6,type:'unit',count:1,desc:'眠った状態で出てくる。攻撃されると目を覚まし、とても強い。',stats:{hp:1012,dmg:317,range:22,atk:0.8,speed:S_F,r:14,sleep:true}},
+  blesstower:{name:'恵みの塔',rarity:'GR',cost:6,type:'building',desc:'8.5秒ごとにマナを1生み出す建物。70秒で崩れる。',stats:{hp:520,dmg:0,range:0,atk:99,r:15,life:70,manaGen:8.5}},
+  spiritgirl:{name:'精霊の少女',rarity:'GR',cost:4,type:'unit',count:1,desc:'出たときに周りへ大きな範囲攻撃（空にも当たる）。',stats:{hp:321,dmg:79,range:22,atk:0.6,speed:S_F,r:11,spawnBlast:{dmg:319,r:90}}},
+  paladin:{name:'聖騎士',rarity:'GR',cost:4,type:'unit',count:1,desc:'硬い、少し離れて範囲攻撃をする騎士（地上だけ）。',stats:{hp:1065,dmg:86,range:92,atk:1.5,speed:S_N,r:14,proj:true,splash:25}},
+  pigpal:{name:'小さな相棒',rarity:'GR',cost:2,type:'unit',count:1,desc:'【推定】安くて使い勝手の良い近接兵。',stats:{hp:400,dmg:60,range:20,atk:1.0,speed:S_F,r:11}},
+  sorcerer:{name:'狂気の魔導師',rarity:'GR',cost:5,type:'unit',count:1,desc:'【推定】出たとき前方の地面を焼き続け、動き出すまで2秒かかる。空も撃てる。',stats:{hp:450,dmg:100,range:140,atk:1.4,speed:S_N,r:11,hitsAir:true,proj:true,moveDelay:2,spawnZone:{dps:60,r:70,dur:4,ahead:80}}},
 
   // --- LE ---
-  moonhunter:{name:'月の狩人',rarity:'LE',cost:3,type:'unit',emoji:'🌙',count:1,desc:'とても遠くから爆発する矢を撃つ。空も撃てる。',stats:{hp:149,dmg:80,range:260,atk:3.0,speed:S_N,r:10,hitsAir:true,proj:true,splash:25}},
-  beamdrake:{name:'光線の竜',rarity:'LE',cost:4,type:'unit',emoji:'✨',count:1,desc:'空を飛ぶ。同じ敵を撃ち続けるほど威力が上がる。',stats:{hp:571,dmg:18,range:106,atk:0.4,speed:S_N,r:13,air:true,hitsAir:true,proj:true,ramp:11}},
-  dragonking:{name:'竜王',rarity:'LE',cost:9,type:'unit',emoji:'🦖',count:1,desc:'空を飛ぶ巨大な竜。広い範囲を焼く。',stats:{hp:1492,dmg:218,range:99,atk:3.5,speed:S_N,r:18,air:true,hitsAir:true,proj:true,splash:45}},
-  lovegoddess:{name:'愛の女神',rarity:'LE',cost:7,type:'unit',emoji:'💖',count:1,desc:'空を飛び、建物だけを狙う。倒れると精霊6体に分かれる。',stats:{hp:1777,dmg:32,range:53,atk:1.3,speed:S_S,r:16,air:true,hitsAir:true,buildingsOnly:true,deathSummon:{key:'spirit',n:6}}},
-  judgement:{name:'天罰の雷',rarity:'LE',cost:6,type:'spell',emoji:'🌟',radius:75,dmg:746,stun:1,delay:2,hitsWater:true,desc:'2秒後に巨大な雷が落ちる。しびれ1秒。水中にも当たる。'},
-  priestess:{name:'守りの巫女',rarity:'LE',cost:4,type:'unit',emoji:'🪬',count:1,desc:'出たとき周りの味方の受けるダメージを10秒間30%減らす。空も撃てる。',stats:{hp:356,dmg:91,range:158,atk:1.1,speed:S_N,r:11,hitsAir:true,proj:true,spawnBuff:{r:154,kind:'taken',v:-0.3,dur:10}}},
-  skyvalk:{name:'天翔ける戦女神',rarity:'LE',cost:4,type:'unit',emoji:'🪽',count:1,desc:'空を飛ぶ近接兵。空も攻撃できる。',stats:{hp:607,dmg:115,range:22,atk:2.0,speed:S_F,r:13,air:true,hitsAir:true}},
-  oneeye:{name:'隻眼の王',rarity:'LE',cost:6,type:'unit',emoji:'👁️',count:1,desc:'とても速く、川を跳び越える。範囲攻撃（地上だけ）。',stats:{hp:887,dmg:169,range:53,atk:1.2,speed:S_VF,r:14,jump:true,splash:30}},
-  chained:{name:'鎖の姫',rarity:'LE',cost:4,type:'unit',emoji:'⛓️',count:1,desc:'出たとき周りの敵を1.5秒しびれさせる。空も撃てる。',stats:{hp:356,dmg:81,range:132,atk:2.0,speed:S_N,r:11,hitsAir:true,proj:true,spawnStun:{r:110,dur:1.5}}},
-  gunner:{name:'冥府の砲手',rarity:'LE',cost:6,type:'unit',emoji:'🎇',count:1,desc:'力を溜めて撃つ、とても重い範囲攻撃（地上だけ）。遅い。',stats:{hp:937,dmg:719,range:119,atk:4.0,speed:S_S,r:14,proj:true,splash:40}},
-  summoner:{name:'魔神使い',rarity:'LE',cost:7,type:'unit',emoji:'📿',count:2,desc:'2体出る。7秒ごとに小魔神を呼ぶ。遠くから範囲攻撃。空も撃てる。',stats:{hp:436,dmg:48,range:187,atk:1.5,speed:S_N,r:11,hitsAir:true,proj:true,splash:25,summon:{key:'demon',n:1,every:7}}},
-  miasma:{name:'瘴気の女王',rarity:'LE',cost:4,type:'unit',emoji:'🦠',count:1,desc:'建物だけを狙う。周りに瘴気のダメージを与え続ける。川を跳び越える。',stats:{hp:1044,dmg:44,range:22,atk:1.8,speed:S_F,r:14,buildingsOnly:true,jump:true,poison:{dps:30,r:80}}},
-  flagmaiden:{name:'旗の聖女',rarity:'LE',cost:4,type:'unit',emoji:'🏳️',count:1,desc:'とても速い近接兵。倒れるとその場に、味方を8秒間速くする陣を残す。',stats:{hp:607,dmg:118,range:22,atk:0.7,speed:S_VF,r:12,deathZone:{r:90,dur:8,v:0.3}}},
-  bride:{name:'冥界の花嫁',rarity:'LE',cost:5,type:'unit',emoji:'🥀',count:1,desc:'空を飛び、建物だけを狙う。一撃がとても重い。',stats:{hp:935,dmg:678,range:22,atk:3.5,speed:S_N,r:14,air:true,buildingsOnly:true,splash:25}},
-  underking:{name:'冥王',rarity:'LE',cost:6,type:'unit',emoji:'🌑',count:1,desc:'とても硬い。倒れると1.5秒後に周りを巻き込んで自爆する。',stats:{hp:1733,dmg:108,range:22,atk:1.5,speed:S_N,r:16,deathBlast:{dmg:656,r:90,delay:1.5}}},
-  portal:{name:'転移の扉',rarity:'LE',cost:3,type:'spell',emoji:'🚪',radius:60,portal:true,desc:'タップした場所と同じ縦の列にいる味方を、その高さへ転移させる（体力85%）。'},
-  ward:{name:'守りの光',rarity:'LE',cost:2,type:'spell',emoji:'🔆',radius:100,ward:{v:0.3,dur:15},desc:'範囲内の味方の受けるダメージを15秒間30%減らす。'},
-  flamepillar:{name:'炎の柱',rarity:'LE',cost:2,type:'spell',emoji:'🧨',radius:50,dmg:157,delay:1,knock:70,desc:'1秒後に炎の柱が立ち、地上の敵を弾き飛ばす。'},
-  earthgiant:{name:'大地の巨神',rarity:'LE',cost:8,type:'unit',emoji:'⛰️',count:1,desc:'とても硬い巨神。殴った使い魔を弾き飛ばす。',stats:{hp:1798,dmg:297,range:26,atk:2.5,speed:S_S,r:19,knock:50}},
-  beauty:{name:'美の女神',rarity:'LE',cost:3,type:'unit',emoji:'🌸',count:1,desc:'出たとき周りの味方の最大体力を増やす。空も撃てる。',stats:{hp:199,dmg:59,range:110,atk:1.0,speed:S_N,r:10,hitsAir:true,proj:true,spawnBuff:{r:154,kind:'maxhp',v:99}}},
-  nightqueen:{name:'夜の魔女',rarity:'LE',cost:3,type:'unit',emoji:'😈',count:1,desc:'当てた敵が3秒間、50%多くダメージを受けるようになる。空も撃てる。',stats:{hp:218,dmg:40,range:176,atk:1.2,speed:S_N,r:10,hitsAir:true,proj:true,vuln:{v:0.5,dur:3}}},
-  tigers:{name:'虎人',rarity:'LE',cost:6,type:'unit',emoji:'🐯',count:2,desc:'2体出る強い近接兵。',stats:{hp:618,dmg:166,range:22,atk:1.4,speed:S_F,r:13}},
-  whiteunit:{name:'白き機兵',rarity:'LE',cost:5,type:'unit',emoji:'🤍',count:1,desc:'とても速い近接兵。付き添いの小型機が空にも光線を撃つ。',stats:{hp:746,dmg:108,range:22,atk:1.2,speed:S_VF,r:13,pod:{dmg:59,atk:1.5,range:139}}},
-  scoutunit:{name:'探査機兵',rarity:'LE',cost:4,type:'unit',emoji:'🛰️',count:1,desc:'とても速い。細かい連射で敵を止める。空も撃てる。',stats:{hp:373,dmg:19,range:154,atk:0.15,speed:S_VF,r:11,hitsAir:true,proj:true,hitStun:0.1}},
-  blackunit:{name:'黒き機兵',rarity:'LE',cost:5,type:'unit',emoji:'🖤',count:1,desc:'とても速い近接兵。走ると突撃して一撃が2倍。空も攻撃できる。',stats:{hp:682,dmg:109,range:22,atk:1.0,speed:S_VF,r:13,hitsAir:true,charge:true}},
-  dragonrider:{name:'竜騎士',rarity:'LE',cost:6,type:'unit',emoji:'🐉',count:1,desc:'竜に乗って空を飛ぶ。竜が倒れると、騎士が地上で突撃して戦い続ける。',stats:{hp:700,dmg:171,range:22,atk:1.1,speed:S_N,r:15,air:true,splash:30,transform:'rideronfoot'}},
-  songmaid:{name:'歌う人魚',rarity:'LE',cost:3,type:'unit',emoji:'🎶',count:1,desc:'5秒ごとに近くの味方を歌で強化する（攻撃+30%・被ダメージ-20%）。空も撃てる。',stats:{hp:399,dmg:112,range:110,atk:1.3,speed:S_N,r:10,hitsAir:true,proj:true,song:{every:5,dur:8}}},
-  snowhealer:{name:'白雪の癒し手',rarity:'LE',cost:3,type:'unit',emoji:'🍎',count:1,desc:'傷ついた味方がいれば回復し、いなければ攻撃する。空も撃てる。',stats:{hp:288,dmg:73,range:110,atk:1.8,speed:S_N,r:10,hitsAir:true,proj:true,heal:1.5}},
-  soulchooser:{name:'魂を選ぶ者',rarity:'LE',cost:6,type:'unit',emoji:'🪶',count:1,desc:'【推定】すでに自分の場にいるときは、魔法として範囲攻撃になる。',stats:{hp:900,dmg:180,range:22,atk:1.3,speed:S_F,r:14,renas:true}},
-  harvestblade:{name:'豊穣の剣神',rarity:'LE',cost:4,type:'unit',emoji:'🌾',count:1,desc:'【推定】倒れたとき周りの敵にダメージを与える。',stats:{hp:600,dmg:120,range:22,atk:1.2,speed:S_N,r:13,deathBlast:{dmg:300,r:80,delay:0}}},
-  crimsonblade:{name:'紅蓮の剣士',rarity:'LE',cost:3,type:'unit',emoji:'🌹',count:1,desc:'【推定】安いのに強い。ただし倒れると自分のマナを3失う。',stats:{hp:700,dmg:130,range:22,atk:1.1,speed:S_F,r:12,drain:3}},
-  commander:{name:'紅蓮の指揮官',rarity:'LE',cost:4,type:'unit',emoji:'🎖️',count:1,desc:'【推定】出たとき、周りの普通の近接兵に「突撃」を与える。',stats:{hp:650,dmg:110,range:22,atk:1.2,speed:S_N,r:13,spawnBuff:{r:154,kind:'charge'}}},
-  seal:{name:'刻印',rarity:'LE',cost:2,type:'spell',emoji:'🔏',radius:20,seal:true,desc:'次に使うロードスペルのマナが0になる。'},
-  heavymech:{name:'重装の機神',rarity:'LE',cost:8,type:'unit',emoji:'🦾',count:1,desc:'空を飛ぶ重い機神。遅い間隔で大きな範囲攻撃。',stats:{hp:1116,dmg:393,range:110,atk:4.5,speed:S_F,r:17,air:true,hitsAir:true,proj:true,splash:40}},
-  whitemech:{name:'白騎の機神',rarity:'LE',cost:5,type:'unit',emoji:'🏍️',count:1,desc:'出た直後に前へ高速で突進し、触れた敵にダメージ。突進中は攻撃を受けない。',stats:{hp:832,dmg:119,range:22,atk:1.4,speed:S_F,r:14,splash:25,dash:{dur:1.2,dmg:157}}},
-  redmech:{name:'紅の機神',rarity:'LE',cost:4,type:'unit',emoji:'🦿',count:1,desc:'敵をつかんで動けなくする、一撃の重い近接兵。',stats:{hp:858,dmg:429,range:22,atk:1.5,speed:S_F,r:14,root:true}},
-  demonblade:{name:'魔神の剣士',rarity:'LE',cost:6,type:'unit',emoji:'👿',count:1,desc:'倒れると魔神になってよみがえり、空を飛んで戦う。',stats:{hp:660,dmg:103,range:22,atk:1.1,speed:S_N,r:13,transform:'demonform'}},
-  arkprincess:{name:'聖櫃の姫',rarity:'LE',cost:3,type:'unit',emoji:'👸',count:1,desc:'当てた敵を0.5秒しびれさせる。空も撃てる。',stats:{hp:268,dmg:126,range:132,atk:2.0,speed:S_N,r:10,hitsAir:true,proj:true,hitStun:0.5}},
-  chargemage:{name:'溜めの魔導士',rarity:'LE',cost:4,type:'unit',emoji:'🔋',count:1,desc:'力を溜めて撃つ、とても重い一撃。空も撃てる。',stats:{hp:364,dmg:627,range:110,atk:4.0,speed:S_N,r:11,hitsAir:true,proj:true}},
-  redtower:{name:'紅の支配塔',rarity:'LE',cost:4,type:'building',emoji:'🟥',desc:'【推定】とても遠くまで超高速で撃つ建物（地上だけ）。建つまで4秒。35秒で崩れる。',stats:{hp:930,dmg:38,range:345,atk:0.5,r:15,proj:true,life:35,deployTime:4}},
+  moonhunter:{name:'月の狩人',rarity:'LE',cost:3,type:'unit',count:1,desc:'とても遠くから爆発する矢を撃つ。空も撃てる。',stats:{hp:149,dmg:80,range:260,atk:3.0,speed:S_N,r:10,hitsAir:true,proj:true,splash:25}},
+  beamdrake:{name:'光線の竜',rarity:'LE',cost:4,type:'unit',count:1,desc:'空を飛ぶ。同じ敵を撃ち続けるほど威力が上がる。',stats:{hp:571,dmg:18,range:106,atk:0.4,speed:S_N,r:13,air:true,hitsAir:true,proj:true,ramp:11}},
+  dragonking:{name:'竜王',rarity:'LE',cost:9,type:'unit',count:1,desc:'空を飛ぶ巨大な竜。広い範囲を焼く。',stats:{hp:1492,dmg:218,range:99,atk:3.5,speed:S_N,r:18,air:true,hitsAir:true,proj:true,splash:45}},
+  lovegoddess:{name:'愛の女神',rarity:'LE',cost:7,type:'unit',count:1,desc:'空を飛び、建物だけを狙う。倒れると精霊6体に分かれる。',stats:{hp:1777,dmg:32,range:53,atk:1.3,speed:S_S,r:16,air:true,hitsAir:true,buildingsOnly:true,deathSummon:{key:'spirit',n:6}}},
+  judgement:{name:'天罰の雷',rarity:'LE',cost:6,type:'spell',radius:75,dmg:746,stun:1,delay:2,hitsWater:true,desc:'2秒後に巨大な雷が落ちる。しびれ1秒。水中にも当たる。'},
+  priestess:{name:'守りの巫女',rarity:'LE',cost:4,type:'unit',count:1,desc:'出たとき周りの味方の受けるダメージを10秒間30%減らす。空も撃てる。',stats:{hp:356,dmg:91,range:158,atk:1.1,speed:S_N,r:11,hitsAir:true,proj:true,spawnBuff:{r:154,kind:'taken',v:-0.3,dur:10}}},
+  skyvalk:{name:'天翔ける戦女神',rarity:'LE',cost:4,type:'unit',count:1,desc:'空を飛ぶ近接兵。空も攻撃できる。',stats:{hp:607,dmg:115,range:22,atk:2.0,speed:S_F,r:13,air:true,hitsAir:true}},
+  oneeye:{name:'隻眼の王',rarity:'LE',cost:6,type:'unit',count:1,desc:'とても速く、川を跳び越える。範囲攻撃（地上だけ）。',stats:{hp:887,dmg:169,range:53,atk:1.2,speed:S_VF,r:14,jump:true,splash:30}},
+  chained:{name:'鎖の姫',rarity:'LE',cost:4,type:'unit',count:1,desc:'出たとき周りの敵を1.5秒しびれさせる。空も撃てる。',stats:{hp:356,dmg:81,range:132,atk:2.0,speed:S_N,r:11,hitsAir:true,proj:true,spawnStun:{r:110,dur:1.5}}},
+  gunner:{name:'冥府の砲手',rarity:'LE',cost:6,type:'unit',count:1,desc:'力を溜めて撃つ、とても重い範囲攻撃（地上だけ）。遅い。',stats:{hp:937,dmg:719,range:119,atk:4.0,speed:S_S,r:14,proj:true,splash:40}},
+  summoner:{name:'魔神使い',rarity:'LE',cost:7,type:'unit',count:2,desc:'2体出る。7秒ごとに小魔神を呼ぶ。遠くから範囲攻撃。空も撃てる。',stats:{hp:436,dmg:48,range:187,atk:1.5,speed:S_N,r:11,hitsAir:true,proj:true,splash:25,summon:{key:'demon',n:1,every:7}}},
+  miasma:{name:'瘴気の女王',rarity:'LE',cost:4,type:'unit',count:1,desc:'建物だけを狙う。周りに瘴気のダメージを与え続ける。川を跳び越える。',stats:{hp:1044,dmg:44,range:22,atk:1.8,speed:S_F,r:14,buildingsOnly:true,jump:true,poison:{dps:30,r:80}}},
+  flagmaiden:{name:'旗の聖女',rarity:'LE',cost:4,type:'unit',count:1,desc:'とても速い近接兵。倒れるとその場に、味方を8秒間速くする陣を残す。',stats:{hp:607,dmg:118,range:22,atk:0.7,speed:S_VF,r:12,deathZone:{r:90,dur:8,v:0.3}}},
+  bride:{name:'冥界の花嫁',rarity:'LE',cost:5,type:'unit',count:1,desc:'空を飛び、建物だけを狙う。一撃がとても重い。',stats:{hp:935,dmg:678,range:22,atk:3.5,speed:S_N,r:14,air:true,buildingsOnly:true,splash:25}},
+  underking:{name:'冥王',rarity:'LE',cost:6,type:'unit',count:1,desc:'とても硬い。倒れると1.5秒後に周りを巻き込んで自爆する。',stats:{hp:1733,dmg:108,range:22,atk:1.5,speed:S_N,r:16,deathBlast:{dmg:656,r:90,delay:1.5}}},
+  portal:{name:'転移の扉',rarity:'LE',cost:3,type:'spell',radius:60,portal:true,desc:'タップした場所と同じ縦の列にいる味方を、その高さへ転移させる（体力85%）。'},
+  ward:{name:'守りの光',rarity:'LE',cost:2,type:'spell',radius:100,ward:{v:0.3,dur:15},desc:'範囲内の味方の受けるダメージを15秒間30%減らす。'},
+  flamepillar:{name:'炎の柱',rarity:'LE',cost:2,type:'spell',radius:50,dmg:157,delay:1,knock:70,desc:'1秒後に炎の柱が立ち、地上の敵を弾き飛ばす。'},
+  earthgiant:{name:'大地の巨神',rarity:'LE',cost:8,type:'unit',count:1,desc:'とても硬い巨神。殴った使い魔を弾き飛ばす。',stats:{hp:1798,dmg:297,range:26,atk:2.5,speed:S_S,r:19,knock:50}},
+  beauty:{name:'美の女神',rarity:'LE',cost:3,type:'unit',count:1,desc:'出たとき周りの味方の最大体力を増やす。空も撃てる。',stats:{hp:199,dmg:59,range:110,atk:1.0,speed:S_N,r:10,hitsAir:true,proj:true,spawnBuff:{r:154,kind:'maxhp',v:99}}},
+  nightqueen:{name:'夜の魔女',rarity:'LE',cost:3,type:'unit',count:1,desc:'当てた敵が3秒間、50%多くダメージを受けるようになる。空も撃てる。',stats:{hp:218,dmg:40,range:176,atk:1.2,speed:S_N,r:10,hitsAir:true,proj:true,vuln:{v:0.5,dur:3}}},
+  tigers:{name:'虎人',rarity:'LE',cost:6,type:'unit',count:2,desc:'2体出る強い近接兵。',stats:{hp:618,dmg:166,range:22,atk:1.4,speed:S_F,r:13}},
+  whiteunit:{name:'白き機兵',rarity:'LE',cost:5,type:'unit',count:1,desc:'とても速い近接兵。付き添いの小型機が空にも光線を撃つ。',stats:{hp:746,dmg:108,range:22,atk:1.2,speed:S_VF,r:13,pod:{dmg:59,atk:1.5,range:139}}},
+  scoutunit:{name:'探査機兵',rarity:'LE',cost:4,type:'unit',count:1,desc:'とても速い。細かい連射で敵を止める。空も撃てる。',stats:{hp:373,dmg:19,range:154,atk:0.15,speed:S_VF,r:11,hitsAir:true,proj:true,hitStun:0.1}},
+  blackunit:{name:'黒き機兵',rarity:'LE',cost:5,type:'unit',count:1,desc:'とても速い近接兵。走ると突撃して一撃が2倍。空も攻撃できる。',stats:{hp:682,dmg:109,range:22,atk:1.0,speed:S_VF,r:13,hitsAir:true,charge:true}},
+  dragonrider:{name:'竜騎士',rarity:'LE',cost:6,type:'unit',count:1,desc:'竜に乗って空を飛ぶ。竜が倒れると、騎士が地上で突撃して戦い続ける。',stats:{hp:700,dmg:171,range:22,atk:1.1,speed:S_N,r:15,air:true,splash:30,transform:'rideronfoot'}},
+  songmaid:{name:'歌う人魚',rarity:'LE',cost:3,type:'unit',count:1,desc:'5秒ごとに近くの味方を歌で強化する（攻撃+30%・被ダメージ-20%）。空も撃てる。',stats:{hp:399,dmg:112,range:110,atk:1.3,speed:S_N,r:10,hitsAir:true,proj:true,song:{every:5,dur:8}}},
+  snowhealer:{name:'白雪の癒し手',rarity:'LE',cost:3,type:'unit',count:1,desc:'傷ついた味方がいれば回復し、いなければ攻撃する。空も撃てる。',stats:{hp:288,dmg:73,range:110,atk:1.8,speed:S_N,r:10,hitsAir:true,proj:true,heal:1.5}},
+  soulchooser:{name:'魂を選ぶ者',rarity:'LE',cost:6,type:'unit',count:1,desc:'【推定】すでに自分の場にいるときは、魔法として範囲攻撃になる。',stats:{hp:900,dmg:180,range:22,atk:1.3,speed:S_F,r:14,renas:true}},
+  harvestblade:{name:'豊穣の剣神',rarity:'LE',cost:4,type:'unit',count:1,desc:'【推定】倒れたとき周りの敵にダメージを与える。',stats:{hp:600,dmg:120,range:22,atk:1.2,speed:S_N,r:13,deathBlast:{dmg:300,r:80,delay:0}}},
+  crimsonblade:{name:'紅蓮の剣士',rarity:'LE',cost:3,type:'unit',count:1,desc:'【推定】安いのに強い。ただし倒れると自分のマナを3失う。',stats:{hp:700,dmg:130,range:22,atk:1.1,speed:S_F,r:12,drain:3}},
+  commander:{name:'紅蓮の指揮官',rarity:'LE',cost:4,type:'unit',count:1,desc:'【推定】出たとき、周りの普通の近接兵に「突撃」を与える。',stats:{hp:650,dmg:110,range:22,atk:1.2,speed:S_N,r:13,spawnBuff:{r:154,kind:'charge'}}},
+  seal:{name:'刻印',rarity:'LE',cost:2,type:'spell',radius:20,seal:true,desc:'次に使うロードスペルのマナが0になる。'},
+  heavymech:{name:'重装の機神',rarity:'LE',cost:8,type:'unit',count:1,desc:'空を飛ぶ重い機神。遅い間隔で大きな範囲攻撃。',stats:{hp:1116,dmg:393,range:110,atk:4.5,speed:S_F,r:17,air:true,hitsAir:true,proj:true,splash:40}},
+  whitemech:{name:'白騎の機神',rarity:'LE',cost:5,type:'unit',count:1,desc:'出た直後に前へ高速で突進し、触れた敵にダメージ。突進中は攻撃を受けない。',stats:{hp:832,dmg:119,range:22,atk:1.4,speed:S_F,r:14,splash:25,dash:{dur:1.2,dmg:157}}},
+  redmech:{name:'紅の機神',rarity:'LE',cost:4,type:'unit',count:1,desc:'敵をつかんで動けなくする、一撃の重い近接兵。',stats:{hp:858,dmg:429,range:22,atk:1.5,speed:S_F,r:14,root:true}},
+  demonblade:{name:'魔神の剣士',rarity:'LE',cost:6,type:'unit',count:1,desc:'倒れると魔神になってよみがえり、空を飛んで戦う。',stats:{hp:660,dmg:103,range:22,atk:1.1,speed:S_N,r:13,transform:'demonform'}},
+  arkprincess:{name:'聖櫃の姫',rarity:'LE',cost:3,type:'unit',count:1,desc:'当てた敵を0.5秒しびれさせる。空も撃てる。',stats:{hp:268,dmg:126,range:132,atk:2.0,speed:S_N,r:10,hitsAir:true,proj:true,hitStun:0.5}},
+  chargemage:{name:'溜めの魔導士',rarity:'LE',cost:4,type:'unit',count:1,desc:'力を溜めて撃つ、とても重い一撃。空も撃てる。',stats:{hp:364,dmg:627,range:110,atk:4.0,speed:S_N,r:11,hitsAir:true,proj:true}},
+  redtower:{name:'紅の支配塔',rarity:'LE',cost:4,type:'building',desc:'【推定】とても遠くまで超高速で撃つ建物（地上だけ）。建つまで4秒。35秒で崩れる。',stats:{hp:930,dmg:38,range:345,atk:0.5,r:15,proj:true,life:35,deployTime:4}},
 });
 
 const LORDS={
-  inspire:{name:'鼓舞の将',emoji:'📯',spell:'鼓舞の号令',cost:2,cd:30,radius:110,card:'rider',desc:'範囲内の味方の移動と攻撃が1.3倍速くなる（6秒）。初心者向け。'},
-  frost:{name:'氷結の将',emoji:'❄️',spell:'凍てつく呼び声',cost:3,cd:30,radius:90,card:'thunder',desc:'範囲内の敵を4秒間凍らせる。砦や本陣の攻撃も止まる。'},
-  guard:{name:'守護の将',emoji:'🛡️',spell:'守護の誓い',cost:2,cd:30,radius:110,card:'watch',desc:'範囲内の味方にバリアを張る。体力が高い兵ほど厚くなる（最大体力の35%）。'},
-  tide:{name:'潮流の将',emoji:'🌊',spell:'押し流す潮',cost:2,cd:30,radius:100,card:'kraken',desc:'範囲内の敵の使い魔を、水流で外側へ押し流して散らす（少しの間ふらつく）。上級者向け。'},
+  inspire:{name:'鼓舞の将',spell:'鼓舞の号令',cost:2,cd:30,radius:110,card:'rider',desc:'範囲内の味方の移動と攻撃が1.3倍速くなる（6秒）。初心者向け。'},
+  frost:{name:'氷結の将',spell:'凍てつく呼び声',cost:3,cd:30,radius:90,card:'thunder',desc:'範囲内の敵を4秒間凍らせる。砦や本陣の攻撃も止まる。'},
+  guard:{name:'守護の将',spell:'守護の誓い',cost:2,cd:30,radius:110,card:'watch',desc:'範囲内の味方にバリアを張る。体力が高い兵ほど厚くなる（最大体力の35%）。'},
+  tide:{name:'潮流の将',spell:'押し流す潮',cost:2,cd:30,radius:100,card:'kraken',desc:'範囲内の敵の使い魔を、水流で外側へ押し流して散らす（少しの間ふらつく）。上級者向け。'},
 };
 /* ---------- ガチャと育成の設定 ---------- */
 const RARITIES=['BR','SR','GR','LE'];
@@ -495,8 +496,8 @@ function addStruct(team,kind,x,y,lv=5){
   // 砦と本拠地の強さもプレイヤーのレベルで変わる（大会戦はLv5で固定）
   const m=lvMult(lv);
   const base=kind==='core'
-    ?{hp:Math.round(2112*m),dmg:Math.round(75*m),range:175,atk:1.0,r:26,emoji:'👑'}
-    :{hp:Math.round(1400*m),dmg:Math.round(55*m),range:165,atk:0.9,r:20,emoji:'🏰'};
+    ?{hp:Math.round(2112*m),dmg:Math.round(75*m),range:175,atk:1.0,r:26}
+    :{hp:Math.round(1400*m),dmg:Math.round(55*m),range:165,atk:0.9,r:20};
   return mkEnt(team,Object.assign(base,{x,y,kind,lv,isStruct:true,hitsAir:true,proj:true}));
 }
 function avgLevel(levels){const a=Object.values(levels);return Math.round(a.reduce((s,v)=>s+v,0)/a.length);}
@@ -528,7 +529,7 @@ function newGame(myLord){
   addStruct(0,'tower',100,590,sl(0));addStruct(0,'tower',300,590,sl(0));addStruct(0,'core',200,655,sl(0));
   addStruct(1,'tower',100,110,sl(1));addStruct(1,'tower',300,110,sl(1));addStruct(1,'core',200,45,sl(1));
   const el=G.sides[1].levels[enemyDeck[0]];
-  $('enemyLord').textContent=`${LORDS[enemyLord].emoji}${LORDS[enemyLord].name} Lv${el}`;
+  $('enemyLord').textContent=`${LORDS[enemyLord].name} Lv${el}`;
   renderHand();
 }
 
@@ -571,7 +572,7 @@ const front=team=>team===0?-1:1;   // 相手陣地の方向（y）
 function spawnUnit(team,key,x,y,lv,extra={}){
   const c=CARDS[key],st=scaledStats(c.stats,lvMult(lv));
   const bld=c.type==='building';
-  const e=mkEnt(team,Object.assign(st,{x:clamp(x,10,W-10),y:clamp(y,10,H-10),key,lv,emoji:c.emoji,spawnUntil:G.t+(bld?(st.deployTime||0.6):1)},bld?{kind:'building',isStruct:true}:{},extra));
+  const e=mkEnt(team,Object.assign(st,{x:clamp(x,10,W-10),y:clamp(y,10,H-10),key,lv,spawnUntil:G.t+(bld?(st.deployTime||0.6):1)},bld?{kind:'building',isStruct:true}:{},extra));
   if(st.barrier)e.shield=st.barrier;
   if(st.sleep)e.asleep=true;
   if(st.summon)e.sumT=st.summon.every*0.6;
@@ -904,7 +905,7 @@ function updateEnt(e,dt){
     for(let i=0;i<e.summon.n;i++)spawnUnit(e.team,e.summon.key,e.x+(i-(e.summon.n-1)/2)*16,e.y+front(e.team)*22,e.lv,{spawnUntil:G.t+0.4});e.sumT=e.summon.every;}
   if(e.clones&&(e.cloneT-=dt)<=0){
     if(G.ents.filter(o=>o.alive&&o.cloneOf===e.id).length<e.clones.max){
-      const c=mkEnt(e.team,{x:e.x+(Math.random()*30-15),y:e.y+(Math.random()*20-10),hp:1,dmg:e.dmg,range:e.range,atk:e.atk,speed:e.speed,r:e.r*0.9,hitsAir:e.hitsAir,proj:e.proj,emoji:e.emoji,cloneOf:e.id,spawnUntil:G.t+0.3,lv:e.lv});
+      const c=mkEnt(e.team,{x:e.x+(Math.random()*30-15),y:e.y+(Math.random()*20-10),hp:1,dmg:e.dmg,range:e.range,atk:e.atk,speed:e.speed,r:e.r*0.9,hitsAir:e.hitsAir,proj:e.proj,key:e.key,cloneOf:e.id,spawnUntil:G.t+0.3,lv:e.lv});
       c.maxHp=1;
     }
     e.cloneT=e.clones.every;
@@ -1011,7 +1012,7 @@ function updatePending(){
     if(q.heal){const h=q.heal;const t=G.ents.filter(o=>o.alive&&o.team===h.team&&!o.isStruct&&o.hp<o.maxHp&&Math.hypot(o.x-h.x,o.y-h.y)<=h.r).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
       if(t){t.hp=Math.min(t.maxHp,t.hp+h.amt);strikeFx(cardFx.healarrow[h.team],t.x,t.y,21);}continue;}
     const o=q.ent;
-    const e=mkEnt(o.team,{x:o.x,y:o.y,hp:o.maxHp*0.6,dmg:o.dmg,range:o.range,atk:o.atk,speed:o.speed,r:o.r,air:o.air,hitsAir:o.hitsAir,proj:o.proj,emoji:o.emoji,revive:true,revived:true,spawnUntil:G.t+0.5,key:o.key,lv:o.lv});
+    const e=mkEnt(o.team,{x:o.x,y:o.y,hp:o.maxHp*0.6,dmg:o.dmg,range:o.range,atk:o.atk,speed:o.speed,r:o.r,air:o.air,hitsAir:o.hitsAir,proj:o.proj,revive:true,revived:true,spawnUntil:G.t+0.5,key:o.key,lv:o.lv});
     e.maxHp=o.maxHp;
     G.fx.push({x:o.x,y:o.y,r:30,t:0,max:0.6,col:'#ffb347',ring:true});
   }
@@ -1096,7 +1097,7 @@ function grantRewards(res){
   for(let i=0;i<R.cards;i++){
     const k=owned[Math.random()*owned.length|0];
     const n=Math.round(DUP_SOUL[CARDS[k].rarity]*0.4);
-    P.cards[k].souls+=n;got.push(`${CARDS[k].emoji}${CARDS[k].name} ソウル+${n}`);
+    P.cards[k].souls+=n;got.push(`${CARDS[k].name} ソウル+${n}`);
   }
   save();
   return {R,got};
@@ -1108,7 +1109,7 @@ function endGame(res,why){
   const title=res==='win'?'勝利！':res==='lose'?'敗北…':'引き分け';
   const ov=$('overlay');
   ov.innerHTML=`<div class="result"><h1>${title}</h1><p>${why}</p><p>自分 ★${G.sides[0].stars} ／ 敵 ★${G.sides[1].stars}</p>
-    <h2>報酬</h2><div class="reward"><span>💎+${R.gems}</span><span>🪙+${R.gold}</span></div>
+    <h2>報酬</h2><div class="reward"><span>宝石 +${R.gems}</span><span>ゴールド +${R.gold}</span></div>
     <p>${got.join('<br>')}</p>
     <div class="row" style="margin-top:8px"><button class="btn" id="againBtn">もう一度（${LORDS[G.myLord].name}）</button><button class="btn sub" id="menuBtn">メニューへ</button></div></div>`;
   ov.classList.remove('hidden');
@@ -1144,7 +1145,24 @@ function step(dt){
 }
 
 /* ---------- 描画 ---------- */
-function emoji(ch,x,y,size){ctx.font=`${size}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ch,x,y+1);}
+function fieldLabel(text,x,y,{font=11,max=69,color='#f3ebdb'}={}){
+  ctx.save();
+  ctx.font=`700 ${font}px system-ui,sans-serif`;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const width=Math.min(max,ctx.measureText(text).width)+8;
+  x=clamp(x,width/2+1,W-width/2-1);
+  ctx.fillStyle='#101820ed';ctx.fillRect(x-width/2,y-font/2-2,width,font+4);
+  ctx.fillStyle=color;ctx.fillText(text,x,y,max);
+  ctx.restore();
+}
+const unitAliases={
+  skeletons:'骨兵団',skel3:'骸骨兵',harpy:'鳥人',harpies:'鳥人大群',
+  knight:'剣士',crimsonblade:'紅蓮剣',demonblade:'魔神剣',sleeper:'眠り剣',
+  mermaid:'水妖',siren:'歌姫',songmaid:'潮歌',
+  redmech:'紅機',heavymech:'重装機',whitemech:'白騎機',whiteunit:'白機兵',
+  blackunit:'黒機兵',scoutunit:'探査機',chargemage:'溜め術',moonhunter:'月狩人'
+};
+function shortUnitName(key){return unitAliases[key]||(CARDS[key]?.name||'使い魔').slice(0,4);}
 function hpBar(e,w,yoff){
   const p=Math.max(0,e.hp/e.maxHp);
   ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(e.x-w/2,e.y+yoff,w,4);
@@ -1226,14 +1244,14 @@ function structureArt(e,frozen){
 }
 function unitArt(e,frozen){
   const card=CARDS[e.key], image=card&&fieldArt[individualArt.get(card)||cardMotif(card)];
-  if(!image?.naturalWidth){emoji(e.emoji,e.x,e.y,e.r*1.3);return;}
   const r=e.r-1;
   ctx.save();ctx.beginPath();ctx.arc(e.x,e.y,r,0,Math.PI*2);ctx.clip();
-  ctx.drawImage(image,e.x-r,e.y-r,r*2,r*2);ctx.restore();
+  if(image?.naturalWidth)ctx.drawImage(image,e.x-r,e.y-r,r*2,r*2);
+  else{ctx.fillStyle='#273949';ctx.fillRect(e.x-r,e.y-r,r*2,r*2);}
+  ctx.restore();
   ctx.strokeStyle=frozen?'#c7edff':e.flash>0?'#fff3df':e.team===0?'#84d3dd':'#ef9b9a';
   ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,r,0,Math.PI*2);ctx.stroke();
-  ctx.fillStyle='#101722';ctx.beginPath();ctx.arc(e.x,e.y+r-1,Math.max(6,r*.48),0,Math.PI*2);ctx.fill();
-  emoji(e.emoji,e.x,e.y+r-1,Math.max(9,r*.82));
+  fieldLabel(shortUnitName(e.key),e.x,e.y+r+4,{font:10,max:48});
 }
 function strokePath(points){
   ctx.beginPath();ctx.moveTo(...points[0]);
@@ -1487,8 +1505,8 @@ function draw(){
       if(e.kind==='tower'||e.kind==='core')structureArt(e,frozen);
       else unitArt(e,frozen);
       if(e.lv&&e.kind==='core'){ctx.fillStyle='#000a';ctx.fillRect(e.x-e.r-2,e.y-e.r-2,22,13);ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.fillText('Lv'+e.lv,e.x-e.r+9,e.y-e.r+5);}
-      if(e.locked)emoji('🔒',e.x+e.r-4,e.y-e.r+4,14);
-      if(frozen)emoji('❄️',e.x-e.r+4,e.y-e.r+4,12);
+      if(e.locked)fieldLabel('保護',e.x,e.y-e.r-4,{font:9,color:'#ead19a'});
+      if(frozen)fieldLabel('凍結',e.x,e.y-e.r-15,{font:9,color:'#b3e5ff'});
       hpBar(e,s+4,e.r+3);
     }else{
       if(e.air){ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(e.x,e.y+e.r+6,e.r*.8,e.r*.35,0,0,7);ctx.fill();}
@@ -1497,10 +1515,8 @@ function draw(){
       if(e.shield>0){ctx.strokeStyle='#7cf0c0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+3,0,7);ctx.stroke();}
       if(G.t<e.buffUntil){ctx.strokeStyle='#ffd166';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.stroke();}
       unitArt(e,frozen);
-      if(G.t<e.stunUntil)emoji(frozen?'❄️':'💫',e.x,e.y-e.r-6,12);
-      if(sub)emoji('🌊',e.x+e.r,e.y-e.r,10);
-      if(e.asleep)emoji('💤',e.x+e.r,e.y-e.r,11);
-      if(e.charged)emoji('💢',e.x-e.r,e.y-e.r,10);
+      const status=G.t<e.stunUntil?(frozen?'凍結':'停止'):sub?'潜水':e.asleep?'睡眠':e.charged?'突撃':'';
+      if(status)fieldLabel(status,e.x,e.y-e.r-15,{font:9,color:'#b3e5ff'});
       if(e.hp<e.maxHp||e.shield>0)hpBar(e,e.r*2+4,-e.r-8);
     }
     ctx.restore();ctx.globalAlpha=1;
@@ -1555,7 +1571,7 @@ function draw(){
       ctx.beginPath();ctx.moveTo(19,7);ctx.lineTo(19,0);ctx.lineTo(26,0);ctx.stroke();
       ctx.restore();
     }
-    emoji(isLord?L.emoji:CARDS[sel].emoji,x,y,20);
+    if(ok)fieldLabel(isLord?L.spell:CARDS[sel].name,x,y-29,{max:124});
     if(!ok){
       ctx.save();ctx.globalAlpha=1;ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
       const reason=!ready?'マナ・再使用を確認':'配置範囲外';
@@ -1581,7 +1597,7 @@ function cardMotif(c){
 function cardPortrait(c){
   const art=individualArt.get(c);
   const portrait=art?` style="--portrait:url('cards/${art}.webp')"`:'';
-  return `<span class="portrait motif-${cardMotif(c)}" aria-hidden="true"${portrait}><span>${c.emoji}</span></span>`;
+  return `<span class="portrait motif-${cardMotif(c)}" aria-hidden="true"${portrait}></span>`;
 }
 function cardHTML(k,lv){const c=CARDS[k];return `<span class="cost">${c.cost}</span><span class="lv r-${c.rarity}">Lv${lv}</span>${cardPortrait(c)}<span class="nm">${c.name}</span>`;}
 function renderHand(){
@@ -1614,7 +1630,7 @@ function updateUI(){
   lb.setAttribute('aria-pressed',G.selected==='lord');
   const pct=(1-s.lordCd/L.cd)*100;
   lb.style.background=ready?'#5a4510':`linear-gradient(90deg,#4a3a12 ${pct}%,#2f3649 ${pct}%)`;
-  lb.innerHTML=`${L.emoji}${L.spell}<br>マナ${L.cost}${ready?'':` ・あと${Math.ceil(s.lordCd)}秒`}`;
+  lb.innerHTML=`${L.spell}<br>マナ${L.cost}${ready?'':` ・あと${Math.ceil(s.lordCd)}秒`}`;
   const tm=Math.max(0,Math.ceil(G.time));
   $('timer').textContent=(G.overtime?'延長 ':'')+`${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`;
   $('timer').classList.toggle('rush',!G.overtime&&G.time<=60);
@@ -1732,16 +1748,16 @@ function tabBattle(el){
     <button data-mode="tourn" aria-pressed="${P.mode==='tourn'}" class="${P.mode==='tourn'?'on':''}"><b>大会戦</b><span>全員のレベルを揃える（BR・SRはLv6、GRはLv5、LEはLv4）。腕前だけの勝負。</span></button>
   </div>
   <h2>ロード</h2>
-  <div class="lordPick">${Object.entries(LORDS).map(([k,L])=>{const c=CARDS[L.card];return `<button data-lord="${k}" aria-pressed="${k===lordChoice}"><b>${L.emoji} ${L.name}</b><span class="spellName">${L.spell} · マナ${L.cost} · ${L.cd}秒ごと</span><span>${L.desc}</span><span>専用カード：${c.emoji}${c.name}（Lv${P.cards[L.card]?.lv??'-'}）</span></button>`;}).join('')}</div>
+  <div class="lordPick">${Object.entries(LORDS).map(([k,L])=>{const c=CARDS[L.card];return `<button data-lord="${k}" aria-pressed="${k===lordChoice}"><b> ${L.name}</b><span class="spellName">${L.spell} · マナ${L.cost} · ${L.cd}秒ごと</span><span>${L.desc}</span><span>専用カード：${c.name}（Lv${P.cards[L.card]?.lv??'-'}）</span></button>`;}).join('')}</div>
   <button class="btn startButton" id="startMatch">AIと対戦する</button>
   <details><summary>遊び方</summary><ul>
-    <li>相手の<b>本陣（👑）</b>を壊せば勝ち。本陣は、左右の<b>砦（🏰）</b>のどちらかを壊すまで守られています（🔒）。</li>
+    <li>相手の<b>本陣</b>を壊せば勝ち。本陣は、左右の<b>砦</b>のどちらかを壊すまで守られています。</li>
     <li>砦を壊すと、その側だけ出撃範囲が川の向こうまで広がります（黄色の枠）。</li>
     <li>カードとロードスペルは<b>マナ</b>を使います（最大10）。残り1分と延長戦は回復が2倍。</li>
-    <li>川では地上の兵が遅くなります（左右の橋の上は普通の速さ）。水中タイプ（🧜）は川の中で潜り、攻撃を受けません。</li>
+    <li>川では地上の兵が遅くなります（左右の橋の上は普通の速さ）。水中タイプは川の中で潜り、攻撃を受けません。</li>
     <li>通常戦では、砦と本陣の体力もデッキの平均レベルに合わせて増えます。</li>
     <li>3分で決着がつかず、壊した砦の数が同じなら延長戦（1分）。先に砦を壊したほうが勝ち。</li>
-    <li>勝つと💎と🪙と、カードのソウルがもらえます。💎でガチャ、ソウルと🪙でカードを強化できます。</li>
+    <li>勝つと宝石とソウルを獲得できます。開発版では召喚は無料で、ソウルを使って強化できます。</li>
   </ul></details>`;
   el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{P.mode=b.dataset.mode;save();showMenu();});
   el.querySelectorAll('[data-lord]').forEach(b=>b.onclick=()=>{
@@ -1816,7 +1832,7 @@ function tabGacha(el){
     <div class="row" style="margin:6px 0"><button class="btn" id="pull1">1回召喚</button><button class="btn" id="pull10">10回召喚</button></div>
     <div id="pullOut" aria-live="polite"></div>
     <details><summary>召喚できるカード</summary>
-    ${RARITIES.slice().reverse().map(r=>`<p><b class="r-${r}">${r}</b>（${Math.round(RATE[r]*100)}%）：${DECK_KEYS.filter(k=>CARDS[k].rarity===r).map(k=>CARDS[k].emoji+CARDS[k].name+(P.cards[k]?'':'（未入手）')).join('、')}</p>`).join('')}</details>`;
+    ${RARITIES.slice().reverse().map(r=>`<p><b class="r-${r}">${r}</b>（${Math.round(RATE[r]*100)}%）：${DECK_KEYS.filter(k=>CARDS[k].rarity===r).map(k=>CARDS[k].name+(P.cards[k]?'':'（未入手）')).join('、')}</p>`).join('')}</details>`;
   const showOut=()=>{if(!lastPull)return;$('pullOut').innerHTML=`<div class="grid pullCards">${lastPull.map(o=>{const c=CARDS[o.k];return `<div class="cc b-${c.rarity} ${o.isNew?'new':''}" style="cursor:default"><span class="rar r-${c.rarity}">${c.rarity}</span>${cardPortrait(c)}<span class="nm">${c.name}</span><span class="meta">${o.isNew?`入手！Lv${P.cards[o.k].lv}`:`ソウル+${o.souls}`}</span></div>`;}).join('')}</div>`;};
   $('pull1').onclick=()=>{lastPull=pull(1);showMenu('gacha');};
   $('pull10').onclick=()=>{lastPull=pull(10);showMenu('gacha');};
@@ -1826,9 +1842,9 @@ function tabGrow(el){
   const keys=DECK_KEYS.filter(k=>P.cards[k]).sort((a,b)=>RARITIES.indexOf(CARDS[b].rarity)-RARITIES.indexOf(CARDS[a].rarity));
   el.innerHTML=`<h2>カード強化</h2><p class="note">ソウルで1レベルずつ上がります。開発版ではゴールドを消費しません。1レベルで体力と攻撃が約8%上がります（最大Lv${MAX_LV}）。</p>
   <div class="list">${keys.map(k=>{const c=CARDS[k],o=P.cards[k];
-    if(o.lv>=MAX_LV)return `<div class="item"><span class="em">${c.emoji}</span><div><div class="nm"><span class="r-${c.rarity}">${c.rarity}</span> ${c.name} Lv${o.lv}</div><div class="meta">最大レベル・ソウル${o.souls}</div></div><button disabled>MAX</button></div>`;
+    if(o.lv>=MAX_LV)return `<div class="item">${cardPortrait(c)}<div><div class="nm"><span class="r-${c.rarity}">${c.rarity}</span> ${c.name} Lv${o.lv}</div><div class="meta">最大レベル・ソウル${o.souls}</div></div><button disabled>MAX</button></div>`;
     const need=soulNeed(k,o.lv),ok=o.souls>=need;
-    return `<div class="item"><span class="em">${c.emoji}</span><div><div class="nm"><span class="r-${c.rarity}">${c.rarity}</span> ${c.name} Lv${o.lv}</div><div class="meta">ソウル ${o.souls}/${need}</div><div class="bar"><i style="width:${Math.min(100,o.souls/need*100)}%"></i></div></div><button data-up="${k}" ${ok?'':'disabled'}>強化</button></div>`;}).join('')}</div>
+    return `<div class="item">${cardPortrait(c)}<div><div class="nm"><span class="r-${c.rarity}">${c.rarity}</span> ${c.name} Lv${o.lv}</div><div class="meta">ソウル ${o.souls}/${need}</div><div class="bar"><i style="width:${Math.min(100,o.souls/need*100)}%"></i></div></div><button data-up="${k}" ${ok?'':'disabled'}>強化</button></div>`;}).join('')}</div>
   <div class="row" style="margin-top:10px"><button class="btn sub" id="resetBtn" style="font-size:12px;padding:6px 12px">データを最初に戻す</button></div><p class="note" id="resetMsg"></p>`;
   el.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{
     const k=b.dataset.up,o=P.cards[k],need=soulNeed(k,o.lv);
@@ -1837,7 +1853,7 @@ function tabGrow(el){
   });
   let armed=false;
   $('resetBtn').onclick=()=>{
-    if(!armed){armed=true;$('resetMsg').textContent='もう一度押すと、カード・💎・🪙がすべて最初の状態に戻ります';return;}
+    if(!armed){armed=true;$('resetMsg').textContent='もう一度押すと、カード・宝石・ゴールドがすべて最初の状態に戻ります';return;}
     P=freshProfile();save();lastPull=null;showMenu('battle');
   };
 }

@@ -508,6 +508,69 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 .growList .growUpgrade{min-height:46px;padding:5px 6px;font-size:13px}
 .growList .growState{color:#b2bed1;text-align:center;font-size:11px}
 @media(max-width:350px){.summonActions{gap:5px}.growList .item{grid-template-columns:48px minmax(0,1fr) 65px;gap:6px}.growList .growPortrait{min-width:0}}
+/* 出撃編成と対戦パネル */
+.homeHero.commandHall{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(280px,54dvh,490px);align-content:space-between;background:linear-gradient(90deg,#111724e8 0%,#11172418 85%),linear-gradient(0deg,#111724 0%,transparent 52%),url('citadel.jpg') center/cover}
+.hallPortrait{position:absolute;z-index:-1;inset:8% -6% 11% 11%;width:95%;height:81%;object-fit:contain;object-position:right center;filter:drop-shadow(0 9px 18px #080b12ac);pointer-events:none}
+#screenTitle:focus{outline:none}
+.hallLaunch{display:grid;justify-items:start;gap:9px}
+#overlay .commandHall h2{font-size:clamp(34px,10vw,64px)}
+.homeTiles .homeTile{min-height:clamp(72px,21vw,130px)}
+.matchRosterPanel{display:grid;gap:9px;padding:10px;background:linear-gradient(145deg,#273344,#151d29 80%);border:1px solid #7a6a51;border-radius:10px}
+.matchRosterHead{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#overlay .matchRosterHead h2{margin:0}
+.matchAverage{white-space:nowrap;color:#e8d5f9;font-size:12px;font-variant-numeric:tabular-nums}
+.matchAverage strong{color:#fff0bf;font-size:18px}
+.matchRoster,.deckLineup{display:grid;grid-template-columns:minmax(0,1.15fr) repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:4px}
+.matchRoster .matchPortrait,.deckLineup .deckSlot{position:relative;min-width:0;min-height:0;border:1px solid #63768a;border-radius:6px;overflow:hidden;background:#182330;color:#efe7d7}
+.matchRoster .matchPortrait{display:grid;grid-template-rows:minmax(0,1fr) auto;padding:0;min-height:70px;font:inherit;cursor:pointer}
+.matchRoster .matchLord,.deckLineup .deckLordSlot{grid-column:1;grid-row:1/span 2;border-color:#b79b64}
+.matchRoster .portrait,.deckLineup .deckSlot .portrait,.deckLineup .deckLordSlot .portrait{width:100%;height:auto;min-height:49px;background-position:center 28%}
+.matchRoster .matchLord .portrait,.deckLineup .deckLordSlot .portrait{min-height:100px;background-position:center}
+.matchRoster .matchName,.deckLineup .deckSlot .slotName,.deckLineup .deckLordSlot>.slotName{display:grid;place-items:center;min-height:25px;padding:2px;font-size:10px;line-height:1.1;text-align:center;overflow-wrap:anywhere;background:#131c28}
+.matchRoster .cardMana,.deckLineup .cardMana{min-width:19px;height:19px;font-size:12px;top:2px;left:2px}
+.matchRoster .cardLevel,.deckLineup .cardLevel{font-size:8px;padding:2px;top:2px;right:2px}
+.deckLineup .deckLordSlot{grid-template-rows:minmax(0,1fr) auto auto}
+.deckLineup .deckSlot:disabled{min-height:0}
+#overlay .matchRosterPanel .draftNotice{color:#ffe2a6}
+#app:not(.playing) #overlay.appMenu:has(.battleActions){padding-bottom:calc(145px + env(safe-area-inset-bottom))}
+.battleActions{position:fixed;z-index:4;left:50%;bottom:calc(61px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(100%,696px);box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:center;gap:8px;padding:8px 10px;background:#1e2633;border:1px solid #736143;border-radius:10px 10px 0 0;box-shadow:0 -5px 20px #080c14aa}
+.battleActions #matchSelection{font-size:12px;overflow-wrap:anywhere}
+.battleActions .btn{min-height:48px;font-size:15px}
+.battleSettings{border:1px solid #4c5a6c;border-radius:8px;background:#18222e;padding:8px}
+.battleSettings summary{min-height:44px;align-content:center;cursor:pointer;color:#f4dfb6}
+.battleSettings .lordPick button{min-height:50px}
+#battleField{position:relative}
+#roundCallout{position:absolute;inset:31% 0 auto;z-index:1;pointer-events:none;text-align:center;font-size:clamp(28px,8vw,52px);line-height:1;color:#ffe5ae;text-shadow:0 2px 4px #111827,0 0 20px #452813;opacity:.88}
+#roundCallout.overtimeCallout{font-size:clamp(21px,5vw,34px);letter-spacing:.11em}
+#handRow{gap:5px;padding:3px 4px 0;border:1px solid #526175;border-bottom:0;border-radius:9px 9px 0 0;background:#172233}
+#manaRow{min-height:37px;gap:7px;padding:3px 5px;border:1px solid #526175;border-radius:0 0 9px 9px;background:#141d2b}
+#battleHud #lordBtn{display:grid;grid-template-rows:minmax(20px,1fr) auto;flex:0 0 clamp(47px,15%,68px);width:auto;height:auto;min-width:0;padding:0;overflow:hidden;border:1px solid #7b6a5d;border-radius:7px;align-self:stretch;transform:none}
+#lordBtn .lordPortrait{position:relative;display:grid;min-height:25px;background-position:center 26%;background-size:cover}
+#lordBtn .lordCost{position:absolute;top:2px;left:2px;padding:2px 4px;border-radius:4px;background:#39274c;color:#faf2ff;font-size:11px;font-weight:850}
+#lordBtn .lordState{display:grid;min-height:20px;place-content:center;background:#141d2a;color:#e9d5a9;font-size:10px}
+#battleHud #lordBtn.ready{border-color:#e1bb6c}
+#battleHud #lordBtn.sel{border-color:#fff;box-shadow:inset 0 0 0 1px #fff}
+#manaRow #next:not(.hidden){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:3px;width:clamp(95px,30%,135px);padding:0 4px 0 0;border-left:0;border-right:1px solid #526175}
+#manaRow #next .card{display:grid;grid-template-columns:23px minmax(0,1fr);gap:2px;align-items:center;height:31px;min-height:31px;padding:1px;border-width:1px}
+#manaRow #next .portrait{width:23px;height:27px;min-height:0}
+#manaRow #next .card .nm{min-height:0;padding:0;font-size:9px;line-height:1.05;overflow-wrap:anywhere}
+#manaRow #next .cardMana{top:1px;left:1px;height:13px;min-width:13px;padding:0;font-size:9px;border-radius:3px}
+#manaRow #next .cardLevel{display:none}
+.versusGrid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;text-align:center}
+.versusGrid .matchOpponent{display:flex;flex-direction:column;align-items:center;gap:5px;margin:0;padding:6px;min-width:0;border:1px solid #526c82;border-radius:8px;background:#192638}
+.versusGrid .matchOpponent.opposition{border-color:#8c665f;background:#2b252e}
+.versusGrid .matchOpponent strong{font-size:16px;overflow-wrap:anywhere}
+.versusGrid .matchOpponent p{font-size:12px;overflow-wrap:anywhere}
+.versusMark{font-family:Georgia,serif;font-weight:750;color:#f0cd91}
+#matchDialog .matchActions{margin-top:12px}
+.result.matchResult{display:grid;gap:12px;padding:11px 0}
+.resultScores,.resultActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.resultScores div{display:grid;gap:4px;padding:10px;border:1px solid #66798e;border-radius:8px;background:#203449}
+.resultScores div+div{background:#412c33;border-color:#926b70}
+.resultScores strong{font-size:24px;color:#ffe7bb}
+.resultRewards{background:#18222f;border:1px solid #665941;border-radius:8px;padding:8px}
+@media(max-width:350px){.matchRoster .matchName,.deckLineup .deckSlot .slotName{font-size:9px}#hand .card .nm{font-size:10px}.battleActions{gap:5px}}
+@media(max-height:620px) and (orientation:portrait){#info{height:23px;min-height:23px}#manaRow{min-height:34px}#manaRow #next .card{height:27px;min-height:27px}#manaRow #next .portrait{height:23px}}
 </style>
 </head>
 <body>
@@ -519,23 +582,24 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
     <div class="team ally"><span>自陣</span> <span class="stars" id="myStars">★0</span><span class="coreHealth" id="myCoreHealth"></span><span class="technique" id="technique0"></span></div>
   </div>
   <div id="practiceBar" class="hidden"><button type="button" id="slowPractice" aria-pressed="false">低速</button><button type="button" id="advancePractice" aria-pressed="false">コマ送り</button><button type="button" id="counterPractice" aria-pressed="false">標的の反撃</button><button type="button" id="resetPractice">やり直す</button><button type="button" id="exitPractice">一覧へ</button></div>
-  <div id="battleField"><canvas id="c" aria-label="対戦盤面"></canvas></div>
+  <div id="battleField"><canvas id="c" aria-label="対戦盤面"></canvas><strong id="roundCallout" class="hidden" aria-hidden="true"></strong></div>
   <div id="info" aria-live="polite"></div>
   <div id="handRow">
     <div id="hand"></div>
-    <div id="next"><span class="nextLabel">次の札</span><div id="nextCard"></div></div>
+    <button id="lordBtn" type="button" aria-label="ロードスペル"><span class="lordPortrait"><strong class="lordCost" id="lordCost"></strong></span><span class="lordState" id="lordState"></span></button>
   </div>
   <div id="manaRow">
+    <div id="next"><span class="nextLabel">次</span><div id="nextCard"></div></div>
     <div id="manaBar"><div id="manaFill"></div><span id="manaText"><span class="manaLabel">マナ</span> <strong id="currentMana">5</strong> <span class="manaLimit">/ 10</span></span></div>
-    <button id="lordBtn">ロードスペル</button>
   </div>
   </div>
   <main id="overlay"></main>
   <dialog id="matchDialog" aria-labelledby="matchTitle" aria-describedby="matchAutoStart">
     <h2 id="matchTitle">対戦相手が決まりました</h2>
-    <div class="matchOpponent">
-      <div id="matchOpponentArt"></div>
-      <div><p>対戦相手（AI）</p><strong id="matchOpponentName"></strong><p>ロード <span id="matchOpponentLord"></span></p></div>
+    <div class="versusGrid">
+      <div class="matchOpponent"><div id="matchPlayerArt"></div><div><p>自陣</p><strong id="matchPlayerLord"></strong></div></div>
+      <span class="versusMark" aria-hidden="true">VS</span>
+      <div class="matchOpponent opposition"><div id="matchOpponentArt"></div><div><p>相手（AI）</p><strong id="matchOpponentName"></strong><p id="matchOpponentLord"></p></div></div>
     </div>
     <form class="matchActions" method="dialog">
       <p id="matchAutoStart"><strong id="matchCountdown" role="timer"></strong><span>自動で対戦開始</span></p>
@@ -1462,10 +1526,12 @@ function endGame(res,why){
   const {R,got}=grantRewards(res);
   const title=res==='win'?'勝利！':res==='lose'?'敗北…':'引き分け';
   const ov=$('overlay');
-  ov.innerHTML=`<div class="result"><h1>${title}</h1><p>${why}</p><p>自分 ★${G.sides[0].stars} ／ 敵 ★${G.sides[1].stars}</p>
-    <h2>報酬</h2><div class="reward"><span>宝石 +${R.gems}</span><span>ゴールド +${R.gold}</span></div>
-    <p>${got.join('<br>')}</p>
-    <div class="row" style="margin-top:8px"><button class="btn" id="againBtn">もう一度（${LORDS[G.myLord].name}）</button><button class="btn sub" id="menuBtn">ホームへ</button></div></div>`;
+  ov.innerHTML=`<section class="result matchResult">
+    <h1>${title}</h1><p>${why}</p>
+    <div class="resultScores"><div><span>自陣</span><strong>${G.sides[0].stars}</strong></div><div><span>相手</span><strong>${G.sides[1].stars}</strong></div></div>
+    <div class="resultRewards"><h2>獲得報酬</h2><div class="reward"><span>宝石 +${R.gems}</span><span>ゴールド +${R.gold}</span></div>${got.length?`<p>${got.join('<br>')}</p>`:''}</div>
+    <div class="resultActions"><button type="button" class="btn sub" id="menuBtn">ホームへ</button><button type="button" class="btn" id="againBtn">もう一度</button></div>
+  </section>`;
   ov.classList.remove('hidden');
   const lord=G.myLord;
   $('againBtn').onclick=()=>start(lord);
@@ -2167,6 +2233,11 @@ function draw(){
       if(e.locked)fieldLabel('保護',e.x,e.y-e.r-4,{font:9,color:'#ead19a'});
       if(frozen)fieldLabel('凍結',e.x,e.y-e.r-15,{font:9,color:'#b3e5ff'});
       hpBar(e,s+4,e.r+3);
+      if(!G.practice&&(e.kind==='tower'||e.kind==='core')){
+        fieldLabel(String(Math.max(0,Math.ceil(e.hp))),e.x,Math.min(H-9,e.y+e.r+14),{
+          font:11,color:e.team===0?'#d7f5ff':'#ffe3dd'
+        });
+      }
     }else{
       if(e.air){ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(e.x,e.y+e.r+6,e.r*.8,e.r*.35,0,0,7);ctx.fill();}
       if(e.shield>0){ctx.strokeStyle='#7cf0c0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+3,0,7);ctx.stroke();}
@@ -2287,6 +2358,7 @@ function cardHTML(k,lv){
 }
 function renderHand(){
   const s=G.sides[0];
+  $('lordBtn').querySelector('.lordPortrait').style.backgroundImage="url('cards/"+LORDS[s.lord].card+".webp')";
   $('hand').innerHTML='';
   s.hand.forEach(k=>{
     if(CARDS[k].stats)battleSprite(k);
@@ -2323,10 +2395,10 @@ function updateUI(){
   lb.classList.toggle('ready',ready&&s.mana>=cost);
   lb.classList.toggle('sel',G.selected==='lord');
   lb.setAttribute('aria-pressed',G.selected==='lord');
-  const pct=(1-s.lordCd/L.cd)*100;
-  lb.style.background=ready?'#5a4510':`linear-gradient(90deg,#4a3a12 ${pct}%,#2f3649 ${pct}%)`;
-  const lordLabel=`${L.spell}<br>マナ${cost}${ready?'':` ・あと${Math.ceil(s.lordCd)}秒`}`;
-  if(lb.innerHTML!==lordLabel)lb.innerHTML=lordLabel;
+  setText('lordCost',String(cost));
+  setText('lordState',ready?'ロード':`${Math.ceil(s.lordCd)}秒`);
+  const lordLabel=`${L.spell}、マナ${cost}${ready?'':`、再使用まで${Math.ceil(s.lordCd)}秒`}`;
+  if(lb.getAttribute('aria-label')!==lordLabel)lb.setAttribute('aria-label',lordLabel);
   const tm=Math.max(0,Math.ceil(G.time));
   setText('timer',G.practice?'練習':(G.overtime?'延長 ':'')+`${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`);
   const boosted=!G.practice&&(G.overtime||G.time<=60);
@@ -2336,6 +2408,11 @@ function updateUI(){
   setText('enemyCoreHealth',G.practice?'':coreHealthText(1));
   $('timer').classList.toggle('rush',!G.overtime&&G.time<=60);
   $('timer').classList.toggle('ot',G.overtime);
+  const overtimeStart=!G.practice&&G.overtime&&G.time>58.5;
+  const finalTicks=!G.practice&&tm>0&&tm<=10;
+  $('roundCallout').classList.toggle('hidden',!overtimeStart&&!finalTicks);
+  $('roundCallout').classList.toggle('overtimeCallout',overtimeStart);
+  setText('roundCallout',overtimeStart?'延長戦':finalTicks?String(tm):'');
   setText('myStars','★'+G.sides[0].stars);
   setText('enemyStars','★'+G.sides[1].stars);
 }
@@ -2348,7 +2425,7 @@ $('pauseMatch').onclick=()=>{
 $('pauseDialog').addEventListener('close',()=>{if(G)G.paused=false;});
 $('leaveMatch').onclick=()=>{
   if(!G?.paused)return;
-  const tab=G.practice?'deck':'home';
+  const tab=G.practice?menuTab:'home';
   G=null;
   $('pauseDialog').close();
   showMenu(tab);
@@ -2448,10 +2525,14 @@ const browseFilters={search:'',type:'',owned:false,sort:'default'};
 const MENU_SCREENS={home:'ホーム',battle:'対戦',deck:'デッキ',gacha:'ガチャ',grow:'育成'};
 let menuTab='home',lastPull=null;
 function tabHome(el){
-  el.innerHTML=`<section class="homeHero">
+  const lord=LORDS[selectedDeck().lord];
+  el.innerHTML=`<section class="homeHero commandHall">
+    <img class="hallPortrait" src="${lord.card==='thunder'?'cards':'sprites'}/${lord.card}.webp" alt="">
     <h2>王城決戦</h2>
-    <p class="homeSetup">デッキ ${P.activeDeck+1} · ${LORDS[selectedDeck().lord].name}</p>
-    <button type="button" class="btn" data-tab="battle">対戦へ</button>
+    <div class="hallLaunch">
+      <p class="homeSetup">デッキ ${P.activeDeck+1} · ${lord.name}</p>
+      <button type="button" class="btn" data-tab="battle">対戦へ</button>
+    </div>
   </section>
   <div class="homeTiles">
     <button type="button" class="homeTile" data-tab="deck" style="--home-art:url('cards/commander.webp')">デッキ</button>
@@ -2483,18 +2564,20 @@ function showMenu(tab){
   });
 }
 function tabBattle(el){
-  el.innerHTML=`${deckSetPicker()}<div class="matchStart">
-    <div><strong id="matchSelection"></strong><p>手札を自陣にドラッグして出撃</p></div>
-    <button class="btn startButton" id="startMatch">AIと対戦する</button>
-    ${selectedDeck().draft?`<p class="draftNotice">編集中の変更は未保存です。このまま始めると、保存済みの編成で対戦します。</p>`:''}
-  </div><h2>対戦モード</h2>
-  <div class="modePick">
-    <button data-mode="normal" aria-pressed="${P.mode==='normal'}" class="${P.mode==='normal'?'on':''}"><b>通常戦</b><span>育てたカードのレベルで戦う。相手はデッキの平均レベルに合わせて選ばれる。</span></button>
-    <button data-mode="tourn" aria-pressed="${P.mode==='tourn'}" class="${P.mode==='tourn'?'on':''}"><b>大会戦</b><span>全員のレベルを揃える（BR・SRはLv6、GRはLv5、LEはLv4）。腕前だけの勝負。</span></button>
+  el.innerHTML=`<section class="matchRosterPanel" aria-label="出撃する編成">
+    <div class="matchRosterHead"><h2>出撃編成</h2><span class="matchAverage">平均マナ <strong id="matchAverage"></strong></span></div>
+    ${deckSetPicker()}
+    <div class="matchRoster" id="matchRoster"></div>
+    ${selectedDeck().draft?'<p class="draftNotice">対戦には保存済みの編成を使用します。</p>':''}
+  </section>
+  <div class="modePick" aria-label="対戦モード">
+    <button type="button" data-mode="normal"><b>通常戦</b><span>育てたレベルで戦う</span></button>
+    <button type="button" data-mode="tourn"><b>大会戦</b><span>レア度別の統一レベル</span></button>
   </div>
-  <h2>ロード</h2>
-  <div class="lordPick">${Object.entries(LORDS).map(([k,L])=>{const c=CARDS[L.card];return `<button data-lord="${k}" aria-pressed="${k===selectedDeck().lord}"><b> ${L.name}</b><span class="spellName">${L.spell} · マナ${L.cost} · ${L.cd}秒ごと</span><span>${L.desc}</span><span>専用カード：${c.name}（Lv${P.cards[L.card]?.lv??'-'}）</span></button>`;}).join('')}</div>
-
+  <details class="battleSettings"><summary>ロードを変更</summary>
+    <div class="lordPick">${Object.entries(LORDS).map(([key,lord])=>`<button type="button" data-lord="${key}"><b>${lord.name}</b><span class="spellName">${lord.spell} · マナ${lord.cost}</span><span>${lord.desc}</span></button>`).join('')}</div>
+  </details>
+  <div class="battleActions"><strong id="matchSelection"></strong><button type="button" class="btn startButton" id="startMatch">AIと対戦する</button></div>
   <details><summary>遊び方</summary><ul>
     <li>相手の<b>本陣</b>を壊せば勝ち。本陣は、左右の<b>砦</b>のどちらかを壊すまで守られています。</li>
     <li>砦を壊すと、その側だけ出撃範囲が川の向こうまで広がります（黄色の枠）。</li>
@@ -2504,14 +2587,34 @@ function tabBattle(el){
     <li>3分で決着がつかず、壊した砦の数が同じなら延長戦（1分）。先に砦を壊したほうが勝ち。</li>
     <li>勝つと宝石とソウルを獲得できます。開発版では召喚は無料で、ソウルを使って強化できます。</li>
   </ul></details>`;
-  const updateMatchSelection=()=>{$('matchSelection').textContent=(P.mode==='normal'?'通常戦':'大会戦')+' ／ '+LORDS[selectedDeck().lord].name;};
+  function updateMatchSelection(){
+    const deck=selectedDeck(),lord=LORDS[deck.lord],lineup=[lord.card,...deck.cards];
+    const tournament=P.mode==='tourn';
+    setText('matchSelection',`${tournament?'大会戦':'通常戦'} · ${lord.name}`);
+    setText('matchAverage',(lineup.reduce((sum,key)=>sum+CARDS[key].cost,0)/lineup.length).toFixed(1));
+    $('matchRoster').innerHTML=lineup.map((key,index)=>{
+      const card=CARDS[key],level=tournament?TOURN_LV[card.rarity]:P.cards[key]?.lv;
+      return `<button type="button" class="matchPortrait ${index===0?'matchLord':''}" data-match-card="${key}" aria-label="${index===0?'ロード専用：':''}${card.name}の詳細">${cardMetrics(card.cost,level)}${cardPortrait(card)}<span class="matchName">${index===0?lord.name:card.name}</span></button>`;
+    }).join('');
+    el.querySelectorAll('[data-mode]').forEach(choice=>{
+      const selected=P.mode===choice.dataset.mode;
+      choice.classList.toggle('on',selected);
+      choice.setAttribute('aria-pressed',selected);
+    });
+    el.querySelectorAll('[data-lord]').forEach(choice=>choice.setAttribute('aria-pressed',deck.lord===choice.dataset.lord));
+  }
   updateMatchSelection();
-  el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{P.mode=b.dataset.mode;save();showMenu();});
-  el.querySelectorAll('[data-lord]').forEach(b=>b.onclick=()=>{
-    selectedDeck().lord=b.dataset.lord;save();
+  $('matchRoster').onclick=event=>{
+    const card=event.target.closest('[data-match-card]');
+    if(card)showCardDetails(card.dataset.matchCard);
+  };
+  el.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>{
+    P.mode=button.dataset.mode;save();updateMatchSelection();
+  });
+  el.querySelectorAll('[data-lord]').forEach(button=>button.onclick=()=>{
+    selectedDeck().lord=button.dataset.lord;save();
     $('deckSetSelect').selectedOptions[0].textContent=`デッキ ${P.activeDeck+1} · ${LORDS[selectedDeck().lord].name}`;
     updateMatchSelection();
-    el.querySelectorAll('[data-lord]').forEach(choice=>choice.setAttribute('aria-pressed',choice===b));
   });
   bindDeckSetPicker('battle');
   $('startMatch').onclick=()=>start(selectedDeck().lord);
@@ -2984,6 +3087,8 @@ function start(lord){
   const opponentName=AI_OPPONENT_NAMES[Math.floor(Math.random()*AI_OPPONENT_NAMES.length)];
   const opponentLord=randomLord();
   const lordInfo=LORDS[opponentLord];
+  $('matchPlayerLord').textContent=LORDS[lord].name;
+  $('matchPlayerArt').innerHTML=cardPortrait(CARDS[LORDS[lord].card]);
   $('matchOpponentName').textContent=opponentName;
   $('matchOpponentLord').textContent=lordInfo.name;
   $('matchOpponentArt').innerHTML=cardPortrait(CARDS[lordInfo.card]);
@@ -3063,7 +3168,7 @@ $('advancePractice').onclick=()=>{
   }
   renderPracticeSpeed();
 };
-$('exitPractice').onclick=()=>{G=null;showMenu('deck');};
+$('exitPractice').onclick=()=>{G=null;showMenu(menuTab);};
 function enterField(hint){
   document.documentElement.classList.add('battleLocked');
   $('app').classList.add('playing');

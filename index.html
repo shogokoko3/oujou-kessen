@@ -373,6 +373,15 @@ html,body,#app,button,input,select{touch-action:pan-y}
 .growPortrait .cardLevel{top:auto;bottom:2px;font-size:9px}
 .item:has(.growPortrait){grid-template-columns:54px 1fr auto}
 @media(max-width:350px){#hand .cardMana{min-width:20px;height:20px;font-size:14px;left:2px}#hand .cardLevel{font-size:9px;padding:2px;right:2px}}
+.deckCardState{position:absolute;z-index:2;left:50%;top:54px;transform:translateX(-50%);border:1px solid #85c6c9;border-radius:4px;background:#19393deb;color:#d0faff;padding:2px 4px;font-size:10px;font-weight:750;line-height:1.05;white-space:nowrap;pointer-events:none}
+.deckCardState.source{background:#554222;color:#ffe5b0;border-color:#eac38b}
+.deckLineup .deckSlot .deckCardState{top:27px;font-size:9px;color:#ffe5b0}
+.shareGameBtn{background:#222e3b;color:var(--text);border:1px solid #9e8153;border-radius:7px;padding:5px 9px;min-height:33px;font:inherit;font-size:13px;cursor:pointer}
+#shareDialog{width:min(calc(100% - 24px),440px);padding:17px;border:1px solid var(--gold);border-radius:10px;background:var(--panel);color:var(--text)}
+#shareDialog::backdrop{background:#080e18ca}
+#shareDialog h2{margin:0 0 13px;font-size:20px}
+#shareDialog label,#shareStatus{font-size:13px;color:var(--sub)}
+#shareLink{box-sizing:border-box;width:100%;margin-top:5px;padding:8px;background:#141d29;color:var(--text);border:1px solid var(--line);border-radius:5px;font:inherit;font-size:16px;user-select:text}
 </style>
 </head>
 <body>
@@ -400,6 +409,16 @@ html,body,#app,button,input,select{touch-action:pan-y}
     <h2 id="pauseTitle">対戦を一時停止しました</h2>
     <form method="dialog"><button class="btn" autofocus>対戦に戻る</button></form>
     <details class="abandonMatch"><summary>対戦を終了する</summary><p>この対戦を終了すると報酬はありません。</p><button type="button" class="btn sub" id="leaveMatch">対戦を終了してメニューへ</button></details>
+  </dialog>
+  <dialog id="shareDialog" aria-labelledby="shareTitle">
+    <h2 id="shareTitle">王城決戦を共有</h2>
+    <label for="shareLink">共有リンク</label>
+    <input id="shareLink" readonly>
+    <p id="shareStatus" role="status"></p>
+    <div class="row">
+      <button type="button" id="copyShare" class="btn">リンクをコピー</button>
+      <form method="dialog"><button class="btn sub">閉じる</button></form>
+    </div>
   </dialog>
   <dialog id="cardDialog" aria-labelledby="cardDetailName">
     <div id="cardDetailArt"></div>
@@ -2179,7 +2198,7 @@ function pull(n){
 /* ---------- メニュー ---------- */
 const browseFilters={search:'',type:'',owned:false,sort:'default'};
 let menuTab='battle',lastPull=null,lordChoice=Object.keys(LORDS)[0];
-function walletHTML(){return `<div class="wallet"><span>宝石 <b>${P.gems}</b></span><span>ゴールド <b>無制限</b></span></div>`;}
+function walletHTML(){return `<div class="wallet"><span>宝石 <b>${P.gems}</b></span><span>ゴールド <b>無制限</b></span><button type="button" class="shareGameBtn" id="shareGameBtn">共有</button></div>`;}
 function showMenu(tab){
   if(tab)menuTab=tab;
   const ov=$('overlay');
@@ -2190,6 +2209,7 @@ function showMenu(tab){
     <nav class="tabs" aria-label="メニュー">${tabs.map(([k,n])=>`<button data-tab="${k}" aria-current="${k===menuTab?'page':'false'}" class="${k===menuTab?'on':''}">${n}</button>`).join('')}</nav>
     <div id="tabBody"></div>`;
   ov.classList.remove('hidden');
+  $('shareGameBtn').onclick=shareGame;
   ov.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showMenu(b.dataset.tab));
   ({battle:tabBattle,deck:tabDeck,gacha:tabGacha,grow:tabGrow})[menuTab]($('tabBody'));
 }
@@ -2225,11 +2245,27 @@ function tabBattle(el){
   });
   $('startMatch').onclick=()=>start(lordChoice);
 }
+function shareGame(){
+  const link=$('shareLink');
+  link.value=new URL('./',window.location.href).href;
+  $('shareStatus').textContent='';
+  $('shareDialog').showModal();
+}
+$('copyShare').onclick=async()=>{
+  const link=$('shareLink');
+  try{
+    await navigator.clipboard.writeText(link.value);
+    $('shareStatus').textContent='リンクをコピーしました';
+  }catch{
+    link.select();
+    $('shareStatus').textContent='リンクを選択しました。コピーして共有してください';
+  }
+};
 function ccHTML(k,extra='',preview=false){
   const c=CARDS[k],own=P.cards[k];
   const tag=preview?'div':'button';
-  const control=preview?'':`data-k="${k}" ${own?'':'disabled'} aria-pressed="${extra==='on'}"`;
-  return `<${tag} class="cc b-${c.rarity} ${own?'':'locked'} ${extra}" ${control}>${cardMetrics(c.cost,own?.lv)}${cardPortrait(c)}<span class="nm">${c.name}</span><span class="meta r-${c.rarity}">${c.rarity}${own?'':' · 未入手'}</span></${tag}>`;
+  const control=preview?'':`data-k="${k}" ${own?'':'disabled'} aria-pressed="false"`;
+  return `<${tag} class="cc b-${c.rarity} ${own?'':'locked'} ${extra}" ${control}>${cardMetrics(c.cost,own?.lv)}${cardPortrait(c)}${preview?'':'<span class="deckCardState" hidden></span>'}<span class="nm">${c.name}</span><span class="meta r-${c.rarity}">${c.rarity}${own?'':' · 未入手'}</span></${tag}>`;
 }
 function deckEntry(key,selected=false,preview=false){
   return `<div class="deckEntry" data-card-key="${key}">${ccHTML(key,selected?'on':'',preview)}<button class="cardDetails" data-details="${key}" aria-label="${CARDS[key].name}の効果">効果を見る</button></div>`;
@@ -2347,13 +2383,18 @@ function tabDeck(el){
       button.setAttribute('aria-pressed',Boolean(key&&key===outgoing));
       button.setAttribute('aria-label',key?`${CARDS[key].name}を交換元に選ぶ`:'空き枠');
       button.disabled=!key;
-      button.innerHTML=key?`${cardMetrics(CARDS[key].cost,P.cards[key]?.lv)}${cardPortrait(CARDS[key])}<span class="slotName">${CARDS[key].name}</span>`:'<span class="slotName">空き枠</span>';
+      button.innerHTML=key?`${cardMetrics(CARDS[key].cost,P.cards[key]?.lv)}${cardPortrait(CARDS[key])}${key===outgoing?'<span class="deckCardState source">交換元</span>':''}<span class="slotName">${CARDS[key].name}</span>`:'<span class="slotName">空き枠</span>';
     });
     for(const button of el.querySelectorAll('.deckGrid .cc')){
       const key=button.dataset.k,equipped=sel.has(key);
       button.classList.toggle('on',equipped);
-      button.classList.toggle('swapCandidate',key===incoming);
-      button.setAttribute('aria-pressed',equipped||key===incoming);
+      const candidate=key===incoming,source=key===outgoing;
+      button.classList.toggle('swapCandidate',candidate||source);
+      button.setAttribute('aria-pressed',candidate||source);
+      const badge=button.querySelector('.deckCardState');
+      badge.textContent=candidate?'入れ替え候補':source?'交換元':equipped?'編成済み':'';
+      badge.classList.toggle('source',candidate||source);
+      badge.hidden=!(candidate||source||equipped);
     }
     const exchanging=Boolean(incoming||outgoing);
     $('deckSwapBar').classList.toggle('active',exchanging);

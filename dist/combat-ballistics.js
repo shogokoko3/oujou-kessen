@@ -718,42 +718,6 @@
     });
   }
 
-  function posePoint(key, u, v, phase, mode) {
-    const profile = profiles[key];
-    if (!profile || (mode !== 'prepare' && mode !== 'release')) return null;
-    const loading = mode === 'prepare';
-    const load = loading ? Math.sin(phase * Math.PI * .5) : -Math.sin((1 - phase) * Math.PI * .5);
-    const snap = loading ? 0 : Math.sin(phase * Math.PI);
-    const side = u - .5;
-    const arm = Math.abs(side) * 2 * Math.sin(Math.PI * clamp((v + .12) / .82, 0, 1));
-    const upper = Math.sin(Math.PI * clamp(v / .78, 0, 1));
-    const knee = Math.sin(Math.PI * clamp((v - .48) / .52, 0, 1));
-    switch (profile.load) {
-      case 'longbow': return [load * arm * (side > 0 ? .06 : .14), -snap * upper * .035];
-      case 'sideDraw': return [-load * (.1 * upper + side * .13 * knee), load * (side * .10 * arm + .055 * knee)];
-      case 'highDraw': return [load * side * .07 * upper, -load * (.145 * arm + .023 * upper)];
-      case 'overhand': return [-load * side * .17 * arm, -load * (side * .32 * arm + .071 * upper)];
-      case 'standLance': return [load * .1 * arm, -load * (.1 * upper + .065 * arm) + snap * .035 * knee];
-      case 'lowBreech': return [snap * side * .11 * (1 - v) ** 2, load * upper * .068];
-      case 'starLock': return [load * side * .11 * (1 - v) ** 2, -load * (1 - v) ** 2 * .14];
-      case 'heavyBreech': return [load * (.13 * upper + arm * .05), load * (.11 * knee + .09 * upper)];
-      case 'rocketLock': return [-snap * side * .17 * upper, load * (.05 * upper - .13 * arm)];
-      case 'sight': return [load * side * .11 * (1 - v) ** 2, snap * (1 - v) ** 2 * .12];
-      case 'slit': return [load * side * .065 * (1 - v) ** 2, load * (1 - v) ** 2 * .075];
-      case 'scanner': return [load * .06 * upper + snap * side * .08 * arm, load * .05 * arm];
-      case 'focusLens': return [load * side * .16 * upper + snap * arm * .04, load * (.065 * upper - .14 * arm)];
-      case 'compressCore': return [-load * side * .22 * arm, load * (.075 * knee - .16 * upper)];
-      case 'fork': return [-load * (.16 * arm + .05 * upper), -load * side * .1 * arm];
-      case 'couchLance': return [-load * (.09 * upper + .07 * arm), load * (side * .15 * arm + .065 * knee)];
-      case 'guard': return [load * side * .16 * arm, -load * .105 * arm + snap * .035 * knee];
-      case 'banner': return [load * side * .14 * upper, -load * (.18 * arm + .065 * upper)];
-      case 'salute': return [load * .07 * upper, -load * (.18 * arm - .04 * knee)];
-      case 'lockLegs': return [load * side * .14 * knee, load * (.14 * upper + .03 * knee)];
-      case 'bladeLevel': return [-load * side * .11 * upper, load * side * .15 * arm];
-      default: return null;
-    }
-  }
-
   function paintEquipment(ctx, entity, time) {
     if (entity.key === 'whiteunit') {
       const x = entity.x + 23 + Math.sin(time * 7 + entity.id) * 2;
@@ -790,6 +754,6 @@
 
   globalThis.CombatBallistics = Object.freeze({
     handles: key => Object.hasOwn(profiles, key),
-    paintAnticipation, paintRelease, paintProjectile, paintSwing, paintContact, posePoint, paintEquipment,
+    paintAnticipation, paintRelease, paintProjectile, paintSwing, paintContact, paintEquipment,
   });
 })();

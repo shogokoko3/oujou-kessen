@@ -4,92 +4,45 @@
   const TAU = Math.PI * 2;
   const clamp01 = value => Math.max(0, Math.min(1, value));
 
-  // Deltas use image coordinates. The bottom center stays planted unless the action jumps.
-  const profile = (gait, load, attack, sweep, hit) => ({ gait, load, attack, sweep, hit });
+  // Each actor retains its own swing and contact effects.
   const actors = {
     // Gait: step reach, foot lift, torso sway, stride curve. Load/attack: reach, height, spread, bend, root shift, tilt.
-    goblin: profile([.24,.19,.085,3.8], [-.09,.19,-.12,.06,-.053,-.18], [.24,-.068,-.07,-.058,.15,.24], 'flick', 'nick'),
-    skeletons: profile([.14,.17,.045,5.8], [-.105,-.08,.03,-.02,-.02,-.12], [.2,-.055,.07,-.06,.08,.17], 'pikes', 'bones'),
-    skel3: profile([.14,.19,-.065,4.4], [-.09,-.23,.15,-.13,-.024,-.23], [.16,.15,.18,.062,.092,.3], 'chop', 'splinter'),
-    skel1: profile([.15,.19,.07,5.5], [-.13,-.095,-.04,.12,-.02,-.16], [.185,.016,.14,-.03,.073,.23], 'hook', 'joint'),
-    golem: profile([.035,.03,.04,2.4], [-.03,-.188,.145,.07,-.032,-.08], [.078,.13,.17,-.04,.051,.115], 'hammer', 'fault'),
-    valkyrie: profile([.1,.084,.045,3.6], [-.13,-.11,.062,-.15,-.021,-.2], [.13,.02,.117,.15,.06,.22], 'circle', 'wheel'),
-    rider: profile([.16,.163,.052,7.1], [-.075,.15,-.13,.065,-.04,.15], [.22,-.048,-.13,-.064,.154,.21], 'lance', 'furrow'),
-    wolves: profile([.23,.17,.067,6.8], [-.075,.22,-.153,.044,-.067,.135], [.204,-.105,.092,-.066,.154,.23], 'lowLeap', 'claws'),
-    brute: profile([.097,.062,.053,2.9], [-.091,-.18,.14,-.036,-.052,-.12], [.16,.1,.14,.03,.07,.16], 'hook', 'dust'),
-    trident: profile([.065,.091,.037,3.4], [-.12,-.027,-.066,.025,-.04,-.13], [.2,-.018,.058,-.026,.104,.15], 'trident', 'fork'),
-    centaur: profile([.13,.15,.053,7.5], [-.104,-.095,.093,-.04,-.05,-.15], [.115,-.12,.13,.066,.097,.15], 'vault', 'hooves'),
-    ninjamaster: profile([.223,.047,-.075,4.8], [-.123,.175,-.14,-.1,-.06,-.24], [.207,-.096,.127,.092,.166,.29], 'passing', 'echo'),
-    ironwall: profile([.021,.046,.032,3.8], [-.03,.068,-.15,-.11,-.028,-.08], [.098,-.018,.16,.09,.085,.08], 'shield', 'barrier'),
-    twinblade: profile([.13,.078,-.052,4.3], [-.05,-.063,.19,-.115,-.028,-.17], [.095,-.065,-.1,.15,.087,.18], 'double', 'cross'),
-    shieldrider: profile([.1,.11,.028,6.2], [-.044,.079,.112,.02,-.032,-.12], [.115,-.019,.051,.069,.099,.095], 'shieldLance', 'guard'),
-    interceptor: profile([.15,.104,-.038,5.2], [-.094,.148,-.094,-.035,-.058,-.15], [.17,-.155,.12,.026,.16,.23], 'highLeap', 'intercept'),
-    sleeper: profile([.086,.09,.064,3.5], [-.11,-.2,.048,-.067,-.05,-.19], [.126,.103,.13,.055,.087,.21], 'fell', 'wake'),
-    paladin: profile([.083,.084,.041,4], [-.067,-.07,-.12,.087,-.022,-.13], [.123,-.08,.155,-.056,.072,.13], 'crescent', 'ward'),
-    pigpal: profile([.078,.26,.046,4.4], [-.056,.18,.13,.06,-.045,-.15], [.137,-.213,-.157,-.08,.119,.17], 'bounce', 'tumble'),
-    skyvalk: profile([.03,.022,.045,4], [-.068,-.026,.17,-.1,-.034,-.19], [.134,.08,.2,.14,.13,.26], 'windSweep', 'wind'),
-    oneeye: profile([.075,.13,.059,3.9], [-.102,.139,.123,.082,-.037,-.14], [.165,-.099,.122,-.04,.13,.18], 'bodyBlow', 'cave'),
-    flagmaiden: profile([.128,.12,-.075,5.1], [-.096,-.2,.171,-.09,-.04,-.18], [.204,-.052,.168,.08,.12,.24], 'banner', 'ribbons'),
-    bride: profile([.022,.039,.04,3.1], [-.13,-.079,.13,-.101,-.03,-.2], [.131,-.128,.17,.094,.12,.18], 'veil', 'veil'),
-    underking: profile([.053,.067,.092,3.9], [-.119,.155,.07,.082,-.047,-.11], [.125,.135,.17,-.091,.09,.18], 'underHammer', 'rupture'),
-    earthgiant: profile([.032,.049,.046,3.4], [-.077,-.193,.182,.043,-.047,-.14], [.115,.148,.193,.035,.08,.14], 'earthHammer', 'heave'),
-    tigers: profile([.158,.09,.07,5.7], [-.07,.116,-.139,-.06,-.043,-.15], [.18,-.088,.078,.098,.117,.21], 'rake', 'rake'),
-    blackunit: profile([.144,.048,-.04,3.1], [-.122,.09,-.105,.007,-.031,-.04], [.21,-.028,-.067,-.015,.13,.07], 'servo', 'piston'),
-    dragonrider: profile([.023,.04,.073,3.9], [-.109,-.119,.16,-.09,-.047,-.23], [.155,.092,.15,.115,.109,.27], 'dive', 'cinders'),
-    harvestblade: profile([.102,.071,.055,4.3], [-.12,-.122,.165,-.103,-.046,-.18], [.163,.041,.141,.128,.097,.22], 'reap', 'petals'),
-    crimsonblade: profile([.132,.082,-.048,3.6], [-.128,-.095,.125,-.105,-.039,-.18], [.171,.071,.101,.123,.129,.23], 'emberCut', 'embers'),
-    commander: profile([.096,.094,.066,4.2], [-.085,-.163,.165,-.085,-.05,-.19], [.19,-.053,.136,.09,.13,.164], 'command', 'command'),
-    whitemech: profile([.1,.062,.034,4.4], [-.138,.187,-.168,-.034,-.078,-.135], [.229,-.065,.075,-.068,.163,.15], 'rail', 'jets'),
-    demonblade: profile([.129,.09,.058,4.6], [-.07,-.154,.156,.113,-.049,-.22], [.158,.103,.142,-.11,.113,.25], 'infernal', 'scorch'),
-    demonform: profile([.135,.112,.063,4.7], [-.083,.12,.164,.073,-.055,-.2], [.171,-.13,.18,-.104,.12,.22], 'talon', 'fangs'),
-    rideronfoot: profile([.113,.09,.036,4.5], [-.093,-.067,.1,.045,-.035,-.14], [.169,.078,.12,-.028,.093,.17], 'brokenLance', 'splinter')
+    goblin: { sweep: 'flick', hit: 'nick' },
+    skeletons: { sweep: 'pikes', hit: 'bones' },
+    skel3: { sweep: 'chop', hit: 'splinter' },
+    skel1: { sweep: 'hook', hit: 'joint' },
+    golem: { sweep: 'hammer', hit: 'fault' },
+    valkyrie: { sweep: 'circle', hit: 'wheel' },
+    rider: { sweep: 'lance', hit: 'furrow' },
+    wolves: { sweep: 'lowLeap', hit: 'claws' },
+    brute: { sweep: 'hook', hit: 'dust' },
+    trident: { sweep: 'trident', hit: 'fork' },
+    centaur: { sweep: 'vault', hit: 'hooves' },
+    ninjamaster: { sweep: 'passing', hit: 'echo' },
+    ironwall: { sweep: 'shield', hit: 'barrier' },
+    twinblade: { sweep: 'double', hit: 'cross' },
+    shieldrider: { sweep: 'shieldLance', hit: 'guard' },
+    interceptor: { sweep: 'highLeap', hit: 'intercept' },
+    sleeper: { sweep: 'fell', hit: 'wake' },
+    paladin: { sweep: 'crescent', hit: 'ward' },
+    pigpal: { sweep: 'bounce', hit: 'tumble' },
+    skyvalk: { sweep: 'windSweep', hit: 'wind' },
+    oneeye: { sweep: 'bodyBlow', hit: 'cave' },
+    flagmaiden: { sweep: 'banner', hit: 'ribbons' },
+    bride: { sweep: 'veil', hit: 'veil' },
+    underking: { sweep: 'underHammer', hit: 'rupture' },
+    earthgiant: { sweep: 'earthHammer', hit: 'heave' },
+    tigers: { sweep: 'rake', hit: 'rake' },
+    blackunit: { sweep: 'servo', hit: 'piston' },
+    dragonrider: { sweep: 'dive', hit: 'cinders' },
+    harvestblade: { sweep: 'reap', hit: 'petals' },
+    crimsonblade: { sweep: 'emberCut', hit: 'embers' },
+    commander: { sweep: 'command', hit: 'command' },
+    whitemech: { sweep: 'rail', hit: 'jets' },
+    demonblade: { sweep: 'infernal', hit: 'scorch' },
+    demonform: { sweep: 'talon', hit: 'fangs' },
+    rideronfoot: { sweep: 'brokenLance', hit: 'splinter' }
   };
-
-  function motionLevel(phase, mode) {
-    return mode === 'prepare' ? phase * phase * (3 - 2 * phase) : Math.exp(-5 * phase) * (1 - phase);
-  }
-
-  function deform(key, u, v, phase, mode, x, y) {
-    const actor = actors[key];
-    if (!actor || mode === 'idle') return [x, y];
-    const side = u - .5;
-    const hip = clamp01((v - .49) / .51);
-    const shoulder = Math.sin(Math.PI * clamp01((v + .06) / .81));
-    const hand = Math.pow(Math.abs(side) * 2, .74) * shoulder;
-
-    if (mode === 'walk') {
-      const [reach,lift,torso,curve] = actor.gait;
-      const wave = phase * TAU;
-      const step = Math.sin(wave + side * curve);
-      const leg = Math.sin(hip * Math.PI * .8);
-      return [x + step * reach * hip + Math.sin(wave + v) * torso * shoulder,
-        y - Math.max(0, step) * leg * lift + Math.cos(wave * 2) * shoulder * lift * .24];
-    }
-
-    const [reach,height,spread,bend] = mode === 'prepare' ? actor.load : actor.attack;
-    const beat = motionLevel(phase, mode);
-    return [x + beat * (reach * (.66 * hand + .34 * shoulder) + side * spread * shoulder + bend * hip * (1 - hip)),
-      y + beat * (height * shoulder + bend * hand * (u > .5 ? 1 : -.54) - .055 * reach * hip)];
-  }
-
-  const resting = Object.freeze({ x: 0, y: 0, tilt: 0 });
-  const stepHops = { goblin: .039, pigpal: .066 };
-  const attackHops = { wolves: .065, pigpal: .15 };
-  function pose(key, mode, phase) {
-    const actor = actors[key];
-    if (!actor || mode === 'idle') return resting;
-    if (mode === 'walk') {
-      const [,lift,sway] = actor.gait;
-      const wave = phase * TAU;
-      const step = Math.sin(wave);
-      const hop = Math.max(0, step) * (stepHops[key] || 0);
-      return { x: step * sway * .33, y: -(step ** 2) * lift * .32 - hop, tilt: Math.cos(wave) * sway };
-    }
-    const [,height,,,shift,tilt] = mode === 'prepare' ? actor.load : actor.attack;
-    const beat = motionLevel(phase, mode);
-    const hop = mode === 'release' ? Math.sin(phase * Math.PI) * (attackHops[key] || 0) : 0;
-    return { x: shift * beat, y: height * beat * .19 - hop, tilt: tilt * beat };
-  }
 
   // Paths use normalized attack-axis coordinates, with the contact point at x=1.
   const sweeps = {
@@ -353,5 +306,5 @@
     return true;
   }
 
-  window.CombatBody = Object.freeze({ deform, pose, swing, contact });
+  window.CombatBody = Object.freeze({ swing, contact });
 })();

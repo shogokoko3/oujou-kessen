@@ -598,27 +598,6 @@
     return true;
   }
 
-  function posePoint(key,u,v,phase,mode){
-    const d=trajectories[key]||ground[key];
-    if(!d)return null;
-    const split=u-.5;
-    const shoulder=Math.abs(split)*2*Math.sin(Math.PI*cap(v*1.35));
-    const above=Math.sin(Math.PI*cap((v+.08)/.88));
-    if(mode==='walk'){
-      const skirt=cap((v-.52)/.48);
-      const step=phase*TAU;
-      return [Math.sin(step+split*5)*skirt*(d.lift??7)*.0025,Math.cos(step)*above*(d.drift??4)*.0035];
-    }
-    if(mode!=='prepare'&&mode!=='release')return null;
-    const load=mode==='prepare'?phase**1.5:-((1-phase)**2);
-    if(key==='redmech')return [split*above*load*.32,-load*shoulder*.19];
-    if(d.form)return [
-      load*(shoulder*(.05+Math.abs(d.drift)*.007)+split*.11*above),
-      -load*above*(d.lift*.005+.03)
-    ];
-    return [split*load*above*.12,-load*(1-v)*.10];
-  }
-
   function paintWarning(ctx,f,k){
     const d=spells[f.style?.key];
     if(!d?.cue)return false;
@@ -823,5 +802,5 @@
   }
 
   window.CombatMagic={paintAnticipation,paintRelease,paintProjectile,paintSwing,paintContact,
-    paintWarning,paintZone,paintAim,posePoint,paintUnitEffect,paintArrival,paintManaGain};
+    paintWarning,paintZone,paintAim,paintUnitEffect,paintArrival,paintManaGain};
 })();

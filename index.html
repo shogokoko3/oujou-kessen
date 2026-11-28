@@ -620,9 +620,10 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
     <footer class="cardDetailFooter"><button class="btn" id="tryCard" type="button">練習場で試す</button></footer>
   </dialog>
 </div>
-<script src="combat-body.js"></script>
-<script src="combat-ballistics.js"></script>
-<script src="combat-magic.js"></script>
+<script src="combat-animation.js?v=47"></script>
+<script src="combat-body.js?v=47"></script>
+<script src="combat-ballistics.js?v=47"></script>
+<script src="combat-magic.js?v=47"></script>
 <script>
 const MOVE_SPEED_SCALE=.8;
 const W=400,H=700,MID=350,RIVER=20,SIGHT=170;
@@ -1633,7 +1634,7 @@ function updateMotion(e,dt){
     if(e.motionState)e.motionState.pace=0;
     return;
   }
-  const pose=e.motionState||(e.motionState={facing:front(e.team)*Math.PI/2,stride:e.id*.7,pace:0,bank:0,flip:e.team===0?1:-1});
+  const pose=e.motionState||(e.motionState={facing:front(e.team)*Math.PI/2,stride:e.id*.7,pace:0,flip:e.team===0?1:-1});
   const speed=moving?Math.min(1,travel/dt/Math.max(18,e.speed*MOVE_SPEED_SCALE)):0;
   pose.pace+=(speed-pose.pace)*(1-Math.exp(-dt*(moving?18:14)));
   const target=e.target;
@@ -1643,9 +1644,8 @@ function updateMotion(e,dt){
     const steer=turn*(1-Math.exp(-dt*(e.r>=15?8:15)));
     pose.facing+=steer;
     const horizontal=Math.cos(pose.facing);
-    if(Math.abs(horizontal)>.27)pose.flip=horizontal<0?-1:1;
-    pose.bank+=(Math.max(-.18,Math.min(.18,turn*.12))-pose.bank)*(1-Math.exp(-dt*12));
-  }else pose.bank*=Math.exp(-dt*12);
+    if(Math.abs(horizontal)>.35)pose.flip=horizontal<0?-1:1;
+  }
   pose.stride+=travel*(e.air?.17:e.water?.27:e.r>=15?.22:.4);
 }
 function manaBoosted(){
@@ -2021,202 +2021,21 @@ function paintLocomotion(e,hasSprite){
   }
   ctx.restore();
 }
-function locomotionPose(e){
-  const motion=e.motionState;
-  if(!motion||reducedEffects||e.isStruct)return {y:0,stretch:0,tilt:0};
-  if(e.asleep||G.t<e.stunUntil)return {y:0,stretch:0,tilt:0};
-  const {stride,pace,facing,bank}=motion;
-  const cycle=Math.sin(stride),direction=Math.cos(facing);
-  if(e.air)return {y:-7.2+Math.sin(G.t*9+e.id*.7)*5.1,stretch:pace*.05,tilt:(bank+direction*.09)*pace};
-  if(e.water)return {y:Math.sin(stride*.8)*pace*1.9,stretch:Math.abs(cycle)*pace*.09,tilt:direction*pace*.08};
-  if(e.jump&&inRiver(e)&&!onBridge(e)){
-    const jump=Math.max(0,1-Math.abs(e.y-MID)/RIVER);
-    return {y:-7.2*jump*pace,stretch:.12*jump*pace,tilt:direction*pace*.12};
-  }
-  const heavy=e.r>=15,charge=G.t<e.dashUntil||e.charged;
-  return {y:-Math.abs(cycle)*pace*(heavy?2.2:3.5),
-    stretch:charge?pace*.13:cycle*pace*(heavy?.055:.085),
-    tilt:charge?direction*pace*.18:(direction*.08+bank*.75)*pace};
-}
-const knightPoses=Object.fromEntries(['windup','release'].map(phase=>{
-  const image=new Image();
-  image.src=`sprites/knight-${phase}.webp`;
-  return [phase,image];
-}));
-const wingedSprites=new Set(['dragon','dragonrider','harpy','harpies','phoenix','skyvalk','beamdrake','dragonking','spiritgirl']);
-// Vertex animation moves legs, the upper body, wings and equipment on separate curves.
-const mountedActors=new Set(['rider','shieldrider','centaur','dragonrider','flagmaiden','commander','scoutunit']);
-const lowActors=new Set(['wolves','tigers','pigpal','bomb','oneeye','goblin','spearimp','skel1']);
-const bracedActors=new Set(['golem','earthgiant','ironwall','brute','underking','redmech','heavymech','whitemech','blackunit','whiteunit']);
-const castMotions=new Set(['orb','orbit','bolt','spiral','pulse','ripple','chain','gate','pool','rise','flame','ray','fan','feather']);
-const edgeMotions=new Set(['sweep','cut','double','jab','lance','pounce','hop','snap','slam']);
-const rigColumns=4,rigRows=6,rigClockSteps=12,rigFrames=new Map(),rigFrameLimit=480;
-function rigRole(key){
-  const card=CARDS[key],stats=card.stats;
-  if(card.type==='building')return 'tower';
-  if(stats.air&&wingedSprites.has(key))return 'flight';
-  if(stats.water)return 'swim';
-  if(mountedActors.has(key))return 'mount';
-  if(lowActors.has(key))return 'low';
-  if(bracedActors.has(key))return 'heavy';
-  if(stats.air)return 'hover';
-  return 'foot';
-}
-const battleRigs=Object.fromEntries(Object.keys(CARDS).filter(key=>CARDS[key].stats).map(key=>{
-  const [prep,travel]=attackChoreography[key]||['brace','jab'];
-  const role=rigRole(key);
-  const style=travel==='arrow'||travel==='javelin'||travel==='needle'?'aim':
-    travel==='lob'?'arc':edgeMotions.has(travel)?(travel==='slam'?'weight':'edge'):
-    castMotions.has(travel)?(prep==='inhale'?'breath':'cast'):'edge';
-  return [key,{key,role,style,travel,prep}];
-}));
-function rigPoint(rig,u,v,phase,mode){
-  const side=u-.5,edge=Math.abs(side)*2,beat=Math.sin(phase*Math.PI*2),cos=Math.cos(phase*Math.PI*2);
-  const upper=Math.sin(Math.PI*clamp(v/.77,0,1));
-  const arm=Math.pow(edge,1.12)*Math.sin(Math.PI*clamp((v+.12)/.85,0,1));
-  const leg=clamp((v-.49)/.51,0,1),knee=Math.sin(leg*Math.PI);
-  let x=0,y=0;
-  if(mode==='walk'){
-    if(rig.role==='flight'){
-      y=-beat*.18*Math.pow(edge,.9)*(1-v*.51);
-      x=side*cos*.14*(1-v*.45);
-    }else if(rig.role==='swim'){
-      x=Math.sin(phase*Math.PI*2-v*5.7)*(.018+.14*v*v);
-      y=side*beat*.10*v;
-    }else if(rig.role==='hover'){
-      x=beat*.078*arm+Math.sin(phase*Math.PI*2-v*5)*.05*v;
-      y=cos*.048*edge;
-    }else if(rig.role!=='tower'){
-      const broad=rig.role==='mount'||rig.role==='low',heavy=rig.role==='heavy';
-      const limb=Math.sin(phase*Math.PI*2+side*(broad?5.6:3.9));
-      x=limb*leg*(broad?.16:heavy?.09:.13)+beat*.055*upper-arm*beat*.035;
-      y=-Math.max(0,limb)*knee*(broad?.13:.1)+cos*.026*upper;
-    }
-  }
-  if(mode==='prepare'||mode==='release'){
-    const load=mode==='prepare'?Math.sin(phase*Math.PI*.5):-Math.sin((1-phase)*Math.PI*.5);
-    const recoil=mode==='release'?Math.sin(Math.PI*phase):0;
-    if(rig.style==='aim'){
-      if(rig.travel==='javelin'){
-        x=-load*(side*.23*arm+.086*upper)+recoil*.09*leg;
-        y=-load*(.18*arm+side*.12*upper)+recoil*.04*knee;
-      }else if(rig.travel==='needle'){
-        x=load*(-.059*arm-.12*upper)+recoil*.022*edge;
-        y=-load*(.059*upper+side*.055*arm);
-      }else{
-        x=load*(-.15*arm-.064*upper)+recoil*.075*edge;
-        y=load*(side*.075*upper+.046*arm);
-      }
-    }else if(rig.style==='weight'||rig.style==='arc'){
-      x=-load*(.08*upper+side*.08*arm);
-      y=-load*(.19*upper+.16*arm)+recoil*.050*knee;
-    }else if(rig.style==='breath'||rig.style==='cast'){
-      if(rig.travel==='ray'||rig.travel==='bolt'){
-        x=-load*(.14*upper+side*.19*arm);
-        y=-load*(.07*upper+.22*arm)+recoil*.05*edge;
-      }else if(rig.travel==='orbit'||rig.travel==='spiral'){
-        x=load*(side*.19*upper-.11*arm);
-        y=-load*(.14*arm+side*.14*upper);
-      }else if(rig.travel==='pulse'||rig.travel==='ripple'){
-        x=-load*side*(.14*upper+.14*arm);
-        y=load*(.09*upper-.06*arm);
-      }else{
-        x=-load*(.094*upper+side*.15*arm);
-        y=-load*(.083*upper+.095*arm);
-      }
-    }else{
-      const reach=rig.travel==='lance'||rig.travel==='jab'||rig.travel==='pounce'?.21:.15;
-      x=-load*(reach*arm+.10*upper+.052*leg);
-      y=load*(side*.17*arm+(.045+(rig.prep==='raise'?.095:0))*upper);
-    }
-    if(rig.prep==='crouch'||rig.prep==='compress'){y+=load*(.10*upper+.05*knee);x+=load*side*.07*leg;}
-    if(rig.prep==='pivot'||rig.travel==='double'){x+=load*side*.11*upper;y+=load*side*.10*leg;}
-    if(rig.prep==='standard'||rig.prep==='raise')y-=load*.065*arm;
-    if(rig.prep==='inhale')x+=load*side*.14*upper;
-    if(rig.prep==='lower')y+=load*.09*arm;
-    if(rig.prep==='rattle'){x+=Math.sin(phase*Math.PI*5)*leg*.03;y+=load*side*.08*arm;}
-    if(rig.role==='tower'){x*=.86*(1-v*v);y*=1-v*v;}
-    else if(rig.role==='flight')y+=recoil*.07*edge;
-  }
-  if(mode==='idle'){
-    const gain=rig.role==='flight'?.72:rig.role==='swim'?.31:.14;
-    if(rig.role==='flight'||rig.role==='swim')return rigPoint(rig,u,v,phase,'walk').map((n,index)=>index===0?u+(n-u)*gain:v+(n-v)*gain);
-    x=beat*arm*gain*.08;y=cos*upper*gain*.055;
-  }
-  const ballistics=window.CombatBallistics?.posePoint(rig.key,u,v,phase,mode);
-  const magic=window.CombatMagic?.posePoint(rig.key,u,v,phase,mode);
-  const dx=x+(ballistics?.[0]??magic?.[0]??0),dy=y+(ballistics?.[1]??magic?.[1]??0);
-  return window.CombatBody?.deform(rig.key,u,v,phase,mode,u+dx,v+dy)??[u+dx,v+dy];
-}
-function mapRigTriangle(g,image,w,h,sx,sy,dw,dh,a,b,c){
-  const ax=(b[0]-a[0])/dw,ay=(b[1]-a[1])/dw,bx=(c[0]-a[0])/dh,by=(c[1]-a[1])/dh;
-  g.save();g.beginPath();
-  const cx=(a[0]+b[0]+c[0])/3,cy=(a[1]+b[1]+c[1])/3;
-  [a,b,c].forEach(([x,y],index)=>{
-    const dx=x-cx,dy=y-cy,scale=1+.46/Math.max(1,Math.hypot(dx,dy));
-    if(index===0)g.moveTo(cx+dx*scale,cy+dy*scale);
-    else g.lineTo(cx+dx*scale,cy+dy*scale);
-  });
-  g.closePath();g.clip();
-  g.setTransform(ax,ay,bx,by,a[0]-ax*sx-bx*sy,a[1]-ay*sx-by*sy);
-  g.drawImage(image,0,0,w,h);g.restore();
-}
-function articulatedFrame(key,image,mode,tick){
-  const cacheKey=`${key}:${mode}:${tick}`;
-  const cached=rigFrames.get(cacheKey);
-  if(cached)return cached;
-  const rig=battleRigs[key];
-  const size=114,ratio=image.naturalWidth/image.naturalHeight;
-  const w=ratio>=1?size:Math.round(size*ratio),h=ratio<=1?size:Math.round(size/ratio);
-  const pad=29,frame=document.createElement('canvas');
-  frame.width=w+pad*2;frame.height=h+pad*2;
-  const g=frame.getContext('2d');
-  const phase=tick/(mode==='walk'||mode==='idle'?rigClockSteps:rigClockSteps-1);
-  const vertices=Array.from({length:rigRows+1},(_,j)=>Array.from({length:rigColumns+1},(_,i)=>{
-    const [x,y]=rigPoint(rig,i/rigColumns,j/rigRows,phase,mode);
-    return [pad+x*w,pad+y*h];
-  }));
-  const dw=w/rigColumns,dh=h/rigRows;
-  for(let j=0;j<rigRows;j++)for(let i=0;i<rigColumns;i++){
-    const a=vertices[j][i],b=vertices[j][i+1],c=vertices[j+1][i],d=vertices[j+1][i+1];
-    mapRigTriangle(g,image,w,h,i*dw,j*dh,dw,dh,a,b,c);
-    mapRigTriangle(g,image,w,h,(i+1)*dw,(j+1)*dh,-dw,-dh,d,c,b);
-  }
-  const pose={frame,w,h,pad};
-  if(rigFrames.size>=rigFrameLimit)rigFrames.delete(rigFrames.keys().next().value);
-  rigFrames.set(cacheKey,pose);
-  return pose;
-}
-function paintUnitSprite(e,image,pose){
-  const pace=e.motionState?.pace||0,stride=e.motionState?.stride||0;
-  const age=e.attackPose?G.t-e.attackPose.at:Infinity;
-  const attack=age<.28?e.attackPose:null;
-  const prep=!reducedEffects?attackReadiness(e):null;
-  const variant=attack?knightPoses.release:prep&&prep.progress>.18?knightPoses.windup:null;
-  const art=!reducedEffects&&e.key==='knight'&&variant?.naturalWidth?variant:image;
-  const [width,height]=spriteSize(e,art);
-  const facing=attack||prep;
-  const flip=facing&&Math.abs(Math.cos(facing.angle))>.27?(Math.cos(facing.angle)<0?-1:1):
-    (e.motionState?.flip??(e.team===0?1:-1));
-  const y=e.isStruct?-height*.83:e.air?-height*.63:e.water&&inRiver(e)?-height*.59:-height*.89;
+function paintUnitSprite(e,image,cue){
+  const [width,height]=spriteSize(e,image);
   const inactive=reducedEffects||e.asleep||G.t<e.spawnUntil||G.t<e.stunUntil;
-  const periodic=(G.t*(e.air?1.43:.95)+e.id*.19)%1;
-  const mode=attack?'release':prep?'prepare':pace>.14||e.air||e.water?'walk':'idle';
-  const phase=attack?clamp(age/.28,0,1):prep?prep.progress:mode==='walk'&&!e.air&&!e.water?(stride/(Math.PI*2))%1:periodic;
-  const rawTick=Math.min(rigClockSteps-1,Math.floor(phase*rigClockSteps));
-  const tick=mode==='idle'?rawTick-rawTick%3:rawTick;
-  const rig=!inactive&&art===image&&battleRigs[e.key]?articulatedFrame(e.key,image,mode,tick):null;
-  const bodyPose=inactive?null:window.CombatBody?.pose(e.key,mode,phase);
-  ctx.save();ctx.translate(e.x+(bodyPose?.x||0)*width*flip,e.y+pose.y+(bodyPose?.y||0)*height);
-  const hit=reducedEffects?0:Math.max(0,e.flash||0)/.12;
-  ctx.rotate(pose.tilt*.45+(hit*.038+(bodyPose?.tilt||0))*flip);
-  if(hit>.08)ctx.filter=`brightness(${1+hit*.31})`;
+  const flip=e.motionState?.flip??(e.team===0?1:-1);
+  const y=e.isStruct?-height*.83:e.air?-height*.68:e.water&&inRiver(e)?-height*.59:-height*.89;
+  const spawnLift=G.t<e.spawnUntil?Math.min(8,(e.spawnUntil-G.t)*12):0;
+  const jumpLift=!inactive&&e.jump&&inRiver(e)?8*(1-((e.y-MID)/RIVER)**2):0;
+  ctx.save();
+  ctx.translate(e.x,e.y-spawnLift-jumpLift);
   ctx.scale(flip,1);
-  const rising=G.t<e.spawnUntil?Math.min(8,(e.spawnUntil-G.t)*12):0;
-  if(rig){
-    const sx=width/rig.w,sy=height/rig.h;
-    ctx.drawImage(rig.frame,-width/2-rig.pad*sx,y-rising-rig.pad*sy,rig.frame.width*sx,rig.frame.height*sy);
-  }else ctx.drawImage(art,-width/2,y-rising,width,height);
+  const hit=reducedEffects?0:Math.max(0,e.flash||0)/.12;
+  if(hit>.08)ctx.filter=`brightness(${1+hit*.31})`;
+  if(!inactive&&window.CombatAnimation){
+    window.CombatAnimation.paint(ctx,e,image,-width/2,y,width/image.naturalWidth,G.t,cue);
+  }else ctx.drawImage(image,-width/2,y,width,height);
   ctx.restore();
 }
 function paintWaterline(e,color){
@@ -2233,8 +2052,8 @@ function paintWaterline(e,color){
   ctx.fillStyle=color.light;ctx.fillRect(e.x-1.2,y+3,2.4,2.4);
   ctx.restore();
 }
-function unitArt(e,frozen,image){
-  const r=Math.max(9,e.r-1),pose=locomotionPose(e),color=FORT_COLORS[e.team];
+function unitArt(e,frozen,image,cue){
+  const r=Math.max(9,e.r-1),color=FORT_COLORS[e.team];
   ctx.save();
   ctx.lineWidth=1.65;ctx.strokeStyle=frozen?'#d2eeff':color.rim;
   if(image?.naturalWidth){
@@ -2247,11 +2066,11 @@ function unitArt(e,frozen,image){
       ctx.lineTo(e.x+3,y);ctx.lineTo(e.x,y+(e.team===0?-3:3));ctx.closePath();ctx.fill();
     }
     if(e.key==='wargoddess'){
-      const haloY=e.y-r*1.92+pose.y;
+      const haloY=e.y-r*1.92;
       ctx.strokeStyle='#f2d896';ctx.lineWidth=1.7;
       ctx.beginPath();ctx.ellipse(e.x,haloY,r*.68,r*.42,0,0,Math.PI*2);ctx.stroke();
     }
-    paintUnitSprite(e,image,pose);
+    paintUnitSprite(e,image,cue);
     if(!reducedEffects){
       window.CombatBallistics?.paintEquipment?.(ctx,e,G.t);
       window.CombatMagic?.paintUnitEffect(ctx,e,G.t);
@@ -2386,26 +2205,6 @@ function paintAnticipation(e,cue){
     strikeRing(base,-.62,.62);
   }
   ctx.restore();
-}
-function artOffset(e){
-  if(reducedEffects||e.asleep||G.t<e.spawnUntil||G.t<e.stunUntil)return [0,0];
-  const pose=e.attackPose;
-  const travel=pose?.style.travel;
-  const recovery=['lob','slam','sweep','ray'].includes(travel)?.34:travel==='needle'?.13:.23;
-  const age=pose?(G.t-pose.at)/recovery:1;
-  if(age<1){
-    const pulse=Math.min(1,age/.17)*Math.pow(1-age,.72);
-    const recoil=e.proj?-.24:travel==='lance'||travel==='jab'?.55:.28;
-    return [Math.cos(pose.angle)*e.r*pulse*recoil,
-      Math.sin(pose.angle)*e.r*pulse*recoil-(['pounce','hop','feather'].includes(travel)?e.r*.35*pulse:0)];
-  }
-  const cue=attackReadiness(e);
-  if(!cue)return [0,0];
-  const {style,angle,progress}=cue,prep=style.prep;
-  const charge=.25+.75*progress;
-  const back=['draw','cock','lower','gather','brace'].includes(prep)?-.33:-.13;
-  const lift=['raise','flare','hover','standard'].includes(prep)?-.32:prep==='crouch'||prep==='compress'?.19:0;
-  return [Math.cos(angle)*e.r*charge*back,Math.sin(angle)*e.r*charge*back+e.r*charge*lift];
 }
 function paintRelease(f,k){
   if(!reducedEffects&&(window.CombatBallistics?.paintRelease(ctx,f,k)||window.CombatMagic?.paintRelease(ctx,f,k)))return;
@@ -2763,34 +2562,31 @@ function draw(){
     if(!e.isStruct)paintLocomotion(e,Boolean(image?.naturalWidth));
     const cue=!reducedEffects&&!spawning&&!sub?attackReadiness(e):null;
     if(cue&&!shownCues.has(cueKey)){paintAnticipation(e,cue);shownCues.add(cueKey);}
-    const [poseX,poseY]=artOffset(e);
     const attacking=e.attackPose&&G.t-e.attackPose.at<.3;
     if(image?.naturalWidth&&(cue||attacking)){
       const [w,h]=spriteSize(e,image);
-      labelReservations.push({x:e.x+poseX,y:e.y+poseY-h*.36,w:w*.94,h:h*.88});
+      labelReservations.push({x:e.x,y:e.y-h*.36,w:w*.94,h:h*.88});
       const angle=cue?.angle??e.attackPose.angle;
       const reach=e.r+15;
       labelReservations.push({x:e.x+Math.cos(angle)*reach,y:e.y+Math.sin(angle)*reach-7,w:29,h:27});
     }
-    ctx.save();ctx.translate(poseX,poseY);
     if(e.isStruct){
       if(e.kind==='tower'||e.kind==='core'){
         structureArt(e,frozen);
         if(!reducedEffects&&e.mistUntil>G.t)window.CombatMagic?.paintUnitEffect(ctx,e,G.t);
         fortTags.push({e,frozen});
       }else{
-        unitArt(e,frozen,image);
+        unitArt(e,frozen,image,cue);
         healthUnits.push(e);
       }
     }else{
       if(e.shield>0){ctx.strokeStyle='#7cf0c0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+3,0,7);ctx.stroke();}
       if(G.t<e.buffUntil){ctx.strokeStyle='#ffd166';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.stroke();}
-      unitArt(e,frozen,image);
+      unitArt(e,frozen,image,cue);
       const status=e.trainingTarget||e.trainingAlly?'':G.t<e.stunUntil?(frozen?'凍結':'停止'):sub?'潜水':e.asleep?'睡眠':e.charged?'突撃':'';
       if(status)statusTags.push({text:status,x:e.x,y:e.y-e.r-15,team:e.team});
       healthUnits.push(e);
     }
-    ctx.restore();
     ctx.globalAlpha=1;
   }
   for(const p of G.projs)paintProjectile(p);

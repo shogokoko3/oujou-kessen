@@ -278,9 +278,6 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 .matchStart{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;padding:10px;border:1px solid #5f594c;border-radius:8px;background:#232a32}
 .matchStart strong{font-size:14px}
 .matchStart .draftNotice{grid-column:1/-1;color:var(--gold)}
-.deckLineup{display:flex;flex-wrap:wrap;gap:5px}
-.deckLineup button{display:flex;gap:6px;align-items:center;min-height:39px;padding:5px 8px;border-radius:6px;border:1px solid #548384;background:#20373d;color:var(--text);font:inherit;font-size:13px;cursor:pointer}
-.deckLineup button span{font-size:16px;color:#eec692}
 @media(max-width:340px){.matchStart{grid-template-columns:1fr}}
 .deckFilters .ownedFilter{display:flex;align-items:center;gap:5px;font-size:13px;min-height:40px}
 .deckFilters .ownedFilter input{flex:none;min-height:auto;width:17px;height:17px;accent-color:var(--gold)}
@@ -320,19 +317,11 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 .deckSummary strong{font-size:15px;color:var(--gold)}
 .deckSummary span{font-size:12px;color:var(--sub)}
 .deckPanel .note{margin-top:8px!important}
-.deckLineup{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-.deckLineup .deckSlot,.deckLordSlot{position:relative;display:grid;align-content:start;gap:0;min-height:80px;min-width:0;overflow:hidden;padding:0;background:#16212b;border:1px solid #526d7a;border-radius:7px;text-align:center;font-size:11px;color:var(--text)}
-.deckLineup .deckSlot .portrait,.deckLordSlot .portrait{width:100%;height:35px}
-.deckLineup .deckSlot .slotName,.deckLordSlot>.slotName{display:grid;place-content:center;min-height:27px;color:var(--text);overflow-wrap:anywhere;font-size:11px;line-height:1.15;padding:1px 2px}
-.deckLineup small{font-size:10px;color:#cfb5f9;padding-bottom:3px}
-.deckLineup .deckSlot[aria-pressed=true],.deckEntry .cc.swapCandidate{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#3b3025}
-.deckLineup .deckSlot:disabled{min-height:80px;opacity:.55;justify-content:center;align-content:center}
-.deckLordSlot{border-color:#bd9e63}
+.deckEntry .cc.swapCandidate{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#3b3025}
 .deckActions:not(:empty) .btn:not(.hidden){margin-top:7px;font-size:13px;padding:5px 9px;min-height:38px}
 .deckSwapBar{display:flex;align-items:center;gap:6px;background:#1e2a35;border:1px solid var(--line);border-radius:7px;padding:7px 8px}
 .deckSwapBar p{flex:1}
 .deckSwapBar .btn{font-size:12px;min-height:35px;white-space:nowrap;padding:4px 7px}
-@media(min-width:560px){.deckLineup{grid-template-columns:repeat(8,minmax(0,1fr))}}
 html,body,#app,button,input,select{touch-action:pan-y}
 #c,#hand .card{touch-action:none}
 #manaText{gap:5px}
@@ -343,22 +332,12 @@ html,body,#app,button,input,select{touch-action:pan-y}
 .cardLevel{right:3px;border:1px solid #b9c1d272;border-radius:4px;padding:3px 4px;background:#121a25ed;color:#f0eff7;font-size:10px;font-weight:700}
 #next .cardMana{min-width:19px;height:19px;font-size:12px;left:2px;top:2px}
 #next .cardLevel{font-size:8px;padding:2px;right:2px;top:auto;bottom:21px}
-.deckLineup .cardMana{font-size:15px;color:#fff}
-.deckLineup .cardLevel{font-size:9px;color:#f0eff7}
-.deckLineup .deckSlot .portrait,.deckLordSlot .portrait{height:42px}
-.deckLordSlot>span.slotName{display:grid;place-content:center;min-height:27px;color:var(--text);font-size:11px}
-.deckLordSlot>span.cardMana,.deckLordSlot>span.cardLevel{min-height:0;line-height:1}
-.deckLordSlot>span.cardMana{min-height:24px;padding:0 3px}
-.deckLordSlot>span.cardLevel{padding:3px 4px}
 .growPortrait{position:relative;align-self:stretch;min-height:42px;min-width:54px;overflow:hidden;border-radius:5px}
 .growPortrait .portrait{height:100%;min-height:42px}
 .growPortrait .cardMana{height:21px;min-width:21px;font-size:14px}
 .growPortrait .cardLevel{top:auto;bottom:2px;font-size:9px}
 .item:has(.growPortrait){grid-template-columns:54px 1fr auto}
 @media(max-width:350px){#hand .cardMana{min-width:20px;height:20px;font-size:14px;left:2px}#hand .cardLevel{font-size:9px;padding:2px;right:2px}}
-.deckCardState{position:absolute;z-index:2;left:50%;top:54px;transform:translateX(-50%);border:1px solid #85c6c9;border-radius:4px;background:#19393deb;color:#d0faff;padding:2px 4px;font-size:10px;font-weight:750;line-height:1.05;white-space:nowrap;pointer-events:none}
-.deckCardState.source{background:#554222;color:#ffe5b0;border-color:#eac38b}
-.deckLineup .deckSlot .deckCardState{top:27px;font-size:9px;color:#ffe5b0}
 .shareGameBtn{background:#222e3b;color:var(--text);border:1px solid #9e8153;border-radius:7px;padding:5px 9px;min-height:33px;font:inherit;font-size:13px;cursor:pointer}
 #shareDialog{width:min(calc(100% - 24px),440px);padding:17px;border:1px solid var(--gold);border-radius:10px;background:var(--panel);color:var(--text)}
 #shareDialog::backdrop{background:#080e18ca}
@@ -493,17 +472,6 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 #overlay .matchRosterHead h2{margin:0}
 .matchAverage{white-space:nowrap;color:#e8d5f9;font-size:12px;font-variant-numeric:tabular-nums}
 .matchAverage strong{color:#fff0bf;font-size:18px}
-.matchRoster,.deckLineup{display:grid;grid-template-columns:minmax(0,1.15fr) repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:4px}
-.matchRoster .matchPortrait,.deckLineup .deckSlot{position:relative;min-width:0;min-height:0;border:1px solid #63768a;border-radius:6px;overflow:hidden;background:#182330;color:#efe7d7}
-.matchRoster .matchPortrait{display:grid;grid-template-rows:minmax(0,1fr) auto;padding:0;min-height:70px;font:inherit;cursor:pointer}
-.matchRoster .matchLord,.deckLineup .deckLordSlot{grid-column:1;grid-row:1/span 2;border-color:#b79b64}
-.matchRoster .portrait,.deckLineup .deckSlot .portrait,.deckLineup .deckLordSlot .portrait{width:100%;height:auto;min-height:49px;background-position:center 28%}
-.matchRoster .matchLord .portrait,.deckLineup .deckLordSlot .portrait{min-height:100px;background-position:center}
-.matchRoster .matchName,.deckLineup .deckSlot .slotName,.deckLineup .deckLordSlot>.slotName{display:grid;place-items:center;min-height:25px;padding:2px;font-size:10px;line-height:1.1;text-align:center;overflow-wrap:anywhere;background:#131c28}
-.matchRoster .cardMana,.deckLineup .cardMana{min-width:19px;height:19px;font-size:12px;top:2px;left:2px}
-.matchRoster .cardLevel,.deckLineup .cardLevel{font-size:8px;padding:2px;top:2px;right:2px}
-.deckLineup .deckLordSlot{grid-template-rows:minmax(0,1fr) auto auto}
-.deckLineup .deckSlot:disabled{min-height:0}
 #overlay .matchRosterPanel .draftNotice{color:#ffe2a6}
 .battleActions{position:fixed;z-index:4;left:50%;bottom:calc(61px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(100%,696px);box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:center;gap:8px;padding:8px 10px;background:#1e2633;border:1px solid #736143;border-radius:10px 10px 0 0;box-shadow:0 -5px 20px #080c14aa}
 .battleActions #matchSelection{font-size:12px;overflow-wrap:anywhere}
@@ -543,7 +511,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 .resultScores div+div{background:#412c33;border-color:#926b70}
 .resultScores strong{font-size:24px;color:#ffe7bb}
 .resultRewards{background:#18222f;border:1px solid #665941;border-radius:8px;padding:8px}
-@media(max-width:350px){.matchRoster .matchName,.deckLineup .deckSlot .slotName{font-size:9px}#hand .card .nm{font-size:10px}.battleActions{gap:5px}}
+@media(max-width:350px){#hand .card .nm{font-size:10px}.battleActions{gap:5px}}
 @media(max-height:620px) and (orientation:portrait){#info{height:23px;min-height:23px}#manaRow{min-height:34px}#manaRow #next .card{height:27px;min-height:27px}#manaRow #next .portrait{height:23px}}
 /* バトル中の操作状態 */
 #battleField{background:radial-gradient(ellipse at 50% 0,#48313e88,transparent 36%),radial-gradient(ellipse at 50% 100%,#21475c88,transparent 38%)}
@@ -566,7 +534,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 @media(max-height:560px){#battleHud #pauseMatch{min-height:29px}}
 @media(max-width:350px){#battleHud:not(.practice) .team{font-size:11px}}
 </style>
-<link rel="stylesheet" href="menu-layout.css?v=44">
+<link rel="stylesheet" href="menu-layout.css?v=46">
 <link rel="stylesheet" href="battle-ui.css?v=44">
 </head>
 <body>
@@ -2938,6 +2906,10 @@ function cardPortrait(c,content=''){
 function cardMetrics(cost,level){
   return `<span class="cardMana" aria-label="マナ${cost}">${cost}</span>${level==null?'':`<span class="cardLevel">Lv${level}</span>`}`;
 }
+function lineupCardFace(card,level,{name=card.name,badge=''}={}){
+  return `${cardPortrait(card)}<span class="lineupMetrics">${cardMetrics(card.cost,level)}</span>
+    <span class="lineupCaption"><span class="slotName">${name}</span>${badge?`<small>${badge}</small>`:''}</span>`;
+}
 const cardCountdownMarkup='<span class="cardCountdown" aria-hidden="true" hidden><span class="countdownDial"><b></b><small>秒</small></span></span>';
 function cardHTML(k,lv,inHand=false){
   const c=CARDS[k];
@@ -3249,9 +3221,9 @@ function tabBattle(el){
     setText('matchAverage',(lineup.reduce((sum,key)=>sum+CARDS[key].cost,0)/lineup.length).toFixed(1));
     $('matchRoster').innerHTML=lineup.map((key,index)=>{
       const card=CARDS[key],level=tournament?TOURN_LV[card.rarity]:P.cards[key]?.lv;
-      const metrics=cardMetrics(card.cost,level);
-      const body=index===0?`${cardPortrait(card)}<span class="lordTileStats">${metrics}</span>`:`${metrics}${cardPortrait(card)}`;
-      return `<button type="button" class="matchPortrait ${index===0?'matchLord':''}" data-match-card="${key}" aria-label="${index===0?`${lord.name}の専用カード、`:''}${card.name}の詳細">${body}<span class="matchName">${index===0?lord.name:card.name}</span></button>`;
+      const isLord=index===0;
+      const body=lineupCardFace(card,level,isLord?{name:lord.name,badge:'専用'}:undefined);
+      return `<button type="button" class="matchPortrait${isLord?' matchLord':''}" data-match-card="${key}" aria-label="${isLord?`${lord.name}の専用カード、`:''}${card.name}の詳細">${body}</button>`;
     }).join('');
     el.querySelectorAll('[data-mode]').forEach(choice=>{
       const selected=P.mode===choice.dataset.mode;
@@ -3624,16 +3596,17 @@ function tabDeck(el){
     let total=0;
     for(const card of cards){total+=card.cost;counts[card.type]++;}
     $('deckCount').textContent=`編成 ${slots.length}/7枚 ＋ 専用1枚`;
-    $('deckStats').textContent=`平均マナ ${(total/cards.length).toFixed(1)} · 使い魔 ${counts.unit} / スペル ${counts.spell} / タワー ${counts.building}`;
+    $('deckStats').innerHTML=`<span>平均マナ ${(total/cards.length).toFixed(1)}</span><span>使い魔 ${counts.unit}</span>
+      <span>スペル ${counts.spell}</span><span>タワー ${counts.building}</span>`;
     $('deckLordSlot').setAttribute('aria-label',`${lordCard.name}の詳細（ロード専用）`);
-    $('deckLordSlot').innerHTML=`${cardPortrait(lordCard)}<span class="lordTileStats">${cardMetrics(lordCard.cost,P.cards[lordKey]?.lv)}</span><span class="slotName">${lordCard.name}</span><small>ロード専用</small>`;
+    $('deckLordSlot').innerHTML=lineupCardFace(lordCard,P.cards[lordKey]?.lv,{badge:'専用'});
     for(const button of lineup.querySelectorAll('[data-slot]')){
       const key=slots[Number(button.dataset.slot)];
       const card=CARDS[key];
       button.setAttribute('aria-pressed',Boolean(card&&key===outgoing));
       button.setAttribute('aria-label',card?`${card.name}を交換元に選ぶ`:'空き枠');
       button.disabled=!card;
-      button.innerHTML=card?`${cardMetrics(card.cost,P.cards[key]?.lv)}${cardPortrait(card)}${key===outgoing?'<span class="deckCardState source">交換元</span>':''}<span class="slotName">${card.name}</span>`:'<span class="slotName">空き枠</span>';
+      button.innerHTML=card?lineupCardFace(card,P.cards[key]?.lv,{badge:key===outgoing?'交換元':''}):'<span class="lineupEmpty">空き枠</span>';
     }
     for(const button of actions){
       const key=button.dataset.k,equipped=selected.has(key),candidate=key===incoming,source=key===outgoing;

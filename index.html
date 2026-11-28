@@ -331,6 +331,25 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 }
 .deckFilters .deckSort{display:flex;flex:1 0 100%;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
 .deckFilters .deckSort select{flex:1}
+.deckPanel{padding:10px;border:1px solid #51616d;background:#1b242e;border-radius:10px;scroll-margin-top:58px}
+.deckSummary{display:grid;gap:4px;margin-bottom:10px}
+.deckSummary strong{font-size:15px;color:var(--gold)}
+.deckSummary span{font-size:12px;color:var(--sub)}
+.deckPanel .note{margin-top:8px!important}
+.deckLineup{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.deckLineup .deckSlot,.deckLordSlot{position:relative;display:grid;align-content:start;gap:0;min-height:80px;min-width:0;overflow:hidden;padding:0;background:#16212b;border:1px solid #526d7a;border-radius:7px;text-align:center;font-size:11px;color:var(--text)}
+.deckLineup .deckSlot .portrait,.deckLordSlot .portrait{width:100%;height:35px}
+.deckLineup .deckSlot .slotName,.deckLordSlot>span:not(.portrait){display:grid;place-content:center;min-height:27px;color:var(--text);overflow-wrap:anywhere;font-size:11px;line-height:1.15;padding:1px 2px}
+.deckLineup small{font-size:10px;color:#cfb5f9;padding-bottom:3px}
+.deckLineup .deckSlot[aria-pressed=true],.deckEntry .cc.swapCandidate{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#3b3025}
+.deckLineup .deckSlot:disabled{min-height:80px;opacity:.55;justify-content:center;align-content:center}
+.deckLordSlot{border-color:#bd9e63}
+.deckActions:not(:empty) .btn:not(.hidden){margin-top:7px;font-size:13px;padding:5px 9px;min-height:38px}
+.deckSwapBar{display:flex;align-items:center;gap:6px;background:#1e2a35;border:1px solid var(--line);border-radius:7px;padding:7px 8px}
+.deckSwapBar.active{position:sticky;top:52px;z-index:2;border-color:#ac8a57;background:#332c24}
+.deckSwapBar p{flex:1}
+.deckSwapBar .btn{font-size:12px;min-height:35px;white-space:nowrap;padding:4px 7px}
+@media(min-width:560px){.deckLineup{grid-template-columns:repeat(8,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -2202,11 +2221,24 @@ function compareDeckCards(a,b,sort,selected){
   return order||catalogOrder.get(a)-catalogOrder.get(b);
 }
 function tabDeck(el){
-  const sel=new Set(P._draft||P.deck);
-  el.innerHTML=`<h2>デッキ（${sel.size}/7枚）＋ロード専用カード1枚</h2>
-    <p class="note">入れ替えるカードを編成欄で外してから、一覧で追加してください。7枚そろうと自動で保存します。</p>
-    <div class="deckLineup" id="deckLineup" aria-label="現在の編成"></div>
-    <button type="button" class="btn sub hidden" id="discardDraft">保存済みの編成に戻す</button>
+  let slots=[...(P._draft||P.deck)];
+  let outgoing=null,incoming=null,lastDeck=null;
+  const sel=new Set(slots);
+  el.innerHTML=`<h2>デッキ編成</h2>
+    <section class="deckPanel" id="deckPanel" aria-label="現在の編成">
+      <div class="deckSummary"><strong id="deckCount"></strong><span id="deckStats"></span></div>
+      <div class="deckLineup" id="deckLineup">
+        ${Array.from({length:7},(_,i)=>`<button type="button" class="deckSlot" data-slot="${i}" aria-pressed="false"></button>`).join('')}
+        <div class="deckLordSlot" id="deckLordSlot"></div>
+      </div>
+      <p class="note">編成欄と一覧から1枚ずつタップすると交換できます。</p>
+      <div class="deckActions"><button type="button" id="undoSwap" class="btn sub hidden">直前の交換を戻す</button><button type="button" class="btn sub hidden" id="discardDraft">保存済みの編成に戻す</button></div>
+    </section>
+    <div class="deckSwapBar" id="deckSwapBar">
+      <p id="deckMsg" role="status"></p>
+      <button type="button" id="cancelSwap" class="btn sub hidden">取消</button>
+      <button type="button" id="chooseSlot" class="btn sub hidden">編成欄へ</button>
+    </div>
     <div class="deckFilters">
       <input id="cardSearch" type="search" placeholder="名前・効果で検索" aria-label="カード検索">
       <select id="cardFilter" aria-label="カードの種類"><option value="">全種類</option><option value="unit">使い魔</option><option value="spell">スペル</option><option value="building">タワー</option></select>
@@ -2221,7 +2253,6 @@ function tabDeck(el){
         <option value="name">名前順</option>
       </select></label>
     </div>
-    <p class="note" id="deckMsg" role="status">${sel.size===7?'':'あと'+(7-sel.size)+'枚選んでください（編集中）'}</p>
     <p class="note hidden" id="noDeckCards">該当するカードがありません。</p>
     <div class="grid deckGrid">${[...COMMON_KEYS].sort((a,b)=>compareDeckCards(a,b,browseFilters.sort,sel)).map(k=>deckEntry(k,sel.has(k))).join('')}</div>
     <h2>ロード専用カード</h2>
@@ -2259,30 +2290,87 @@ function tabDeck(el){
   $('ownedCards').onchange=updateFilters;
   filterDeck();
   el.querySelectorAll('[data-details]').forEach(button=>button.onclick=()=>showCardDetails(button.dataset.details));
-  function toggleCard(k){
-    if(!P.cards[k])return;
-    if(sel.has(k)){if(sel.size<=1)return;sel.delete(k);}
-    else{if(sel.size>=7){$('deckMsg').textContent='7枚までです。先に外すカードをタップしてください';return;}sel.add(k);}
-    if(sel.size===7){P.deck=[...sel];delete P._draft;save();}
-    else P._draft=[...sel];
-    renderDeckSel(el,sel,toggleCard);
-  }
-  el.querySelectorAll('.deckGrid .cc').forEach(b=>b.onclick=()=>toggleCard(b.dataset.k));
-  $('discardDraft').onclick=()=>{delete P._draft;showMenu('deck');};
-  renderDeckSel(el,sel,toggleCard,false);
-}
-function renderDeckSel(el,sel,toggleCard,announce=true){
-  el.querySelector('h2').textContent=`デッキ（${sel.size}/7枚）＋ロード専用カード1枚`;
-  el.querySelectorAll('.deckGrid .cc').forEach(b=>{
-    const active=sel.has(b.dataset.k);
-    b.classList.toggle('on',active);
-    b.setAttribute('aria-pressed',active);
-  });
   const lineup=$('deckLineup');
-  lineup.innerHTML=[...sel].map(key=>`<button type="button" data-remove="${key}" aria-label="${CARDS[key].name}を編成から外す">${CARDS[key].name}<span aria-hidden="true">×</span></button>`).join('');
-  lineup.querySelectorAll('[data-remove]').forEach(button=>button.onclick=()=>toggleCard(button.dataset.remove));
-  $('discardDraft').classList.toggle('hidden',sel.size===7);
-  $('deckMsg').textContent=sel.size===7?(announce?'保存しました':'7枚編成済み'):'あと'+(7-sel.size)+'枚選んでください（未保存）';
+  function renderDeck(note){
+    sel.clear();
+    for(const key of slots)sel.add(key);
+    const lordCard=CARDS[LORDS[lordChoice].card];
+    const deckCards=[...slots.map(key=>CARDS[key]),lordCard];
+    const counts={unit:0,spell:0,building:0};
+    let total=0;
+    for(const card of deckCards){total+=card.cost;counts[card.type]++;}
+    $('deckCount').textContent=`編成 ${slots.length}/7枚 ＋ 専用1枚`;
+    $('deckStats').textContent=`平均マナ ${(total/deckCards.length).toFixed(1)} · 使い魔 ${counts.unit} / スペル ${counts.spell} / タワー ${counts.building}`;
+    $('deckLordSlot').innerHTML=`${cardPortrait(lordCard)}<span>${lordCard.name}</span><small>専用 · ${lordCard.cost}マナ</small>`;
+    lineup.querySelectorAll('[data-slot]').forEach(button=>{
+      const key=slots[Number(button.dataset.slot)];
+      button.setAttribute('aria-pressed',Boolean(key&&key===outgoing));
+      button.setAttribute('aria-label',key?`${CARDS[key].name}を交換元に選ぶ`:'空き枠');
+      button.disabled=!key;
+      button.innerHTML=key?`${cardPortrait(CARDS[key])}<span class="slotName">${CARDS[key].name}</span><small>${CARDS[key].cost}マナ</small>`:'<span class="slotName">空き枠</span>';
+    });
+    for(const button of el.querySelectorAll('.deckGrid .cc')){
+      const key=button.dataset.k,equipped=sel.has(key);
+      button.classList.toggle('on',equipped);
+      button.classList.toggle('swapCandidate',key===incoming);
+      button.setAttribute('aria-pressed',equipped||key===incoming);
+    }
+    const exchanging=Boolean(incoming||outgoing);
+    $('deckSwapBar').classList.toggle('active',exchanging);
+    $('cancelSwap').classList.toggle('hidden',!exchanging);
+    $('chooseSlot').classList.toggle('hidden',!incoming);
+    $('undoSwap').classList.toggle('hidden',!lastDeck);
+    $('discardDraft').classList.toggle('hidden',slots.length===7);
+    $('deckMsg').textContent=note||(outgoing?`${CARDS[outgoing].name}と交換するカードを一覧から選択`:
+      incoming?`${CARDS[incoming].name}と交換するカードを編成欄から選択`:
+      slots.length<7?`あと${7-slots.length}枚追加すると保存されます`:'入れ替えるカードを選んでください');
+  }
+  function saveLineup(){
+    if(slots.length===7){P.deck=[...slots];delete P._draft;save();}
+    else P._draft=[...slots];
+  }
+  function replaceCard(from,to){
+    const index=slots.indexOf(from);
+    if(index<0||slots.includes(to)||!P.cards[to])return;
+    lastDeck=[...slots];
+    slots[index]=to;
+    outgoing=null;incoming=null;
+    saveLineup();
+    renderDeck(`${CARDS[from].name} → ${CARDS[to].name}に交換しました${slots.length===7?'。保存済み':'。編集中'}`);
+  }
+  function selectSlot(key){
+    if(incoming){replaceCard(key,incoming);return;}
+    outgoing=outgoing===key?null:key;
+    renderDeck();
+  }
+  lineup.querySelectorAll('[data-slot]').forEach(button=>button.onclick=()=>{
+    const key=slots[Number(button.dataset.slot)];
+    if(key)selectSlot(key);
+  });
+  el.querySelectorAll('.deckGrid .cc').forEach(button=>button.onclick=()=>{
+    const key=button.dataset.k;
+    if(!P.cards[key])return;
+    if(sel.has(key)){selectSlot(key);return;}
+    if(outgoing){replaceCard(outgoing,key);return;}
+    if(slots.length<7){
+      lastDeck=null;
+      slots.push(key);
+      saveLineup();
+      renderDeck(slots.length===7?'7枚そろったので保存しました':undefined);
+      return;
+    }
+    incoming=incoming===key?null:key;
+    renderDeck();
+  });
+  $('chooseSlot').onclick=()=>$('deckPanel').scrollIntoView({block:'start'});
+  $('cancelSwap').onclick=()=>{outgoing=null;incoming=null;renderDeck();};
+  $('undoSwap').onclick=()=>{
+    if(!lastDeck)return;
+    slots=lastDeck;lastDeck=null;outgoing=null;incoming=null;
+    saveLineup();renderDeck('直前の交換を取り消しました');
+  };
+  $('discardDraft').onclick=()=>{delete P._draft;showMenu('deck');};
+  renderDeck();
 }
 function tabGacha(el){
   el.innerHTML=`<h2>カード召喚</h2>

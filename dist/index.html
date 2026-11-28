@@ -475,6 +475,39 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 .cardDetailIntro h2{overflow-wrap:anywhere}
 #cardDialog .cardDetailIntro #tryCard{width:auto;min-height:40px;margin-top:6px;padding:6px 8px}
 @media(max-width:360px){.clockReadout{gap:2px}.coreHealth{margin-inline:2px}#next:not(.hidden){padding-left:3px}}
+#app:not(.playing) #overlay.appMenu:has(.summonActions){padding-bottom:calc(152px + env(safe-area-inset-bottom))}
+.summonIntro,.growOverview{border:1px solid #67583f;border-radius:10px;background:#1c2532;padding:12px}
+.summonIntro{display:grid;gap:7px;background:linear-gradient(90deg,#1b2130 44%,#1b213066),url('cards/arkprincess.webp') right 35%/auto 145% no-repeat,#1b2130}
+.summonIntro strong,.growOverview strong{color:#ffe1aa}
+.summonMeter,.growMeter{height:6px;overflow:hidden;border-radius:5px;background:#101722}
+.summonMeter>span,.growMeter>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#6e9fbc,#a8dbd9)}
+.summonMeter{max-width:64%}
+.summonRates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:4px 0 0}
+.summonRates span{padding:3px 1px;text-align:center;white-space:nowrap;border:1px solid #5b5965;border-radius:5px;background:#141b26;font-size:11px}
+.summonActions{position:fixed;z-index:4;left:50%;bottom:calc(61px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(100%,696px);box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px;padding:8px 10px;background:#1e2532;border:1px solid #625543;border-radius:10px 10px 0 0;box-shadow:0 -6px 20px #080c14b8}
+.summonActions .btn{min-height:48px;font-size:15px}
+#pullOut{display:grid;gap:6px}
+#pullOut .pullCards{grid-template-columns:repeat(auto-fill,minmax(min(100%,86px),1fr));gap:6px}
+#pullOut .pullCards.single{grid-template-columns:minmax(100px,148px)}
+#pullOut .cc .nm{white-space:normal;overflow-wrap:anywhere;line-height:1.2;padding-inline:1px}
+#pullOut .cc .meta{font-size:10px}
+.summonPool,.growReset{padding:8px 10px;border:1px solid #485567;border-radius:8px}
+.summonPool summary,.growReset summary{min-height:40px;align-content:center;cursor:pointer}
+#overlay .summonPool p{padding-bottom:8px;font-size:12px}
+.growOverview{display:grid;gap:6px}
+.growFilters{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.growFilters button{min-height:45px;border:1px solid #657488;border-radius:7px;background:#202b38;color:#dddfea;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.growFilters button[aria-pressed=true]{background:#483924;border-color:#b9925e;color:#ffe4ae}
+.growList{gap:7px}
+.growList .item{grid-template-columns:54px minmax(0,1fr) minmax(66px,auto);gap:7px;padding:8px}
+.growList .item.ready{border-color:#96805b}
+.growList .growPortrait{min-height:62px}
+.growList .growName{display:block;min-height:28px;padding:0;border:0;background:none;color:#f4ead8;text-align:left;font:inherit;font-size:14px;font-weight:750;white-space:normal;overflow-wrap:anywhere}
+.growList .growMeta{font-size:11px;color:#d5dbea;font-variant-numeric:tabular-nums}
+.growList .growMeter{margin-top:4px}
+.growList .growUpgrade{min-height:46px;padding:5px 6px;font-size:13px}
+.growList .growState{color:#b2bed1;text-align:center;font-size:11px}
+@media(max-width:350px){.summonActions{gap:5px}.growList .item{grid-template-columns:48px minmax(0,1fr) 65px;gap:6px}.growList .growPortrait{min-width:0}}
 </style>
 </head>
 <body>
@@ -2832,35 +2865,114 @@ function tabDeck(el){
   renderDeck();
 }
 function tabGacha(el){
-  el.innerHTML=`<h2>カード召喚</h2>
-    <p class="note">開発版では宝石を使わず、何回でも召喚できます。<br>LE 12%・GR 20%・SR 30%・BR 38%。<br>${PITY}回以内に必ずLEが出ます（あと${PITY-P.pity}回）。重なったカードはソウルになります。</p>
-    <div class="row" style="margin:6px 0"><button class="btn" id="pull1">1回召喚</button><button class="btn" id="pull10">10回召喚</button></div>
-    <div id="pullOut" aria-live="polite"></div>
-    <details><summary>召喚できるカード</summary>
-    ${RARITIES.slice().reverse().map(r=>`<p><b class="r-${r}">${r}</b>（${Math.round(RATE[r]*100)}%）：${DECK_KEYS.filter(k=>CARDS[k].rarity===r).map(k=>CARDS[k].name+(P.cards[k]?'':'（未入手）')).join('、')}</p>`).join('')}</details>`;
-  const showOut=()=>{if(!lastPull)return;$('pullOut').innerHTML=`<div class="grid pullCards">${lastPull.map(o=>{const c=CARDS[o.k];return `<div class="cc b-${c.rarity} ${o.isNew?'new':''}" style="cursor:default">${cardMetrics(c.cost,P.cards[o.k].lv)}${cardPortrait(c)}<span class="nm">${c.name}</span><span class="meta"><b class="r-${c.rarity}">${c.rarity}</b> · ${o.isNew?'入手！':`ソウル+${o.souls}`}</span></div>`;}).join('')}</div>`;};
-  $('pull1').onclick=()=>{lastPull=pull(1);showMenu('gacha');};
-  $('pull10').onclick=()=>{lastPull=pull(10);showMenu('gacha');};
-  showOut();
+  el.innerHTML=`<section class="summonIntro" aria-labelledby="summonTitle">
+    <h2 id="summonTitle">カード召喚</h2>
+    <p>開発版では回数無制限</p>
+    <strong id="summonPity"></strong>
+    <div class="summonMeter" aria-hidden="true"><span id="summonProgress"></span></div>
+    <div class="summonRates" aria-label="出現率">${[...RARITIES].reverse().map(r=>`<span class="r-${r}">${r} ${Math.round(RATE[r]*100)}%</span>`).join('')}</div>
+  </section>
+  <section id="pullOut" aria-labelledby="pullResultTitle">
+    <h2 id="pullResultTitle">召喚結果</h2>
+    <p id="pullStatus" role="status"></p>
+    <div id="pullCards"></div>
+  </section>
+  <details class="summonPool"><summary>召喚できるカード</summary><div id="summonPool"></div></details>
+  <div class="summonActions">
+    <button class="btn sub" id="pull1" type="button">1回召喚</button>
+    <button class="btn" id="pull10" type="button">10回召喚</button>
+  </div>`;
+  function renderSummon(){
+    setText('summonPity',`LE確定まで あと${PITY-P.pity}回`);
+    $('summonProgress').style.width=`${P.pity/PITY*100}%`;
+    $('summonPool').innerHTML=[...RARITIES].reverse().map(r=>`<p><b class="r-${r}">${r}</b>：${DECK_KEYS.filter(k=>CARDS[k].rarity===r).map(k=>CARDS[k].name+(P.cards[k]?'':'（未入手）')).join('、')}</p>`).join('');
+    if(!lastPull){
+      setText('pullStatus','召喚すると、ここにカードが並びます。');
+      return;
+    }
+    const newCount=lastPull.filter(entry=>entry.isNew).length;
+    const souls=lastPull.reduce((total,entry)=>total+(entry.souls||0),0);
+    setText('pullStatus',`${lastPull.length}枚 · 新規 ${newCount}枚 · ソウル +${souls}`);
+    $('pullCards').innerHTML=`<div class="grid pullCards ${lastPull.length===1?'single':''}">${lastPull.map(o=>{
+      const c=CARDS[o.k];
+      return `<button type="button" class="cc b-${c.rarity}" data-result-card="${o.k}">${cardMetrics(c.cost,P.cards[o.k].lv)}${cardPortrait(c)}<span class="nm">${c.name}</span><span class="meta"><b class="r-${c.rarity}">${c.rarity}</b> · ${o.isNew?'新規入手':`ソウル+${o.souls}`}</span></button>`;
+    }).join('')}</div>`;
+  }
+  function summon(count){
+    lastPull=pull(count);
+    renderSummon();
+    $('pullResultTitle').scrollIntoView({block:'nearest'});
+  }
+  $('pull1').onclick=()=>summon(1);
+  $('pull10').onclick=()=>summon(10);
+  $('pullCards').onclick=event=>{
+    const card=event.target.closest('[data-result-card]');
+    if(card)showCardDetails(card.dataset.resultCard);
+  };
+  renderSummon();
 }
+
+let growReadyOnly=false;
 function tabGrow(el){
+  el.innerHTML=`<section class="growOverview" aria-labelledby="growTitle">
+    <h2 id="growTitle">カード強化</h2>
+    <p>必要なソウルを集めて1レベル強化できます。ゴールド消費なし。</p>
+    <strong id="growCount"></strong>
+  </section>
+  <div class="growFilters" aria-label="育成カードの表示">
+    <button type="button" id="growAll">すべて</button>
+    <button type="button" id="growReady">強化可能</button>
+  </div>
+  <p id="growStatus" role="status"></p>
+  <div class="list growList" id="growList"></div>
+  <details class="growReset"><summary>セーブデータの管理</summary><button type="button" class="btn sub" id="resetBtn">データを最初に戻す</button><p id="resetMsg" role="status"></p></details>`;
   const keys=DECK_KEYS.filter(k=>P.cards[k]).sort((a,b)=>RARITIES.indexOf(CARDS[b].rarity)-RARITIES.indexOf(CARDS[a].rarity));
-  el.innerHTML=`<h2>カード強化</h2><p class="note">ソウルで1レベルずつ上がります。開発版ではゴールドを消費しません。1レベルで体力と攻撃が約8%上がります（最大Lv${MAX_LV}）。</p>
-  <div class="list">${keys.map(k=>{const c=CARDS[k],o=P.cards[k];
-    if(o.lv>=MAX_LV)return `<div class="item"><div class="growPortrait">${cardMetrics(c.cost,o.lv)}${cardPortrait(c)}</div><div><div class="nm"><span class="r-${c.rarity}">${c.rarity}</span> ${c.name}</div><div class="meta">最大レベル・ソウル${o.souls}</div></div><button disabled>MAX</button></div>`;
-    const need=soulNeed(k,o.lv),ok=o.souls>=need;
-    return `<div class="item"><div class="growPortrait">${cardMetrics(c.cost,o.lv)}${cardPortrait(c)}</div><div><div class="nm"><span class="r-${c.rarity}">${c.rarity}</span> ${c.name}</div><div class="meta">ソウル ${o.souls}/${need}</div><div class="bar"><i style="width:${Math.min(100,o.souls/need*100)}%"></i></div></div><button data-up="${k}" ${ok?'':'disabled'}>強化</button></div>`;}).join('')}</div>
-  <div class="row" style="margin-top:10px"><button class="btn sub" id="resetBtn" style="font-size:12px;padding:6px 12px">データを最初に戻す</button></div><p class="note" id="resetMsg"></p>`;
-  el.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{
-    const k=b.dataset.up,o=P.cards[k],need=soulNeed(k,o.lv);
-    if(o.souls<need||o.lv>=MAX_LV)return;
-    o.souls-=need;o.lv++;save();showMenu('grow');
-  });
+  const canUpgrade=k=>{
+    const card=P.cards[k];
+    return card.lv<MAX_LV&&card.souls>=soulNeed(k,card.lv);
+  };
+  function renderGrow(){
+    const ready=keys.filter(canUpgrade);
+    setText('growCount',`強化可能 ${ready.length}枚 ／ 所持 ${keys.length}枚`);
+    $('growAll').setAttribute('aria-pressed',!growReadyOnly);
+    $('growReady').setAttribute('aria-pressed',growReadyOnly);
+    const visible=growReadyOnly?ready:keys;
+    $('growList').innerHTML=visible.length?visible.map(k=>{
+      const c=CARDS[k],o=P.cards[k];
+      const max=o.lv>=MAX_LV,need=max?0:soulNeed(k,o.lv),ok=canUpgrade(k);
+      return `<article class="item ${ok?'ready':''}">
+        <div class="growPortrait">${cardMetrics(c.cost,o.lv)}${cardPortrait(c)}</div>
+        <div>
+          <button type="button" class="growName" data-grow-card="${k}">${c.name}</button>
+          <div class="growMeta">${max?`ソウル ${o.souls}`:`Lv${o.lv} → Lv${o.lv+1} · ソウル ${o.souls}/${need}`}</div>
+          ${max?'':`<div class="growMeter" aria-hidden="true"><span style="width:${Math.min(100,o.souls/need*100)}%"></span></div>`}
+        </div>
+        ${ok?`<button type="button" class="growUpgrade" data-up="${k}" aria-label="${c.name}を強化">強化</button>`:`<span class="growState">${max?'最大Lv':`あと${need-o.souls}`}</span>`}
+      </article>`;
+    }).join(''):'<p>強化できるカードはありません。</p>';
+  }
+  $('growAll').onclick=()=>{growReadyOnly=false;renderGrow();};
+  $('growReady').onclick=()=>{growReadyOnly=true;renderGrow();};
+  $('growList').onclick=event=>{
+    const detail=event.target.closest('[data-grow-card]');
+    if(detail){showCardDetails(detail.dataset.growCard);return;}
+    const button=event.target.closest('[data-up]');
+    if(!button||!canUpgrade(button.dataset.up))return;
+    const k=button.dataset.up,o=P.cards[k];
+    o.souls-=soulNeed(k,o.lv);
+    o.lv++;
+    save();
+    renderGrow();
+    const follow=$('growList').querySelector(`[data-up="${k}"]`)||$('growList').querySelector(`[data-grow-card="${k}"]`);
+    (follow||$('growReady')).focus({preventScroll:true});
+    setText('growStatus',`${CARDS[k].name}をLv${o.lv}に強化しました`);
+  };
   let armed=false;
   $('resetBtn').onclick=()=>{
-    if(!armed){armed=true;$('resetMsg').textContent='もう一度押すと、カード・宝石・ゴールドがすべて最初の状態に戻ります';return;}
-    P=freshProfile();save();lastPull=null;showMenu('battle');
+    if(!armed){armed=true;$('resetMsg').textContent='もう一度押すと、カード・デッキ・通貨が初期状態に戻ります';return;}
+    P=freshProfile();save();lastPull=null;growReadyOnly=false;showMenu('home');
   };
+  renderGrow();
 }
 
 const MATCH_INTRO_SECONDS=3;

@@ -220,7 +220,7 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
   gap: 5px;
 }
 
-.deckLineup .deckSlot, .matchRoster .matchPortrait {
+.deckLineup :is(.deckSlot,.deckLordSlot), .matchRoster .matchPortrait {
   display: grid;
   grid-template-rows: auto 1fr;
   align-content: stretch;
@@ -254,46 +254,80 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
 }
 
 #tabBody .deckSetPicker { min-width: 0; }
+
+.deckLeader {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #6e6250;
+  border-radius: 9px;
+  background: linear-gradient(150deg,#253043,#171e28 75%);
+}
+
+#tabBody .deckLeader h2 { margin-top: 0; }
+.deckLordChoices { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; }
+
+.deckLordChoice {
+  display: grid;
+  grid-template-rows: 42px minmax(24px,auto);
+  min-width: 0;
+  min-height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #667687;
+  border-radius: 6px;
+  background: #17202c;
+  color: #eee7dc;
+  font: 700 clamp(11px,3vw,13px)/1.2 system-ui,sans-serif;
+  cursor: pointer;
+}
+
+.deckLordChoice .portrait { height: 42px; background-position: center 31%; }
+.deckLordChoice > span:last-child { display: grid; place-items: center; padding: 2px; overflow-wrap: anywhere; }
+.deckLordChoice[aria-pressed="true"] {
+  border-color: #e2ad72;
+  background: #443623;
+  color: #fff1d2;
+  box-shadow: 0 0 0 1px #ddaa6ba8;
+}
+.deckLordChoice:focus-visible { outline-offset: -3px; }
+.deckLordPlan { display: grid; gap: 4px; padding: 6px 7px; border-radius: 5px; background: #141b25; }
+.deckLordSpell { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; flex-wrap: wrap; }
+.deckLordSpell strong { color: #f2cd95; font-size: 14px; }
+.deckLordSpell span { color: #d8bdf8; font-size: 12px; }
+#overlay .deckLordPlan p { font-size: 12px; line-height: 1.4; }
+#overlay .deckLordPlan #deckLordPlan { color: #bde4e4; }
+
+.deckPanelHead, .deckCatalogHead {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: start;
+  gap: 5px;
+}
+.deckCatalogHead { align-items: center; }
+#tabBody .deckCatalogHead h2 { margin: 0; }
+.deckJump {
+  display: inline-grid;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 6px;
+  color: #bdeff0;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
 .deckControls {
   position: sticky;
   top: 0;
   z-index: 2;
   min-width: 0;
   display: grid;
-  gap: 5px;
-  padding: 5px 0;
+  gap: 4px;
+  padding-block: 2px;
   background: #161c24;
 }
-
-.deckViews {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 3px;
-  background: #101923;
-  border: 1px solid #4c5c6d;
-  border-radius: 8px;
-}
-
-.deckViews button {
-  min-height: 42px;
-  padding: 5px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  color: #d1dbe1;
-  cursor: pointer;
-}
-
-.deckViews button[aria-pressed="true"] {
-  background: #314251;
-  border-color: #7890a0;
-  color: #fff1da;
-}
-
 #tabBody .deckSwapBar {
   position: static;
   display: flex;
@@ -318,7 +352,15 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
 }
 
 .deckFilters #cardSearch { grid-column: 1/3; grid-row: 1; }
-.deckFilters .ownedFilter { grid-column: 3; grid-row: 1; justify-self: end; padding-inline: 4px; }
+.deckFilters .ownedFilter {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  gap: 4px;
+  padding-inline: 2px;
+  font-size: 12px;
+  white-space: nowrap;
+}
 .deckFilters #cardSort { grid-column: 2/4; }
 .deckFilters :is(input,select) { min-width: 0; max-width: 100%; }
 .deckFilters select { font-size: 16px; }

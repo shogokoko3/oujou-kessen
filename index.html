@@ -845,10 +845,16 @@ function loadDeckSets(profile){
   return profile;
 }
 function selectedDeck(){return P.decks[P.activeDeck];}
-function deckSetPicker(){
-  return `<label class="deckSetPicker">使用デッキ<select id="deckSetSelect">
+function deckSetPicker(label='使用デッキ'){
+  return `<label class="deckSetPicker">${label}<select id="deckSetSelect">
     ${P.decks.map((deck,index)=>`<option value="${index}" ${index===P.activeDeck?'selected':''}>デッキ ${index+1} · ${LORDS[deck.lord].name}</option>`).join('')}
   </select></label>`;
+}
+function saveDeckLord(key){
+  const deck=selectedDeck();
+  deck.lord=key;
+  $('deckSetSelect').selectedOptions[0].textContent=`デッキ ${P.activeDeck+1} · ${LORDS[key].name}`;
+  save();
 }
 function bindDeckSetPicker(tab){
   $('deckSetSelect').onchange=event=>{
@@ -1727,45 +1733,107 @@ function drawHealthGauge(x,y,w,amount,tone){
     ctx.fillRect(x,y,Math.max(1,w*amount),5);
   }
 }
+function healthLabelFits(x,y,w,h,occupied){
+  return !occupied.some(o=>Math.abs(o.x-x)<(o.w+w)/2+2&&Math.abs(o.y-y)<(o.h+h)/2+2);
+}
+function healthGrid(labels,height,reserved){
+  const width=Math.max(...labels.map(label=>label.width));
+  const spots=[];
+  for(let y=height/2+2;y<=H-height/2-2;y+=height+2){
+    for(let x=width/2+2;x<=W-width/2-2;x+=width+2){
+      if(healthLabelFits(x,y,width,height,reserved))spots.push({x,y});
+    }
+  }
+  return spots;
+}
+function placeHealthGrid(labels,spots){
+  for(const label of labels){
+    const {e,base}=label,previous=e.healthBadge;
+    const score=({x,y})=>(x-e.x)**2+(y-base)**2+
+      (previous ? .3*((x-e.x-previous.dx)**2+(y-base-previous.dy)**2) : 0);
+    let best=0,bestScore=score(spots[0]);
+    for(let i=1;i<spots.length;i++){
+      const distance=score(spots[i]);
+      if(distance<bestScore){best=i;bestScore=distance;}
+    }
+    Object.assign(label,spots.splice(best,1)[0]);
+  }
+}
+function layoutUnitHealth(units,reserved){
+  let font=Math.max(16,boardLabelFont+1),height=font+10;
+  const hard=reserved.filter(o=>!o.soft),occupied=[...hard],preferred=[...reserved];
+  ctx.font=`800 ${font}px system-ui,sans-serif`;
+  const labels=[...units].sort((a,b)=>a.id-b.id).map(e=>{
+    const hp=String(Math.max(0,Math.ceil(e.hp)));
+    const width=Math.max(27,Math.ceil(ctx.measureText(hp).width)+10);
+    const base=e.y+Math.max(8,e.r*.9)+8;
+    return {e,hp,width,base};
+  });
+  const waiting=[];
+  for(const label of labels){
+    const {e,width,base}=label;
+    const cached=e.healthBadge;
+    const offsets=[[0,0],[0,-(e.r*2+height+8)],
+      [-width*.78,-height*.38],[width*.78,-height*.38],
+      [-width*.68,height*.42],[width*.68,height*.42],[0,height+1],
+      [-width*.87,-height*1.55],[width*.87,-height*1.55]];
+    if(cached&&Math.abs(cached.dx)<=width+8&&Math.abs(cached.dy)<=height*2+e.r)
+      offsets.unshift([cached.dx,cached.dy]);
+    const candidates=offsets.map(([dx,dy])=>({
+      x:clamp(e.x+dx,width/2+2,W-width/2-2),y:clamp(base+dy,height/2+2,H-height/2-2)
+    }));
+    const fits=list=>candidates.find(({x,y})=>healthLabelFits(x,y,width,height,list));
+    const spot=fits(preferred)||fits(occupied);
+    if(!spot){waiting.push(label);continue;}
+    Object.assign(label,spot);
+    const bounds={...spot,w:width,h:height};
+    occupied.push(bounds);
+    preferred.push(bounds);
+  }
+  if(!waiting.length)return {font,height,labels};
+  const nearbySpots=healthGrid(waiting,height,occupied);
+  if(nearbySpots.length>=waiting.length){
+    placeHealthGrid(waiting,nearbySpots);
+    return {font,height,labels};
+  }
+  // When a crowd fills the nearby rows, give every unit a numeric slot on the board.
+  let grid;
+  do{
+    height=font+7;
+    ctx.font=`800 ${font}px system-ui,sans-serif`;
+    for(const label of labels)label.width=Math.max(font*1.5,Math.ceil(ctx.measureText(label.hp).width)+font*.47);
+    grid=healthGrid(labels,height,hard);
+    if(grid.length<labels.length)font*=.9;
+  }while(grid.length<labels.length);
+  placeHealthGrid(labels,grid);
+  return {font,height,labels};
+}
 function paintUnitHealth(units,reserved){
-  const font=Math.max(16,boardLabelFont+1),height=font+12;
+  if(!units.length)return;
   ctx.save();
+  const {font,height,labels}=layoutUnitHealth(units,reserved);
   ctx.font=`800 ${font}px system-ui,sans-serif`;
   ctx.textAlign='center';ctx.textBaseline='middle';
-  const labels=[],compact=[];
-  const candidates=[...units].sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp||b.r-a.r);
-  for(const e of candidates){
-    const hp=String(Math.max(0,Math.ceil(e.hp)));
-    const ratio=clamp(e.hp/e.maxHp,0,1);
-    const color=e.team===0?'#7ef3ab':'#ff8585';
-    const width=Math.max(29,e.r*1.35+12,Math.ceil(ctx.measureText(hp).width)+12);
-    const base=e.y+Math.max(8,e.r*.9)+8;
-    const spots=[[e.x,base],[e.x,base+height*.72],
-      [e.x-width*.64,base],[e.x+width*.64,base]]
-      .map(([x,y])=>({x:clamp(x,width/2+2,W-width/2-2),y:clamp(y,height/2+2,H-height/2-2)}));
-    const spot=spots.find(({x,y})=>!reserved.some(o=>
-      Math.abs(o.x-x)<(o.w+width)/2+2&&Math.abs(o.y-y)<(o.h+height)/2+2));
-    if(!spot){
-      compact.push({x:clamp(e.x-width/2,2,W-width-2),y:clamp(base-3,2,H-7),width,ratio,color});
-      continue;
-    }
-    reserved.push({x:spot.x,y:spot.y,w:width,h:height});
-    labels.push({e,x:spot.x,y:spot.y,hp,width,base,ratio,color});
+  for(const {e,x,y,width,base} of labels){
+    e.healthBadge={dx:x-e.x,dy:y-base};
+    if(Math.abs(x-e.x)<=5&&Math.abs(y-base)<=5)continue;
+    const anchorY=e.y+e.r*.64;
+    const edgeX=clamp(e.x,x-width/2+1,x+width/2-1);
+    const edgeY=y+(anchorY<y?-height/2:height/2);
+    ctx.strokeStyle=e.team===0?'#7ef3abb7':'#ff8585b7';
+    ctx.lineWidth=1.1;
+    ctx.beginPath();ctx.moveTo(e.x,anchorY);ctx.lineTo(edgeX,edgeY);ctx.stroke();
   }
-  for(const gauge of compact)drawHealthGauge(gauge.x,gauge.y,gauge.width,gauge.ratio,gauge.color);
-  for(const {e,x,y,hp,width,base,ratio,color} of labels){
+  for(const {e,x,y,hp,width} of labels){
+    reserved.push({x,y,w:width,h:height});
     const left=x-width/2,top=y-height/2;
-    if(Math.abs(x-e.x)>5||y-base>5){
-      ctx.strokeStyle=color;ctx.lineWidth=1.25;
-      ctx.beginPath();ctx.moveTo(e.x,e.y+e.r*.64);ctx.lineTo(x,top);ctx.stroke();
-    }
     ctx.fillStyle='#111822f2';ctx.strokeStyle=e.team===0?'#487d64':'#986473';ctx.lineWidth=1.25;
     ctx.beginPath();ctx.roundRect(left,top,width,height,4);ctx.fill();ctx.stroke();
-    ctx.fillStyle='#fff5eb';ctx.fillText(hp,x,top+font*.59+1);
-    drawHealthGauge(left+3,top+height-8,width-6,ratio,color);
+    ctx.fillStyle='#fff5eb';ctx.fillText(hp,x,top+font*.60+.5);
+    drawHealthGauge(left+2,top+height-6,width-4,clamp(e.hp/e.maxHp,0,1),e.team===0?'#7ef3ab':'#ff8585');
     if(e.shield>0){
       ctx.fillStyle='#aeeefd';
-      ctx.fillRect(left+3,top+height-10,(width-6)*clamp(e.shield/e.maxHp,0,1),2);
+      ctx.fillRect(left+2,top+height-7.5,(width-4)*clamp(e.shield/e.maxHp,0,1),1.5);
     }
   }
   ctx.restore();
@@ -2826,10 +2894,10 @@ function draw(){
     const attacking=e.attackPose&&G.t-e.attackPose.at<.3;
     if(image?.naturalWidth&&(cue||attacking)){
       const [w,h]=spriteSize(e,image);
-      labelReservations.push({x:e.x+poseX,y:e.y+poseY-h*.36,w:w*.94,h:h*.88});
+      labelReservations.push({x:e.x+poseX,y:e.y+poseY-h*.36,w:w*.94,h:h*.88,soft:true});
       const angle=cue?.angle??e.attackPose.angle;
       const reach=e.r+15;
-      labelReservations.push({x:e.x+Math.cos(angle)*reach,y:e.y+Math.sin(angle)*reach-7,w:29,h:27});
+      labelReservations.push({x:e.x+Math.cos(angle)*reach,y:e.y+Math.sin(angle)*reach-7,w:29,h:27,soft:true});
     }
     ctx.save();ctx.translate(poseX,poseY);
     if(e.isStruct){
@@ -2858,7 +2926,7 @@ function draw(){
     if(f.kind==='strike'){
       if(k<.5){
         const radius=clamp(f.r*.52,10,21);
-        labelReservations.push({x:f.x,y:f.y,w:radius*2.2,h:radius*2.25});
+        labelReservations.push({x:f.x,y:f.y,w:radius*2.2,h:radius*2.25,soft:true});
       }
       const eased=1-(1-k)**2;
       const custom=!reducedEffects&&(window.CombatBallistics?.paintContact(ctx,f,eased)||
@@ -2872,7 +2940,7 @@ function draw(){
     else if(f.kind==='arrival'){window.CombatMagic?.paintArrival(ctx,f,k);}
     else if(f.kind==='manaGain'){
       const label=window.CombatMagic?.paintManaGain(ctx,f,k);
-      if(label)labelReservations.push(label);
+      if(label)labelReservations.push({...label,soft:true});
     }
     else if(f.kind==='release'){paintRelease(f,k);}
     else if(f.kind==='swing'){if(!reducedEffects)paintSwing(f,k);}
@@ -2912,12 +2980,9 @@ function draw(){
   const aim=sel&&G.hover?placementState(sel,G.hover):null;
   const aimLabelY=aim?clamp(G.hover.y-(aim.ok&&sel!=='lord'&&CARDS[sel].type!=='spell'?61:29),13,H-14):0;
   if(aim)labelReservations.push({x:clamp(G.hover.x,64,W-64),y:aimLabelY,w:128,h:boardLabelFont+8});
-  for(const {e,frozen} of fortTags)fortHealth(e,frozen,labelReservations);
-  paintUnitHealth(healthUnits,labelReservations);
-  paintStatusTags(statusTags,labelReservations);
-  if(sel&&G.hover){
+  if(aim){
     const isLord=sel==='lord';
-    const {ok,radius,reason}=aim;
+    const {ok,radius}=aim;
     const x=G.hover.x,y=G.hover.y;
     const color=ok?'#a7eefa':'#ff9a90';
     const ghost=!isLord&&CARDS[sel].type!=='spell'?battleSprite(sel):null;
@@ -2939,9 +3004,11 @@ function draw(){
       ctx.drawImage(ghost,x-width/2,y-height+3,width,height);
     }
     ctx.restore();
-    fieldLabel(reason,x,aimLabelY,{font:boardLabelFont,max:115,color});
-    ctx.globalAlpha=1;
   }
+  for(const {e,frozen} of fortTags)fortHealth(e,frozen,labelReservations);
+  paintUnitHealth(healthUnits,labelReservations);
+  paintStatusTags(statusTags,labelReservations);
+  if(aim)fieldLabel(aim.reason,G.hover.x,aimLabelY,{font:boardLabelFont,max:115,color:aim.ok?'#a7eefa':'#ff9a90'});
 }
 
 /* ---------- 対戦UI ---------- */
@@ -3285,8 +3352,7 @@ function tabBattle(el){
     P.mode=button.dataset.mode;save();updateMatchSelection();
   });
   el.querySelectorAll('[data-lord]').forEach(button=>button.onclick=()=>{
-    selectedDeck().lord=button.dataset.lord;save();
-    $('deckSetSelect').selectedOptions[0].textContent=`デッキ ${P.activeDeck+1} · ${LORDS[selectedDeck().lord].name}`;
+    saveDeckLord(button.dataset.lord);
     updateMatchSelection();
   });
   bindDeckSetPicker('battle');
@@ -3487,17 +3553,46 @@ function compareDeckCards(a,b,sort,selected){
   }
   return order||catalogOrder.get(a)-catalogOrder.get(b);
 }
-let deckView='lineup';
+const LORD_DECK_PLANS={
+  inspire:'突撃や近接の使い魔で攻め、遠距離・対空カードで援護する編成。',
+  frost:'凍結で敵を止め、範囲攻撃や一撃の重い使い魔を合わせる編成。',
+  guard:'体力の高い前衛にバリアを張り、後衛から攻撃する編成。',
+  tide:'敵を押し流して距離を取り、水中の使い魔と遠距離攻撃で守る編成。'
+};
 function tabDeck(el){
   const deck=selectedDeck();
   let slots=[...(deck.draft||deck.cards)];
   let outgoing=null,incoming=null,lastDeck=null;
   const selected=new Set(slots);
-  el.innerHTML=`${deckSetPicker()}
-    <div class="deckControls">
-      <div class="deckViews" role="group" aria-label="デッキの表示">
-        <button type="button" id="showDeckLineup" aria-controls="deckPanel">編成</button>
-        <button type="button" id="browseDeckCards" aria-controls="cardCatalog">カード一覧</button>
+  el.innerHTML=`${deckSetPicker('編集するデッキ')}
+    <section class="deckLeader" aria-labelledby="deckLeaderTitle">
+      <h2 id="deckLeaderTitle">ロードを選ぶ</h2>
+      <div class="deckLordChoices" role="group" aria-label="使用するロード">
+        ${Object.entries(LORDS).map(([key,lord])=>`<button type="button" class="deckLordChoice" data-deck-lord="${key}" aria-pressed="false">
+          ${cardPortrait(CARDS[lord.card])}<span>${lord.name}</span>
+        </button>`).join('')}
+      </div>
+      <div class="deckLordPlan" aria-live="polite">
+        <div class="deckLordSpell"><strong id="deckLordSpell"></strong><span id="deckLordMana"></span></div>
+        <p id="deckLordEffect"></p>
+        <p id="deckLordPlan"></p>
+      </div>
+    </section>
+    <section class="deckPanel" id="deckPanel" aria-label="現在の編成">
+      <header class="deckPanelHead">
+        <div class="deckSummary"><strong id="deckCount"></strong><span id="deckStats"></span></div>
+        <a class="deckJump" id="browseDeckCards" href="#catalogHeading">カード一覧へ</a>
+      </header>
+      <div class="deckLineup" id="deckLineup">
+        ${Array.from({length:7},(_,i)=>`<button type="button" class="deckSlot" data-slot="${i}" aria-pressed="false"></button>`).join('')}
+        <button type="button" class="deckLordSlot" id="deckLordSlot"></button>
+      </div>
+      <button type="button" id="discardDraft" class="btn sub" hidden>保存済みの編成に戻す</button>
+    </section>
+    <div class="deckControls" id="catalogHeading">
+      <div class="deckCatalogHead">
+        <h2 id="catalogTitle">カード一覧</h2>
+        <a class="deckJump" id="jumpToDeck" href="#deckPanel">編成欄へ</a>
       </div>
       <div class="deckSwapBar" id="deckSwapBar" hidden>
         <p id="deckMsg" role="status"></p>
@@ -3505,15 +3600,7 @@ function tabDeck(el){
         <button type="button" id="undoSwap" class="btn sub" hidden>交換を戻す</button>
       </div>
     </div>
-    <section class="deckPanel" id="deckPanel" aria-label="現在の編成">
-      <div class="deckSummary"><strong id="deckCount"></strong><span id="deckStats"></span></div>
-      <div class="deckLineup" id="deckLineup">
-        ${Array.from({length:7},(_,i)=>`<button type="button" class="deckSlot" data-slot="${i}" aria-pressed="false"></button>`).join('')}
-        <div class="deckLordSlot" id="deckLordSlot"></div>
-      </div>
-      <button type="button" id="discardDraft" class="btn sub" hidden>保存済みの編成に戻す</button>
-    </section>
-    <section class="cardCatalog" id="cardCatalog" aria-label="カード一覧">
+    <section class="cardCatalog" id="cardCatalog" aria-labelledby="catalogTitle">
       <div class="deckFilters">
         <input id="cardSearch" type="search" placeholder="名前・効果で検索" aria-label="カード検索">
         <select id="cardFilter" aria-label="カードの種類"><option value="">全種類</option><option value="unit">使い魔</option><option value="spell">スペル</option><option value="building">タワー</option></select>
@@ -3540,17 +3627,34 @@ function tabDeck(el){
   const catalog=$('cardCatalog');
   const entries=[...catalog.querySelectorAll('.deckEntry')];
   const actions=[...catalog.querySelectorAll('.catalogSelect')];
-  function showDeckView(view,scroll=true){
-    deckView=view;
-    const lineupVisible=view==='lineup';
-    $('deckPanel').hidden=!lineupVisible;
-    catalog.hidden=lineupVisible;
-    $('showDeckLineup').setAttribute('aria-pressed',lineupVisible);
-    $('browseDeckCards').setAttribute('aria-pressed',!lineupVisible);
-    if(scroll)$('overlay').scrollTop=0;
+  function scrollToDeckArea(id,focus){
+    $(id).scrollIntoView({block:'start'});
+    focus?.focus({preventScroll:true});
   }
-  $('showDeckLineup').onclick=()=>showDeckView('lineup');
-  $('browseDeckCards').onclick=()=>showDeckView('catalog');
+  $('browseDeckCards').onclick=event=>{
+    event.preventDefault();
+    scrollToDeckArea('catalogHeading',$('jumpToDeck'));
+  };
+  $('jumpToDeck').onclick=event=>{
+    event.preventDefault();
+    scrollToDeckArea('deckPanel',$('browseDeckCards'));
+  };
+  const lordChoices=[...el.querySelectorAll('[data-deck-lord]')];
+  function renderDeckLord(){
+    const lord=LORDS[deck.lord];
+    for(const button of lordChoices)button.setAttribute('aria-pressed',button.dataset.deckLord===deck.lord);
+    $('deckLordSpell').textContent=lord.spell;
+    $('deckLordMana').textContent=`マナ ${lord.cost}`;
+    $('deckLordEffect').textContent=lord.desc;
+    $('deckLordPlan').textContent=LORD_DECK_PLANS[deck.lord];
+  }
+  for(const button of lordChoices)button.onclick=()=>{
+    if(deck.lord===button.dataset.deckLord)return;
+    saveDeckLord(button.dataset.deckLord);
+    renderDeckLord();
+    renderDeck();
+  };
+  $('deckLordSlot').onclick=()=>showCardDetails(LORDS[deck.lord].card);
   function filterDeck(){
     const {search,type,owned}=browseFilters;
     const term=search.trim().toLowerCase();
@@ -3604,6 +3708,7 @@ function tabDeck(el){
     for(const card of cards){total+=card.cost;counts[card.type]++;}
     $('deckCount').textContent=`編成 ${slots.length}/7枚 ＋ 専用1枚`;
     $('deckStats').textContent=`平均マナ ${(total/cards.length).toFixed(1)} · 使い魔 ${counts.unit} / スペル ${counts.spell} / タワー ${counts.building}`;
+    $('deckLordSlot').setAttribute('aria-label',`${lordCard.name}の詳細（ロード専用）`);
     $('deckLordSlot').innerHTML=`${cardMetrics(lordCard.cost,P.cards[lordKey]?.lv)}${cardPortrait(lordCard)}<span class="slotName">${lordCard.name}</span><small>ロード専用</small>`;
     for(const button of lineup.querySelectorAll('[data-slot]')){
       const key=slots[Number(button.dataset.slot)];
@@ -3647,23 +3752,20 @@ function tabDeck(el){
     renderDeck(`${CARDS[from].name} → ${CARDS[to].name}${slots.length===7?' を保存しました':' に交換しました'}`);
     if(browseFilters.sort==='default')sortDeck();
   }
-  function selectSlot(key){
+  function selectSlot(key,fromLineup){
     if(incoming){replaceCard(key,incoming);return;}
     outgoing=outgoing===key?null:key;
     renderDeck();
-    if(outgoing&&deckView==='lineup'){
-      showDeckView('catalog');
-      $('browseDeckCards').focus({preventScroll:true});
-    }
+    if(outgoing&&fromLineup)scrollToDeckArea('catalogHeading',$('jumpToDeck'));
   }
   lineup.addEventListener('click',event=>{
     const button=event.target.closest('[data-slot]');
     const key=button?slots[Number(button.dataset.slot)]:null;
-    if(key)selectSlot(key);
+    if(key)selectSlot(key,true);
   });
   for(const button of actions)button.onclick=()=>{
     const key=button.dataset.k;
-    if(selected.has(key)){selectSlot(key);return;}
+    if(selected.has(key)){selectSlot(key,false);return;}
     if(outgoing){replaceCard(outgoing,key);return;}
     if(slots.length<7){
       lastDeck=null;
@@ -3675,8 +3777,7 @@ function tabDeck(el){
     }
     incoming=key;
     renderDeck();
-    showDeckView('lineup');
-    lineup.querySelector('[data-slot]:not(:disabled)')?.focus({preventScroll:true});
+    scrollToDeckArea('deckPanel',lineup.querySelector('[data-slot]:not(:disabled)'));
   };
   $('cancelSwap').onclick=()=>{outgoing=null;incoming=null;renderDeck();};
   $('undoSwap').onclick=()=>{
@@ -3687,7 +3788,7 @@ function tabDeck(el){
   };
   $('discardDraft').onclick=()=>{delete deck.draft;save();showMenu('deck');};
   bindDeckSetPicker('deck');
-  showDeckView(deckView,false);
+  renderDeckLord();
   renderDeck();
   sortDeck();
   filterDeck();

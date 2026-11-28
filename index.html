@@ -297,7 +297,7 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 #tryCard{margin-bottom:9px}
 #practiceBar{display:flex;gap:5px;justify-content:center}
 #practiceBar button{font:inherit;font-size:12px;min-height:40px;white-space:nowrap;background:#283440;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:5px 6px}
-#battleHud.practice #c{width:min(100%,max(210px,calc((100dvh - 280px) * 4 / 7)))}
+#battleHud.practice #c{width:min(100%,max(210px,calc((100dvh - 302px) * 4 / 7)))}
 #battleHud.practice #hand .card{flex:0 0 110px}
 #practiceBar button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 #battleHud.practice .team{min-height:38px}
@@ -1471,11 +1471,11 @@ function battleSprite(key){
 }
 function spriteSize(e,image){
   const card=CARDS[e.key],group=card?.count||1;
-  const height=e.isStruct?Math.max(39,e.r*2.9):
-    group>=8?Math.max(24,e.r*2.75):group>=3?Math.max(31,e.r*2.9):
-    Math.max(40,e.r*3.05);
+  const height=e.isStruct?Math.max(46,e.r*3.05):
+    group>=8?Math.max(24,e.r*2.75):group>=3?Math.max(35,e.r*3.05):
+    Math.max(51,e.r*3.35);
   const aspect=image.naturalWidth/image.naturalHeight;
-  const width=Math.min(e.air?e.r*4.8:height*1.33,height*aspect);
+  const width=Math.min(e.air?Math.max(64,e.r*5.2):height*1.33,height*aspect);
   return [width,width/aspect];
 }
 function structureArt(e,frozen){

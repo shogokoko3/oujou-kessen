@@ -248,7 +248,7 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 
 #app.playing{width:min(100%,450px);padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 #battleHud{display:grid;gap:5px}
-#battleHud #c{width:min(100%,calc(max(210px,100dvh - 242px) * 4 / 7));margin:auto}
+#battleHud #c{width:min(100%,max(260px,calc((100dvh - 245px) * 4 / 7)));margin:auto}
 #top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;padding:0 0 3px}
 .team{min-height:52px;padding:5px 8px;font-size:12px}
 .team.ally{text-align:right}
@@ -275,6 +275,25 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 .pullCards .cc{box-shadow:0 4px 13px #080e1690}
 @media(max-width:380px){#hand .card{height:74px}#next{width:42px}.team{padding-inline:5px}}
 .item > .portrait{width:34px;height:36px;border-radius:5px;border:1px solid var(--line)}
+.battleClock{display:grid;justify-items:center;gap:3px}
+#pauseMatch{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--text);min-height:30px;padding:2px 8px;cursor:pointer}
+#pauseDialog{width:min(calc(100% - 24px),355px);background:var(--panel);color:var(--text);border:1px solid var(--gold);border-radius:12px;padding:18px}
+#pauseDialog::backdrop{background:#070b14d4}
+#pauseDialog h2{font-size:17px;margin:0 0 14px}
+#pauseDialog .btn{width:100%}
+.matchStart{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;padding:10px;border:1px solid #5f594c;border-radius:8px;background:#232a32}
+.matchStart strong{font-size:14px}
+.matchStart .draftNotice{grid-column:1/-1;color:var(--gold)}
+.deckLineup{display:flex;flex-wrap:wrap;gap:5px}
+.deckLineup button{display:flex;gap:6px;align-items:center;min-height:39px;padding:5px 8px;border-radius:6px;border:1px solid #548384;background:#20373d;color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.deckLineup button span{font-size:16px;color:#eec692}
+.deckEntry .cc .nm{white-space:normal;overflow-wrap:anywhere;min-height:28px}
+.deckEntry div.cc{cursor:default}
+@media(max-width:340px){.matchStart{grid-template-columns:1fr}}
+.deckFilters .ownedFilter{display:flex;align-items:center;gap:5px;font-size:13px;min-height:40px}
+.deckFilters .ownedFilter input{flex:none;min-height:auto;width:17px;height:17px;accent-color:var(--gold)}
+#pauseDialog .abandonMatch{margin-top:12px}
+#pauseDialog .abandonMatch p{color:var(--sub);font-size:14px}
 </style>
 </head>
 <body>
@@ -282,7 +301,7 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
   <div id="battleHud" inert>
   <div id="top">
     <div class="team enemy"><span>敵陣</span> <span class="stars" id="enemyStars">★0</span><span class="lordName" id="enemyLord"></span><span class="technique" id="technique1"></span></div>
-    <span id="timer">3:00</span>
+    <div class="battleClock"><span id="timer">3:00</span><button type="button" id="pauseMatch">一時停止</button></div>
     <div class="team ally"><span>自陣</span> <span class="stars" id="myStars">★0</span><span class="technique" id="technique0"></span></div>
   </div>
   <canvas id="c" aria-label="対戦盤面"></canvas>
@@ -297,6 +316,11 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
   </div>
   </div>
   <main id="overlay"></main>
+  <dialog id="pauseDialog" aria-labelledby="pauseTitle">
+    <h2 id="pauseTitle">対戦を一時停止しました</h2>
+    <form method="dialog"><button class="btn" autofocus>対戦に戻る</button></form>
+    <details class="abandonMatch"><summary>対戦を終了する</summary><p>この対戦を終了すると報酬はありません。</p><button type="button" class="btn sub" id="leaveMatch">対戦を終了してメニューへ</button></details>
+  </dialog>
   <dialog id="cardDialog" aria-labelledby="cardDetailName">
     <div id="cardDetailArt"></div>
     <h2 id="cardDetailName"></h2>
@@ -1105,6 +1129,7 @@ function grantRewards(res){
 function endGame(res,why){
   if(G.over)return;
   G.over=true;
+  $('battleHud').inert=true;
   const {R,got}=grantRewards(res);
   const title=res==='win'?'勝利！':res==='lose'?'敗北…':'引き分け';
   const ov=$('overlay');
@@ -1242,7 +1267,7 @@ function structureArt(e,frozen){
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(core?'本陣':'砦',0,-r*.13);
   ctx.restore();
 }
-function unitArt(e,frozen){
+function unitArt(e,frozen,showName){
   const card=CARDS[e.key], image=card&&fieldArt[individualArt.get(card)||cardMotif(card)];
   const r=e.r-1;
   ctx.save();ctx.beginPath();ctx.arc(e.x,e.y,r,0,Math.PI*2);ctx.clip();
@@ -1251,7 +1276,7 @@ function unitArt(e,frozen){
   ctx.restore();
   ctx.strokeStyle=frozen?'#c7edff':e.flash>0?'#fff3df':e.team===0?'#84d3dd':'#ef9b9a';
   ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,r,0,Math.PI*2);ctx.stroke();
-  fieldLabel(shortUnitName(e.key),e.x,e.y+r+4,{font:10,max:48});
+  if(showName)fieldLabel(shortUnitName(e.key),e.x,e.y+r+4,{font:12,max:52});
 }
 function strokePath(points){
   ctx.beginPath();ctx.moveTo(...points[0]);
@@ -1484,6 +1509,7 @@ function draw(){
       ctx.globalAlpha=1;
     }
   }
+  const shownNames=new Set();
   const ents=G.ents.slice().sort((a,b)=>(a.air-b.air)||(a.y-b.y));
   for(const e of ents){
     if(!e.alive){
@@ -1498,12 +1524,15 @@ function draw(){
     const spawning=G.t<e.spawnUntil,sub=submerged(e);
     ctx.globalAlpha=spawning?0.45:sub?0.35:e.cloneOf?0.55:1;
     const frozen=G.t<e.stunUntil&&e.stunKind==='ice';
+    const nameKey=e.team+':'+e.key;
+    const showName=!shownNames.has(nameKey);
+    shownNames.add(nameKey);
     const [poseX,poseY]=artOffset(e);
     ctx.save();ctx.translate(poseX,poseY);
     if(e.isStruct){
       const s=e.r*2;
       if(e.kind==='tower'||e.kind==='core')structureArt(e,frozen);
-      else unitArt(e,frozen);
+      else unitArt(e,frozen,showName);
       if(e.lv&&e.kind==='core'){ctx.fillStyle='#000a';ctx.fillRect(e.x-e.r-2,e.y-e.r-2,22,13);ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.fillText('Lv'+e.lv,e.x-e.r+9,e.y-e.r+5);}
       if(e.locked)fieldLabel('保護',e.x,e.y-e.r-4,{font:9,color:'#ead19a'});
       if(frozen)fieldLabel('凍結',e.x,e.y-e.r-15,{font:9,color:'#b3e5ff'});
@@ -1514,7 +1543,7 @@ function draw(){
       ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.fill();
       if(e.shield>0){ctx.strokeStyle='#7cf0c0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+3,0,7);ctx.stroke();}
       if(G.t<e.buffUntil){ctx.strokeStyle='#ffd166';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.stroke();}
-      unitArt(e,frozen);
+      unitArt(e,frozen,showName);
       const status=G.t<e.stunUntil?(frozen?'凍結':'停止'):sub?'潜水':e.asleep?'睡眠':e.charged?'突撃':'';
       if(status)fieldLabel(status,e.x,e.y-e.r-15,{font:9,color:'#b3e5ff'});
       if(e.hp<e.maxHp||e.shield>0)hpBar(e,e.r*2+4,-e.r-8);
@@ -1606,8 +1635,8 @@ function renderHand(){
   s.hand.forEach(k=>{
     const b=document.createElement('button');b.className='card rank-'+CARDS[k].rarity+(CARDS[k].lord?' lordc':'');b.dataset.key=k;b.innerHTML=cardHTML(k,s.levels[k]);
     bindCardDrag(b,k);
-    b.onclick=ev=>{if(G.over||(b.dataset.dragged==='true'&&ev.detail>0))return;G.selected=G.selected===k?null:k;
-      if(G.selected){$('info').textContent=`${CARDS[k].name}：${CARDS[k].desc}`;infoTimer=99;}
+    b.onclick=ev=>{if(G.over||G.paused||(b.dataset.dragged==='true'&&ev.detail>0))return;G.selected=G.selected===k?null:k;
+      if(G.selected){$('info').textContent=`${CARDS[k].name} · マナ${CARDS[k].cost}　配置先をタップ`;infoTimer=0;}
       else $('info').textContent=DEFAULT_INFO;
       updateUI();};
     $('hand').appendChild(b);
@@ -1624,13 +1653,13 @@ function updateUI(){
     b.setAttribute('aria-pressed',b.dataset.key===G.selected);
     b.classList.toggle('poor',CARDS[b.dataset.key].cost>s.mana);
   }
-  const lb=$('lordBtn'),ready=s.lordCd<=0;
-  lb.classList.toggle('ready',ready&&s.mana>=L.cost);
+  const lb=$('lordBtn'),ready=s.lordCd<=0,cost=s.freeLord?0:L.cost;
+  lb.classList.toggle('ready',ready&&s.mana>=cost);
   lb.classList.toggle('sel',G.selected==='lord');
   lb.setAttribute('aria-pressed',G.selected==='lord');
   const pct=(1-s.lordCd/L.cd)*100;
   lb.style.background=ready?'#5a4510':`linear-gradient(90deg,#4a3a12 ${pct}%,#2f3649 ${pct}%)`;
-  lb.innerHTML=`${L.spell}<br>マナ${L.cost}${ready?'':` ・あと${Math.ceil(s.lordCd)}秒`}`;
+  lb.innerHTML=`${L.spell}<br>マナ${cost}${ready?'':` ・あと${Math.ceil(s.lordCd)}秒`}`;
   const tm=Math.max(0,Math.ceil(G.time));
   $('timer').textContent=(G.overtime?'延長 ':'')+`${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`;
   $('timer').classList.toggle('rush',!G.overtime&&G.time<=60);
@@ -1638,12 +1667,25 @@ function updateUI(){
   $('myStars').textContent='★'+G.sides[0].stars;
   $('enemyStars').textContent='★'+G.sides[1].stars;
 }
+$('pauseMatch').onclick=()=>{
+  if(!G||G.over||G.paused||handDrag)return;
+  G.paused=true;
+  $('pauseDialog').querySelector('details').open=false;
+  $('pauseDialog').showModal();
+};
+$('pauseDialog').addEventListener('close',()=>{if(G)G.paused=false;});
+$('leaveMatch').onclick=()=>{
+  if(!G?.paused)return;
+  G=null;
+  $('pauseDialog').close();
+  showMenu('battle');
+};
 function toWorld(ev){const r=cv.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H};}
 let handDrag=null;
 function inBoard(p){return p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H;}
 function bindCardDrag(button,key){
   button.addEventListener('pointerdown',ev=>{
-    if(!G||G.over||handDrag||!ev.isPrimary||ev.button!==0)return;
+    if(!G||G.over||G.paused||handDrag||!ev.isPrimary||ev.button!==0)return;
     button.dataset.dragged='false';
     handDrag={id:ev.pointerId,x:ev.clientX,y:ev.clientY,game:G,active:false};
     button.setPointerCapture(ev.pointerId);
@@ -1688,7 +1730,7 @@ function bindCardDrag(button,key){
 cv.addEventListener('pointermove',ev=>{if(G&&!handDrag)G.hover=toWorld(ev);});
 cv.addEventListener('pointerleave',()=>{if(G)G.hover=null;});
 cv.addEventListener('pointerdown',ev=>{
-  if(!G||G.over||handDrag)return;
+  if(!G||G.over||G.paused||handDrag)return;
   const p=toWorld(ev);G.hover=p;
   if(!G.selected){setInfo('先に下のカードかロードスペルを選んでください');return;}
   if(G.selected==='lord')castLord(0,p.x,p.y);
@@ -1699,7 +1741,7 @@ $('lordBtn').onclick=()=>{
   if(!G||G.over)return;
   const L=LORDS[G.sides[0].lord];
   G.selected=G.selected==='lord'?null:'lord';
-  if(G.selected){$('info').textContent=`${L.spell}：${L.desc} 使う場所をタップ`;infoTimer=99;}
+  if(G.selected){$('info').textContent=L.spell+'：発動位置をタップ';infoTimer=0;}
   else $('info').textContent=DEFAULT_INFO;
   updateUI();
 };
@@ -1742,14 +1784,18 @@ function showMenu(tab){
   ({battle:tabBattle,deck:tabDeck,gacha:tabGacha,grow:tabGrow})[menuTab]($('tabBody'));
 }
 function tabBattle(el){
-  el.innerHTML=`<h2>対戦モード</h2>
+  el.innerHTML=`<div class="matchStart">
+    <div><strong id="matchSelection"></strong><p>所要時間 約3分</p></div>
+    <button class="btn startButton" id="startMatch">AIと対戦する</button>
+    ${P._draft?`<p class="draftNotice">編集中の変更は未保存です。このまま始めると、保存済みの編成で対戦します。</p>`:''}
+  </div><h2>対戦モード</h2>
   <div class="modePick">
     <button data-mode="normal" aria-pressed="${P.mode==='normal'}" class="${P.mode==='normal'?'on':''}"><b>通常戦</b><span>育てたカードのレベルで戦う。相手はデッキの平均レベルに合わせて選ばれる。</span></button>
     <button data-mode="tourn" aria-pressed="${P.mode==='tourn'}" class="${P.mode==='tourn'?'on':''}"><b>大会戦</b><span>全員のレベルを揃える（BR・SRはLv6、GRはLv5、LEはLv4）。腕前だけの勝負。</span></button>
   </div>
   <h2>ロード</h2>
   <div class="lordPick">${Object.entries(LORDS).map(([k,L])=>{const c=CARDS[L.card];return `<button data-lord="${k}" aria-pressed="${k===lordChoice}"><b> ${L.name}</b><span class="spellName">${L.spell} · マナ${L.cost} · ${L.cd}秒ごと</span><span>${L.desc}</span><span>専用カード：${c.name}（Lv${P.cards[L.card]?.lv??'-'}）</span></button>`;}).join('')}</div>
-  <button class="btn startButton" id="startMatch">AIと対戦する</button>
+
   <details><summary>遊び方</summary><ul>
     <li>相手の<b>本陣</b>を壊せば勝ち。本陣は、左右の<b>砦</b>のどちらかを壊すまで守られています。</li>
     <li>砦を壊すと、その側だけ出撃範囲が川の向こうまで広がります（黄色の枠）。</li>
@@ -1759,19 +1805,24 @@ function tabBattle(el){
     <li>3分で決着がつかず、壊した砦の数が同じなら延長戦（1分）。先に砦を壊したほうが勝ち。</li>
     <li>勝つと宝石とソウルを獲得できます。開発版では召喚は無料で、ソウルを使って強化できます。</li>
   </ul></details>`;
+  const updateMatchSelection=()=>{$('matchSelection').textContent=(P.mode==='normal'?'通常戦':'大会戦')+' ／ '+LORDS[lordChoice].name;};
+  updateMatchSelection();
   el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{P.mode=b.dataset.mode;save();showMenu();});
   el.querySelectorAll('[data-lord]').forEach(b=>b.onclick=()=>{
     lordChoice=b.dataset.lord;
+    updateMatchSelection();
     el.querySelectorAll('[data-lord]').forEach(choice=>choice.setAttribute('aria-pressed',choice===b));
   });
   $('startMatch').onclick=()=>start(lordChoice);
 }
-function ccHTML(k,extra=''){
+function ccHTML(k,extra='',preview=false){
   const c=CARDS[k],own=P.cards[k];
-  return `<button class="cc b-${c.rarity} ${own?'':'locked'} ${extra}" data-k="${k}" ${own?'':'disabled'} aria-pressed="${extra==='on'}"><span class="rar r-${c.rarity}">${c.rarity}</span>${cardPortrait(c)}<span class="nm">${c.name}</span><span class="meta">${own?`Lv${own.lv}・マナ${c.cost}`:'未入手'}</span></button>`;
+  const tag=preview?'div':'button';
+  const control=preview?'':`data-k="${k}" ${own?'':'disabled'} aria-pressed="${extra==='on'}"`;
+  return `<${tag} class="cc b-${c.rarity} ${own?'':'locked'} ${extra}" ${control}><span class="rar r-${c.rarity}">${c.rarity}</span>${cardPortrait(c)}<span class="nm">${c.name}</span><span class="meta">${own?`Lv${own.lv}・マナ${c.cost}`:'未入手'}</span></${tag}>`;
 }
-function deckEntry(key,selected=false){
-  return `<div class="deckEntry">${ccHTML(key,selected?'on':'')}<button class="cardDetails" data-details="${key}" aria-label="${CARDS[key].name}の効果">効果を見る</button></div>`;
+function deckEntry(key,selected=false,preview=false){
+  return `<div class="deckEntry">${ccHTML(key,selected?'on':'',preview)}<button class="cardDetails" data-details="${key}" aria-label="${CARDS[key].name}の効果">効果を見る</button></div>`;
 }
 function showCardDetails(key){
   const card=CARDS[key];
@@ -1785,46 +1836,57 @@ function showCardDetails(key){
 function tabDeck(el){
   const sel=new Set(P._draft||P.deck);
   el.innerHTML=`<h2>デッキ（${sel.size}/7枚）＋ロード専用カード1枚</h2>
-    <p class="note">カードをタップして7枚を編成できます。「効果を見る」でカードの詳細を確認できます。ロード専用カードは自動で入ります。</p>
+    <p class="note">入れ替えるカードを編成欄で外してから、一覧で追加してください。7枚そろうと自動で保存します。</p>
+    <div class="deckLineup" id="deckLineup" aria-label="現在の編成"></div>
+    <button type="button" class="btn sub hidden" id="discardDraft">保存済みの編成に戻す</button>
     <div class="deckFilters">
       <input id="cardSearch" type="search" placeholder="名前・効果で検索" aria-label="カード検索">
-      <select id="cardFilter" aria-label="カードの種類"><option value="">全種類</option><option value="owned">所持カード</option><option value="unit">使い魔</option><option value="spell">スペル</option><option value="building">タワー</option></select>
+      <select id="cardFilter" aria-label="カードの種類"><option value="">全種類</option><option value="unit">使い魔</option><option value="spell">スペル</option><option value="building">タワー</option></select>
+      <label class="ownedFilter"><input id="ownedCards" type="checkbox">所持のみ</label>
     </div>
     <p class="note" id="deckMsg" role="status">${sel.size===7?'':'あと'+(7-sel.size)+'枚選んでください（編集中）'}</p>
     <p class="note hidden" id="noDeckCards">該当するカードがありません。</p>
     <div class="grid deckGrid">${[...COMMON_KEYS].sort((a,b)=>Number(sel.has(b))-Number(sel.has(a))).map(k=>deckEntry(k,sel.has(k))).join('')}</div>
     <h2>ロード専用カード</h2>
-    <div class="grid">${Object.values(LORDS).map(L=>deckEntry(L.card)).join('')}</div>`;
+    <div class="grid">${Object.values(LORDS).map(L=>deckEntry(L.card,false,true)).join('')}</div>`;
   function filterDeck(){
-    const term=$('cardSearch').value.trim().toLowerCase(), type=$('cardFilter').value;
+    const term=$('cardSearch').value.trim().toLowerCase(), type=$('cardFilter').value, ownedOnly=$('ownedCards').checked;
     let count=0;
     for(const entry of el.querySelectorAll('.deckGrid .deckEntry')){
       const key=entry.querySelector('[data-k]').dataset.k, card=CARDS[key];
-      entry.hidden=Boolean((type==='owned'?!P.cards[key]:type&&card.type!==type)||(term&&!(card.name+card.desc+(techniqueNames[key]||'')).toLowerCase().includes(term)));
+      entry.hidden=Boolean((ownedOnly&&!P.cards[key])||(type&&card.type!==type)||(term&&!(card.name+card.desc+(techniqueNames[key]||'')).toLowerCase().includes(term)));
       if(!entry.hidden)count++;
     }
     $('noDeckCards').classList.toggle('hidden',count>0);
   }
   $('cardSearch').oninput=filterDeck;
   $('cardFilter').onchange=filterDeck;
+  $('ownedCards').onchange=filterDeck;
   el.querySelectorAll('[data-details]').forEach(button=>button.onclick=()=>showCardDetails(button.dataset.details));
-  el.querySelectorAll('.deckGrid .cc').forEach(b=>b.onclick=()=>{
-    const k=b.dataset.k;if(!P.cards[k])return;
+  function toggleCard(k){
+    if(!P.cards[k])return;
     if(sel.has(k)){if(sel.size<=1)return;sel.delete(k);}
     else{if(sel.size>=7){$('deckMsg').textContent='7枚までです。先に外すカードをタップしてください';return;}sel.add(k);}
     if(sel.size===7){P.deck=[...sel];delete P._draft;save();}
     else P._draft=[...sel];
-    renderDeckSel(el,sel);
-  });
+    renderDeckSel(el,sel,toggleCard);
+  }
+  el.querySelectorAll('.deckGrid .cc').forEach(b=>b.onclick=()=>toggleCard(b.dataset.k));
+  $('discardDraft').onclick=()=>{delete P._draft;showMenu('deck');};
+  renderDeckSel(el,sel,toggleCard,false);
 }
-function renderDeckSel(el,sel){
+function renderDeckSel(el,sel,toggleCard,announce=true){
   el.querySelector('h2').textContent=`デッキ（${sel.size}/7枚）＋ロード専用カード1枚`;
   el.querySelectorAll('.deckGrid .cc').forEach(b=>{
     const active=sel.has(b.dataset.k);
     b.classList.toggle('on',active);
     b.setAttribute('aria-pressed',active);
   });
-  $('deckMsg').textContent=sel.size===7?'保存しました':'あと'+(7-sel.size)+'枚選んでください（7枚になるまで保存されません）';
+  const lineup=$('deckLineup');
+  lineup.innerHTML=[...sel].map(key=>`<button type="button" data-remove="${key}" aria-label="${CARDS[key].name}を編成から外す">${CARDS[key].name}<span aria-hidden="true">×</span></button>`).join('');
+  lineup.querySelectorAll('[data-remove]').forEach(button=>button.onclick=()=>toggleCard(button.dataset.remove));
+  $('discardDraft').classList.toggle('hidden',sel.size===7);
+  $('deckMsg').textContent=sel.size===7?(announce?'保存しました':'7枚編成済み'):'あと'+(7-sel.size)+'枚選んでください（未保存）';
 }
 function tabGacha(el){
   el.innerHTML=`<h2>カード召喚</h2>
@@ -1871,7 +1933,7 @@ showMenu('battle');
 
 function loop(ts){
   const dt=Math.min(0.05,(ts-lastTs)/1000||0);lastTs=ts;
-  if(G&&!G.over){step(dt);updateUI();
+  if(G&&!G.over&&!G.paused){step(dt);updateUI();
     if(infoTimer>0){infoTimer-=dt;if(infoTimer<=0)$('info').textContent=G.selected?'':DEFAULT_INFO;}}
   draw();
   requestAnimationFrame(loop);

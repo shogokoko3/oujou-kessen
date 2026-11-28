@@ -433,6 +433,15 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 }
 .deckSetPicker{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sub)}
 .deckSetPicker select{flex:1;min-width:0;min-height:42px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--text);font:inherit;font-size:16px}
+#matchDialog{width:min(360px,calc(100% - 32px));box-sizing:border-box;padding:18px;color:var(--text);border:1px solid #796348;border-radius:12px;background:#18212b}
+#matchDialog::backdrop{background:#090c12c9}
+#matchDialog h2{margin:0 0 12px;font-size:19px}
+.matchOpponent{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px;margin-bottom:14px}
+.matchOpponent .portrait{display:block;position:relative;inset:auto;width:72px;height:86px;border-radius:6px;background-image:var(--portrait);background-size:cover;background-position:center}
+.matchOpponent strong{display:block;font-size:21px;color:var(--gold)}
+.matchOpponent p{margin:4px 0;font-size:14px}
+.matchActions{display:flex;flex-wrap:wrap;gap:8px}
+.matchActions>*{flex:1}
 </style>
 </head>
 <body>
@@ -456,6 +465,17 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
   </div>
   </div>
   <main id="overlay"></main>
+  <dialog id="matchDialog" aria-labelledby="matchTitle">
+    <h2 id="matchTitle">対戦相手が決まりました</h2>
+    <div class="matchOpponent">
+      <div id="matchOpponentArt"></div>
+      <div><p>対戦相手（AI）</p><strong id="matchOpponentName"></strong><p>ロード <span id="matchOpponentLord"></span></p></div>
+    </div>
+    <form class="matchActions" method="dialog">
+      <button class="btn sub" value="cancel">戻る</button>
+      <button class="btn" id="confirmMatch" type="button" autofocus>対戦開始</button>
+    </form>
+  </dialog>
   <dialog id="pauseDialog" aria-labelledby="pauseTitle">
     <h2 id="pauseTitle">対戦を一時停止しました</h2>
     <form method="dialog"><button class="btn" autofocus>対戦に戻る</button></form>
@@ -750,10 +770,12 @@ function levelsFor(team,deck){
   }
   return lv;
 }
-function newGame(myLord){
-  nextId=1;
+function randomLord(){
   const keys=Object.keys(LORDS);
-  const enemyLord=keys[Math.random()*keys.length|0];
+  return keys[Math.floor(Math.random()*keys.length)];
+}
+function newGame(myLord,enemyLord=randomLord()){
+  nextId=1;
   const enemyDeck=shuffle(COMMON_KEYS).slice(0,7);
   G={t:0,time:180,overtime:false,ents:[],projs:[],fx:[],pending:[],zones:[],over:false,sides:[],techniques:[null,null],selected:null,hover:null,myLord};
   const myAll=[...selectedDeck().cards,LORDS[myLord].card];
@@ -2775,9 +2797,23 @@ function tabGrow(el){
   };
 }
 
+const AI_OPPONENT_NAMES=['アデル','レオン','セレス','ノア','イリス','ヴァルク'];
 function start(lord){
-  newGame(lord);
-  enterField(DEFAULT_INFO);
+  const dialog=$('matchDialog');
+  if(dialog.open)return;
+  const opponentName=AI_OPPONENT_NAMES[Math.floor(Math.random()*AI_OPPONENT_NAMES.length)];
+  const opponentLord=randomLord();
+  const lordInfo=LORDS[opponentLord];
+  $('matchOpponentName').textContent=opponentName;
+  $('matchOpponentLord').textContent=lordInfo.name;
+  $('matchOpponentArt').innerHTML=cardPortrait(CARDS[lordInfo.card]);
+  $('confirmMatch').onclick=()=>{
+    if(!dialog.open)return;
+    dialog.close();
+    newGame(lord,opponentLord);
+    enterField(DEFAULT_INFO);
+  };
+  dialog.showModal();
 }
 function startPractice(key,retaliate=false,slow=false){
   newGame(selectedDeck().lord);

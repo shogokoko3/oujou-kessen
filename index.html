@@ -315,7 +315,7 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
   #practiceBar button{min-height:35px}
 }
 @media(max-height:700px){
-  #battleHud:not(.practice) #c{width:min(100%,max(200px,calc((100dvh - 188px) * 4 / 7)))}
+  #battleHud:not(.practice) #c{width:min(100%,max(200px,calc((100dvh - 196px) * 4 / 7)))}
   #battleHud:not(.practice) #top{padding-bottom:0;gap:4px}
   #battleHud:not(.practice) .team{min-height:40px;padding-block:3px}
   #battleHud:not(.practice) .battleClock{gap:0}
@@ -1264,7 +1264,7 @@ const fieldLayer=document.createElement('canvas');
 fieldLayer.width=W*DPR;fieldLayer.height=H*DPR;
 const fieldCtx=fieldLayer.getContext('2d');
 fieldCtx.scale(DPR,DPR);
-function paintTerrain(g){
+function paintTerrain(g,texture){
   const ground=g.createLinearGradient(0,0,0,H);
   ground.addColorStop(0,'#514449');
   ground.addColorStop(.5,'#283837');
@@ -1277,14 +1277,28 @@ function paintTerrain(g){
       g.fillRect(x+1,y+1,22,14);
     }
   }
+  if(texture?.naturalWidth){
+    const tw=texture.naturalWidth,th=texture.naturalHeight;
+    g.globalAlpha=.74;
+    g.drawImage(texture,0,0,tw,th*.46,0,0,W,MID-RIVER);
+    g.drawImage(texture,0,th*.54,tw,th*.46,0,MID+RIVER,W,H-MID-RIVER);
+    g.globalAlpha=1;
+    g.fillStyle='#25192324';g.fillRect(0,0,W,MID-RIVER);
+    g.fillStyle='#14324828';g.fillRect(0,MID+RIVER,W,H-MID-RIVER);
+  }
   for(const [a,b] of BRIDGES){
-    g.fillStyle='#d6b48718';g.fillRect(a,0,b-a,H);
+    g.fillStyle='#d6b48718' ;g.fillRect(a,0,b-a,H);
     g.strokeStyle='#d6b4872e';g.lineWidth=1;g.strokeRect(a,0,b-a,H);
   }
   g.fillStyle='#121d2a';g.fillRect(0,MID-RIVER-4,W,RIVER*2+8);
   const water=g.createLinearGradient(0,MID-RIVER,0,MID+RIVER);
   water.addColorStop(0,'#31536a');water.addColorStop(.5,'#233c53');water.addColorStop(1,'#477487');
   g.fillStyle=water;g.fillRect(0,MID-RIVER,W,RIVER*2);
+  if(texture?.naturalWidth){
+    g.globalAlpha=.35;
+    g.drawImage(texture,0,texture.naturalHeight*.476,texture.naturalWidth,texture.naturalHeight*.048,0,MID-RIVER,W,RIVER*2);
+    g.globalAlpha=1;
+  }
   for(const [a,b] of BRIDGES){
     g.fillStyle='#161b22';g.fillRect(a-4,MID-RIVER-6,b-a+8,RIVER*2+12);
     g.fillStyle='#75645a';g.fillRect(a,MID-RIVER-4,b-a,RIVER*2+8);
@@ -1298,6 +1312,9 @@ function paintTerrain(g){
   g.fillStyle=edge;g.fillRect(0,0,W,H);
 }
 paintTerrain(fieldCtx);
+const terrainTexture=new Image();
+terrainTexture.onload=()=>paintTerrain(fieldCtx,terrainTexture);
+terrainTexture.src='battlefield.webp';
 const individualArtKeys=[
   'archer', 'arkprincess', 'beamdrake', 'beauty', 'bigthunder', 'blackunit', 'blesstower', 'bomb',
   'bonerite', 'bride', 'brute', 'cannon', 'centaur', 'chained', 'chargemage', 'commander',
@@ -1345,15 +1362,35 @@ function structureArt(e,frozen){
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(core?'本陣':'砦',0,-r*.13);
   ctx.restore();
 }
+function unitEmblem(e,r){
+  const x=e.x,y=e.y;
+  ctx.beginPath();
+  if(e.isStruct){
+    ctx.roundRect(x-r,y-r,r*2,r*2,3);
+  }else if(e.air){
+    ctx.moveTo(x,y-r*1.14);ctx.lineTo(x+r,y-r*.37);ctx.lineTo(x+r*.78,y+r*.61);
+    ctx.lineTo(x,y+r);ctx.lineTo(x-r*.78,y+r*.61);ctx.lineTo(x-r,y-r*.37);ctx.closePath();
+  }else if(e.water){
+    ctx.ellipse(x,y,r*1.08,r*.81,0,0,Math.PI*2);
+  }else{
+    ctx.moveTo(x-r,y-r*.45);ctx.lineTo(x-r*.65,y-r);ctx.lineTo(x+r*.65,y-r);
+    ctx.lineTo(x+r,y-r*.45);ctx.lineTo(x+r*.82,y+r*.56);ctx.lineTo(x,y+r);
+    ctx.lineTo(x-r*.82,y+r*.56);ctx.closePath();
+  }
+}
 function unitArt(e,frozen,showName){
-  const card=CARDS[e.key], image=card&&getFieldArt(card);
+  const card=CARDS[e.key],image=card&&getFieldArt(card);
   const r=Math.max(11,e.r-1);
-  ctx.save();ctx.beginPath();ctx.arc(e.x,e.y,r,0,Math.PI*2);ctx.clip();
-  if(image?.naturalWidth)ctx.drawImage(image,e.x-r,e.y-r,r*2,r*2);
-  else{ctx.fillStyle='#273949';ctx.fillRect(e.x-r,e.y-r,r*2,r*2);}
+  ctx.save();
+  ctx.fillStyle='#0e1724b3';
+  ctx.beginPath();ctx.ellipse(e.x,e.y+r*.82,r*1.05,r*.38,0,0,Math.PI*2);ctx.fill();
+  unitEmblem(e,r);ctx.clip();
+  if(image?.naturalWidth)ctx.drawImage(image,e.x-r*1.15,e.y-r*1.15,r*2.3,r*2.3);
+  else{ctx.fillStyle='#273949';ctx.fillRect(e.x-r*1.15,e.y-r*1.15,r*2.3,r*2.3);}
   ctx.restore();
+  ctx.strokeStyle='#101721';ctx.lineWidth=4;unitEmblem(e,r);ctx.stroke();
   ctx.strokeStyle=frozen?'#c7edff':e.flash>0?'#fff3df':e.team===0?'#84d3dd':'#ef9b9a';
-  ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,r,0,Math.PI*2);ctx.stroke();
+  ctx.lineWidth=1.8;unitEmblem(e,r);ctx.stroke();
   if(showName)fieldLabel(e.trainingTarget?'標的':e.trainingAlly?'訓練兵':shortUnitName(e.key),e.x,e.y+r+4,{font:12,max:52});
 }
 function strokePath(points){

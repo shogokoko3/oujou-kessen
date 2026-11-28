@@ -1,0 +1,11 @@
+{
+  "name": "oujou-kessen-windows",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "setup": "install-electron"
+  },
+  "devDependencies": {
+    "electron": "45.5.0"
+  }
+}

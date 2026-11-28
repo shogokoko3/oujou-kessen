@@ -1,0 +1,14 @@
+.gamepad-active [data-gamepad-focus] {
+  outline: 3px solid #ffe3a1;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #36251b;
+}
+
+.gamepad-help { display: none; }
+
+.gamepad-active #overlay:not(.hidden) .gamepad-help {
+  display: block;
+  color: #ffe3a1;
+  font-size: 12px;
+  margin: 0;
+}

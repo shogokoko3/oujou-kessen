@@ -455,26 +455,46 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 .appMenu .appNav{position:fixed;top:auto;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,696px);box-sizing:border-box;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:6px 7px calc(6px + env(safe-area-inset-bottom));background:#111822;border:1px solid #4d505c;border-radius:12px 12px 0 0;box-shadow:0 -8px 22px #080d14ad}
 .appMenu .appNav button{min-height:47px;padding:0 2px;font-size:clamp(11px,3.25vw,14px);white-space:nowrap}
 .appMenu .appNav button.on{box-shadow:inset 0 -2px var(--gold)}
+#handRow{grid-row:5;padding-top:0}
+#manaRow{grid-row:6}
+#manaBar{border-color:#735b99;border-radius:6px;background:#171323}
+#manaFill{background:linear-gradient(90deg,#613fb8,#b17ee9)}
+#manaBar::after{pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#130e23c9 calc(10% - 2px) 10%)}
+#manaText{pointer-events:none}
+#manaBar.isBoosted{border-color:#e2ae5c}
+#manaBar.isBoosted #manaFill{background:linear-gradient(90deg,#6c48c7,#a373e0 78%,#f4b057)}
+.manaBoost{padding:2px 4px;border-radius:4px;background:#392719;color:#ffdf8a;font-size:10px;line-height:1;white-space:nowrap}
+.clockReadout{display:flex;align-items:center;gap:4px}
+#next:not(.hidden){display:grid;align-content:start;gap:2px;min-width:0;padding-left:4px;border-left:1px solid #5a5770;box-sizing:content-box}
+#next .nextLabel{font-size:10px;font-weight:750;color:#dbcbef;white-space:nowrap}
+#hand .card.poor .cardMana{background:#382f4c;border-color:#867b98;color:#e7dceb}
+.coreHealth{margin-inline:4px;color:#f9e9ce;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:10px}
+#overlay .homeSetup{padding:4px 8px;border:1px solid #ad9566;border-radius:5px;background:#151a24ec;color:#f4e2bb;font-size:12px}
+.cardDetailIntro{display:grid;grid-template-columns:minmax(76px,32%) minmax(0,1fr);gap:10px;align-items:start}
+.cardDetailIntro #cardDetailArt .portrait{height:clamp(98px,29vw,150px)}
+.cardDetailIntro h2{overflow-wrap:anywhere}
+#cardDialog .cardDetailIntro #tryCard{width:auto;min-height:40px;margin-top:6px;padding:6px 8px}
+@media(max-width:360px){.clockReadout{gap:2px}.coreHealth{margin-inline:2px}#next:not(.hidden){padding-left:3px}}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="battleHud" inert>
   <div id="top">
-    <div class="team enemy"><span id="enemyTeamLabel">敵陣</span> <span class="stars" id="enemyStars">★0</span><span class="lordName" id="enemyLord"></span><span class="technique" id="technique1"></span></div>
-    <div class="battleClock"><span id="timer">3:00</span><button type="button" id="pauseMatch">一時停止</button></div>
-    <div class="team ally"><span>自陣</span> <span class="stars" id="myStars">★0</span><span class="technique" id="technique0"></span></div>
+    <div class="team enemy"><span id="enemyTeamLabel">敵陣</span> <span class="stars" id="enemyStars">★0</span><span class="coreHealth" id="enemyCoreHealth"></span><span class="lordName" id="enemyLord"></span><span class="technique" id="technique1"></span></div>
+    <div class="battleClock"><div class="clockReadout"><span id="timer">3:00</span><span id="manaBoost" class="manaBoost hidden" aria-label="マナ回復2倍">マナ×2</span></div><button type="button" id="pauseMatch">一時停止</button></div>
+    <div class="team ally"><span>自陣</span> <span class="stars" id="myStars">★0</span><span class="coreHealth" id="myCoreHealth"></span><span class="technique" id="technique0"></span></div>
   </div>
   <div id="practiceBar" class="hidden"><button type="button" id="slowPractice" aria-pressed="false">低速</button><button type="button" id="advancePractice" aria-pressed="false">コマ送り</button><button type="button" id="counterPractice" aria-pressed="false">標的の反撃</button><button type="button" id="resetPractice">やり直す</button><button type="button" id="exitPractice">一覧へ</button></div>
   <div id="battleField"><canvas id="c" aria-label="対戦盤面"></canvas></div>
   <div id="info" aria-live="polite"></div>
+  <div id="handRow">
+    <div id="hand"></div>
+    <div id="next"><span class="nextLabel">次の札</span><div id="nextCard"></div></div>
+  </div>
   <div id="manaRow">
     <div id="manaBar"><div id="manaFill"></div><span id="manaText"><span class="manaLabel">マナ</span> <strong id="currentMana">5</strong> <span class="manaLimit">/ 10</span></span></div>
     <button id="lordBtn">ロードスペル</button>
-  </div>
-  <div id="handRow">
-    <div id="hand"></div>
-    <div id="next">次<div id="nextCard"></div></div>
   </div>
   </div>
   <main id="overlay"></main>
@@ -505,10 +525,15 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
     </div>
   </dialog>
   <dialog id="cardDialog" aria-labelledby="cardDetailName">
-    <div id="cardDetailArt"></div>
-    <h2 id="cardDetailName"></h2>
-    <p id="cardDetailMeta"></p>
-    <p id="cardDetailEffect"></p>
+    <div class="cardDetailIntro">
+      <div id="cardDetailArt"></div>
+      <div>
+        <h2 id="cardDetailName"></h2>
+        <p id="cardDetailMeta"></p>
+        <p id="cardDetailEffect"></p>
+        <button class="btn" id="tryCard" type="button">練習場で試す</button>
+      </div>
+    </div>
     <div class="cardStatsHead">
       <h3>ステータス</h3>
       <label>表示レベル <select id="cardStatMode">
@@ -520,7 +545,6 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
     <dl id="cardDetailStats"></dl>
     <p id="cardStatNote"></p>
     <section id="relatedCardStats" hidden aria-label="召喚・変身するキャラ"></section>
-    <button class="btn" id="tryCard" type="button">練習場で試す</button>
     <form method="dialog"><button class="btn sub" autofocus>閉じる</button></form>
   </dialog>
 </div>
@@ -2249,6 +2273,10 @@ function setText(id,value){
   const node=$(id);
   if(node.textContent!==value)node.textContent=value;
 }
+function coreHealthText(team){
+  const core=G.ents.find(entity=>entity.team===team&&entity.kind==='core');
+  return '本陣 '+(core?.alive?Math.ceil(100*clamp(core.hp/core.maxHp,0,1)):0)+'%';
+}
 function updateUI(){
   const s=G.sides[0],L=LORDS[s.lord];
   $('manaFill').style.width=(s.mana*10)+'%';
@@ -2268,6 +2296,11 @@ function updateUI(){
   if(lb.innerHTML!==lordLabel)lb.innerHTML=lordLabel;
   const tm=Math.max(0,Math.ceil(G.time));
   setText('timer',G.practice?'練習':(G.overtime?'延長 ':'')+`${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`);
+  const boosted=!G.practice&&(G.overtime||G.time<=60);
+  $('manaBoost').classList.toggle('hidden',!boosted);
+  $('manaBar').classList.toggle('isBoosted',boosted);
+  setText('myCoreHealth',G.practice?'':coreHealthText(0));
+  setText('enemyCoreHealth',G.practice?'':coreHealthText(1));
   $('timer').classList.toggle('rush',!G.overtime&&G.time<=60);
   $('timer').classList.toggle('ot',G.overtime);
   setText('myStars','★'+G.sides[0].stars);
@@ -2384,6 +2417,7 @@ let menuTab='home',lastPull=null;
 function tabHome(el){
   el.innerHTML=`<section class="homeHero">
     <h2>王城決戦</h2>
+    <p class="homeSetup">デッキ ${P.activeDeck+1} · ${LORDS[selectedDeck().lord].name}</p>
     <button type="button" class="btn" data-tab="battle">対戦へ</button>
   </section>
   <div class="homeTiles">

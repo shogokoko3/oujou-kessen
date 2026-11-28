@@ -245,18 +245,47 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 #cardDialog p{margin:8px 0 14px;line-height:1.65}
 #cardDialog .portrait{height:145px;border-radius:8px;background-position:center 38%}
 #cardDialog .btn{width:100%}
+
+#app.playing{width:min(100%,450px);padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#battleHud{display:grid;gap:5px}
+#battleHud #c{width:min(100%,calc(max(210px,100dvh - 242px) * 4 / 7));margin:auto}
+#top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;padding:0 0 3px}
+.team{min-height:52px;padding:5px 8px;font-size:12px}
+.team.ally{text-align:right}
+.team .technique{display:block;min-height:15px;color:#f3d5a4;font-weight:700;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team .lordName{display:none}
+#info{display:flex;align-items:center;justify-content:center;height:36px;min-height:36px;line-height:1.25;padding:2px 4px;overflow:hidden;text-wrap:balance}
+#manaRow{gap:8px}
+#handRow{align-items:stretch;padding:3px 0 0}
+#hand{gap:6px}
+#hand .card{height:79px}
+#hand .nm{font-size:11px}
+#next{width:49px}
+#next .card{height:60px}
+.deckFilters{display:flex;gap:8px;flex-wrap:wrap}
+.deckFilters input,.deckFilters select{font:inherit;font-size:16px;color:var(--text);background:#1f2933;border:1px solid var(--line);border-radius:7px;min-height:42px;padding:5px 8px;min-width:0}
+.deckFilters input{flex:1 1 135px}
+.deckEntry[hidden]{display:none}
+#app:not(.playing) #overlay{padding:clamp(12px,3.5vw,25px)}
+.tabs{position:sticky;top:0;z-index:3;box-shadow:0 4px 14px #090e16a0}
+#tabBody>.grid{padding-block:5px}
+.deckEntry .cardDetails{background:#1e2a37;border-color:#53647a}
+.deckEntry:has(.cc.on) .cardDetails{border-color:#70b6ba}
+.item{border-left:2px solid #8e765c}
+.pullCards .cc{box-shadow:0 4px 13px #080e1690}
+@media(max-width:380px){#hand .card{height:74px}#next{width:42px}.team{padding-inline:5px}}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="battleHud" inert>
   <div id="top">
-    <span class="team enemy">敵 <span class="stars" id="enemyStars">★0</span> <span class="lordName" id="enemyLord"></span></span>
+    <div class="team enemy"><span>敵陣</span> <span class="stars" id="enemyStars">★0</span><span class="lordName" id="enemyLord"></span><span class="technique" id="technique1"></span></div>
     <span id="timer">3:00</span>
-    <span class="team ally">自分 <span class="stars" id="myStars">★0</span></span>
+    <div class="team ally"><span>自陣</span> <span class="stars" id="myStars">★0</span><span class="technique" id="technique0"></span></div>
   </div>
   <canvas id="c" aria-label="対戦盤面"></canvas>
-  <div id="info"></div>
+  <div id="info" aria-live="polite"></div>
   <div id="manaRow">
     <div id="manaBar"><div id="manaFill"></div><span id="manaText">マナ 5 / 10</span></div>
     <button id="lordBtn">ロードスペル</button>
@@ -424,7 +453,7 @@ const TOURN_LV={BR:6,SR:6,GR:5,LE:4};                    // 大会戦：レア�
 const MAX_LV=10,PITY=50;
 const lvMult=lv=>1+0.08*(lv-5);
 const soulNeed=(k,lv)=>Math.round(DUP_SOUL[CARDS[k].rarity]*(lv-INIT_LV[CARDS[k].rarity]+1)*0.5);
-const goldNeed=lv=>150*lv;
+
 const STARTER=['knight','archer','goblin','golem','mermaid','fireball','dragon','rider','thunder','watch','kraken'];
 const COMMON_KEYS=Object.keys(CARDS).filter(k=>!CARDS[k].lord&&!CARDS[k].hidden);
 const DECK_KEYS=Object.keys(CARDS).filter(k=>!CARDS[k].hidden);
@@ -491,7 +520,7 @@ function newGame(myLord){
   const keys=Object.keys(LORDS);
   const enemyLord=keys[Math.random()*keys.length|0];
   const enemyDeck=shuffle(COMMON_KEYS).slice(0,7);
-  G={t:0,time:180,overtime:false,ents:[],projs:[],fx:[],pending:[],zones:[],over:false,sides:[],selected:null,hover:null,myLord};
+  G={t:0,time:180,overtime:false,ents:[],projs:[],fx:[],pending:[],zones:[],over:false,sides:[],techniques:[null,null],selected:null,hover:null,myLord};
   const myAll=[...P.deck,LORDS[myLord].card];
   G.sides[0]=mkSide(myLord,P.deck,levelsFor(0,myAll));
   G.sides[1]=mkSide(enemyLord,enemyDeck,levelsFor(1,[...enemyDeck,LORDS[enemyLord].card]));
@@ -632,7 +661,7 @@ const attackChoreography={
   hextower:['focus','orbit','hex'],poison:['mark','pool','bubbles'],brute:['raise','slam','dust'],
   trident:['cock','lance','trident'],nightwitch:['hover','spiral','hex'],magtower:['gather','bolt','waterspout'],
   wargoddess:['draw','javelin','crest'],gust:['gather','fan','windwake'],wartower:['standard','pulse','crest'],
-  centaur:['lower','lance','furrow'],necro:['rattle','spiral','skull'],siren:['inhale','ripple','chord'],
+  centaur:['coil','pounce','hoof'],necro:['rattle','spiral','skull'],siren:['inhale','ripple','chord'],
   shadow:['crouch','disc','echo'],ninjamaster:['pivot','cut','echo'],doomtower:['focus','lob','crater'],
   impcall:['mark','rise','claw'],ironwall:['brace','slam','crest'],twinblade:['pivot','double','cross'],
   selkie:['coil','ripple','rings'],shieldrider:['brace','lance','guard'],firedrake:['inhale','fan','flame'],
@@ -649,12 +678,42 @@ const attackChoreography={
   flamepillar:['mark','flame','eruption'],earthgiant:['raise','slam','rupture'],beauty:['flare','orbit','bloom'],
   nightqueen:['focus','spiral','curse'],tigers:['crouch','double','claw'],whiteunit:['cock','ray','pin'],
   scoutunit:['track','needle','spark'],blackunit:['lower','jab','cross'],dragonrider:['hover','pounce','flame'],
-  songmaid:['inhale','ripple','chord'],snowhealer:['draw','orb','restore'],soulchooser:['focus','disc','bore'],
+  songmaid:['hover','orbit','notes'],snowhealer:['draw','orb','restore'],soulchooser:['focus','disc','bore'],
   harvestblade:['raise','sweep','bloom'],crimsonblade:['cock','cut','flame'],commander:['standard','lance','crest'],
   seal:['mark','gate','seal'],heavymech:['brace','lob','rupture'],whitemech:['compress','lance','windwake'],
-  redmech:['cock','chain','bind'],demonblade:['raise','cut','scorch'],arkprincess:['gather','orb','spark'],
+  redmech:['brace','chain','jaws'],demonblade:['raise','cut','scorch'],arkprincess:['gather','orb','spark'],
   chargemage:['gather','ray','bore'],redtower:['track','needle','split']
 };
+const techniqueNames={
+  knight:'正面斬り',archer:'長弓の一矢',goblin:'掠め刺し',bomb:'氷礫自爆',golem:'石拳落とし',mermaid:'泡弾',
+  fireball:'落下火球',cannon:'散弾砲撃',dragon:'飛竜の息吹',skeletons:'骨兵の乱突き',valkyrie:'回転斬り',phoenix:'火の羽根',
+  rider:'疾風の槍',thunder:'水面の雷',kraken:'潮噛み',watch:'監視射撃',spearimp:'投げ槍',wolves:'狼の跳爪',
+  skel3:'骨刃',harpy:'羽刃',harpies:'羽の斉射',ranger:'速射の双影',skeltower:'骨の召集',mandrake:'絶叫',
+  mandratower:'地鳴りの芽',speartower:'槍手招集',wolftower:'群れの呼び声',mermtower:'泉の召集',fairies:'妖精の光粉',
+  bigthunder:'轟雷',hextower:'六角の呪弾',poison:'毒沼',brute:'大鬼の拳',trident:'三叉突き',
+  nightwitch:'夜羽の呪弾',magtower:'水貫きの稲妻',wargoddess:'戦槍の投擲',gust:'追い風',wartower:'軍旗の鼓舞',
+  centaur:'蹄の突撃',necro:'死霊の火',siren:'魅惑の波音',shadow:'影の円刃',ninjamaster:'分身斬り',doomtower:'凶星落とし',
+  impcall:'小鬼呼び',ironwall:'鋼鉄の打撃',twinblade:'交差双斬',selkie:'深水輪',shieldrider:'盾槍突撃',
+  firedrake:'地這いの火息',crimsonqueen:'紅玉の遠射',hellfire:'業火',whirlwind:'つむじ風',bonerite:'骸の儀式',
+  deathmage:'三刻の呪い',interceptor:'跳躍迎撃',healarrow:'癒しの矢',sleeper:'覚醒の一閃',blesstower:'マナの湧出',
+  spiritgirl:'精霊の星波',paladin:'聖盾の薙ぎ',pigpal:'小さな体当たり',sorcerer:'焼ける進路',moonhunter:'月弧の爆矢',
+  beamdrake:'集束光線',dragonking:'竜王の広炎',lovegoddess:'愛の光球',judgement:'天罰の雷',priestess:'巫女の加護',
+  skyvalk:'空輪斬り',oneeye:'隻眼の跳撃',chained:'拘束の鎖',gunner:'冥府の迫撃砲',summoner:'魔神の印弾',
+  miasma:'瘴気の環',flagmaiden:'旗槍の先駆け',bride:'冥花の急降下',underking:'冥門崩壊',portal:'転移の扉',
+  ward:'守りの光',flamepillar:'炎の柱',earthgiant:'大地割り',beauty:'祝福の花',nightqueen:'脆弱の呪眼',
+  tigers:'虎爪二連',whiteunit:'随伴光線',scoutunit:'探査パルス',blackunit:'黒鋼の突貫',dragonrider:'騎竜の火襲',
+  songmaid:'潮歌の旋律',snowhealer:'白雪の癒し',soulchooser:'魂の貫線',harvestblade:'豊穣の薙ぎ',crimsonblade:'紅蓮斬り',
+  commander:'隊列突撃',seal:'刻印',heavymech:'機神の重榴弾',whitemech:'白騎の突進',redmech:'紅機の捕縛',
+  demonblade:'魔刃の焦痕',arkprincess:'聖櫃の電光',chargemage:'溜めの収束弾',redtower:'紅塔の連射'
+};
+function recordTechnique(key,team){
+  if(!techniqueNames[key])return;
+  const current=G.techniques[team];
+  if(current&&(current.key===key||G.t-current.at<.65))return;
+  const text=techniqueNames[key];
+  $('technique'+team).textContent=text;
+  G.techniques[team]={key,at:G.t};
+}
 function effectStyle(key,card,team){
   let seed=0;
   for(const ch of key||'')seed=(seed*31+ch.charCodeAt(0))>>>0;
@@ -680,6 +739,7 @@ function strikeFx(style,x,y,r,angle=style.angle){
 }
 function castSpell(team,key,x,y,m){
   const c=CARDS[key],s=G.sides[team];
+  recordTechnique(key,team);
   strikeFx(cardFx[key][team],x,y,c.radius);
   if(c.dmg){
     for(const e of G.ents){
@@ -812,6 +872,7 @@ function onHit(src,t){
     if(src.lichN>=src.lichHits){src.lichN=0;G.fx.push({x:t.x,y:t.y,r:20,t:0,max:0.5,col:'#b06bff',ring:true});damage(t,1e9);}}
 }
 function attack(e,t){
+  recordTechnique(e.key,e.team);
   let dmg=dmgOut(e);
   const style=cardFx[e.key]?.[e.team]||effectStyle(e.kind,e,e.team);
   const angle=Math.atan2(t.y-e.y,t.x-e.x);
@@ -839,7 +900,7 @@ function updateEnt(e,dt){
   if(e.manaGen&&(e.manaT-=dt)<=0){const s=G.sides[e.team];s.mana=Math.min(10,s.mana+1);e.manaT=e.manaGen;strikeFx(cardFx.blesstower[e.team],e.x,e.y,22);}
   if(e.summon&&(e.sumT-=dt)<=0){
     const style=cardFx[e.key]?.[e.team];
-    if(style)strikeFx(style,e.x,e.y+front(e.team)*22,26);
+    if(style){recordTechnique(e.key,e.team);strikeFx(style,e.x,e.y+front(e.team)*22,26);}
     for(let i=0;i<e.summon.n;i++)spawnUnit(e.team,e.summon.key,e.x+(i-(e.summon.n-1)/2)*16,e.y+front(e.team)*22,e.lv,{spawnUntil:G.t+0.4});e.sumT=e.summon.every;}
   if(e.clones&&(e.cloneT-=dt)<=0){
     if(G.ents.filter(o=>o.alive&&o.cloneOf===e.id).length<e.clones.max){
@@ -851,7 +912,7 @@ function updateEnt(e,dt){
   if(e.poison)for(const o of G.ents)if(o.alive&&o.team!==e.team&&!submerged(o)&&dist(o,e)<=e.poison.r)damage(o,e.poison.dps*dt*(o.isStruct?0.35:1));
   if(e.song&&(e.songT-=dt)<=0){
     const ally=G.ents.filter(o=>o.alive&&o.team===e.team&&!o.isStruct&&o!==e&&dist(o,e)<=e.range+40&&!(o.buffs||[]).some(b=>b.k==='dmg'&&b.until>G.t)).sort((a,b)=>dist(a,e)-dist(b,e))[0];
-    if(ally){addBuff(ally,'dmg',0.3,e.song.dur);addBuff(ally,'taken',-0.2,e.song.dur);G.fx.push({x:ally.x,y:ally.y,r:18,t:0,max:0.5,col:'#ffb6e6',ring:true});}
+    if(ally){addBuff(ally,'dmg',0.3,e.song.dur);addBuff(ally,'taken',-0.2,e.song.dur);recordTechnique(e.key,e.team);strikeFx(cardFx.songmaid[e.team],ally.x,ally.y,24);}
     e.songT=e.song.every;
   }
   if(e.pod&&(e.podCd-=dt)<=0){
@@ -1136,7 +1197,9 @@ function paintTerrain(g){
   g.fillStyle=edge;g.fillRect(0,0,W,H);
 }
 paintTerrain(fieldCtx);
-const fieldArt=Object.fromEntries(['sentinel','wing','tide','tower'].map(key=>{
+const individualArtKeys=['archer', 'moonhunter', 'gunner', 'scoutunit', 'rider', 'centaur', 'siren', 'songmaid', 'chained', 'redmech', 'chargemage', 'heavymech'];
+const individualArt=new Map(individualArtKeys.map(key=>[CARDS[key],key]));
+const fieldArt=Object.fromEntries(['sentinel','wing','tide','tower',...individualArtKeys].map(key=>{
   const image=new Image();
   image.src='cards/'+key+'.webp';
   return [key,image];
@@ -1162,7 +1225,7 @@ function structureArt(e,frozen){
   ctx.restore();
 }
 function unitArt(e,frozen){
-  const card=CARDS[e.key], image=card&&fieldArt[cardMotif(card)];
+  const card=CARDS[e.key], image=card&&fieldArt[individualArt.get(card)||cardMotif(card)];
   if(!image?.naturalWidth){emoji(e.emoji,e.x,e.y,e.r*1.3);return;}
   const r=e.r-1;
   ctx.save();ctx.beginPath();ctx.arc(e.x,e.y,r,0,Math.PI*2);ctx.clip();
@@ -1266,13 +1329,16 @@ function artOffset(e){
   return [Math.cos(angle)*e.r*charge*back,Math.sin(angle)*e.r*charge*back+e.r*charge*lift];
 }
 function paintProjectile(p){
+  const key=p.src?.key;
+
   const travel=p.style?.travel||'arrow';
   const angle=Math.atan2(p.ty-p.y,p.tx-p.x);
   let rise=0;
   if(!reducedEffects&&travel==='lob'&&p.originX!==undefined){
     const distance=Math.hypot(p.tx-p.originX,p.ty-p.originY)||1;
     const progress=Math.min(1,Math.hypot(p.x-p.originX,p.y-p.originY)/distance);
-    rise=Math.sin(progress*Math.PI)*Math.min(28,distance*.22);
+    const arc=key==='gunner'?.32:key==='moonhunter'?.15:key==='heavymech'?.1:.22;
+    rise=Math.sin(progress*Math.PI)*Math.min(key==='gunner'?42:28,distance*arc);
   }
   const phase=G.t*13;
   const wave=reducedEffects?0:travel==='ripple'?Math.sin(phase)*5:travel==='spiral'?Math.sin(phase)*7:0;
@@ -1282,7 +1348,9 @@ function paintProjectile(p){
     ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.fill();
     if(!reducedEffects)strokePath([[-13,2],[-5,0]]);
   }else if(travel==='ray'||travel==='needle'){
-    ctx.fillRect(reducedEffects?-6:travel==='ray'?-25:-10,-1.5,reducedEffects?8:travel==='ray'?30:15,travel==='ray'?4:2);
+    const tail=key==='chargemage'?32:key==='beamdrake'?23:key==='redtower'?12:8;
+    ctx.fillRect(reducedEffects?-6:-tail,-1.5,reducedEffects?8:tail+5,travel==='ray'?4:2);
+    if(!reducedEffects&&key==='scoutunit')ctx.fillRect(-tail-6,-1,3,2);
   }else if(['orb','orbit','spiral','ripple','pulse','disc'].includes(travel)){
     if(travel==='disc')ctx.rotate(phase);
     ctx.beginPath();ctx.ellipse(0,0,travel==='disc'?7:5,travel==='ripple'?2:4,0,0,Math.PI*2);ctx.stroke();
@@ -1293,8 +1361,10 @@ function paintProjectile(p){
   }else if(travel==='javelin'){
     strokePath([[-16,0],[6,0],[0,-2]]);
   }else{
-    strokePath([[-9,0],[4,0],[0,-3]]);
+    const length=key==='archer'?13:key==='ranger'?8:9;
+    strokePath([[-length,0],[4,0],[0,-3]]);
     strokePath([[4,0],[0,3]]);
+    if(key==='ranger')strokePath([[-length-4,3],[-2,3]]);
   }
   ctx.restore();
 }
@@ -1302,7 +1372,33 @@ function paintContact(f,k){
   const {style}=f, contact=style.contact, r=Math.max(6,f.r*(.4+.6*k));
   ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);
   ctx.strokeStyle=style.color;ctx.fillStyle=style.color;ctx.lineWidth=2;
-  if(['nick','pierce','pin','split','trident'].includes(contact)){
+  if(contact==='hoof'){
+    for(const x of [-.3,.3]){
+      ctx.save();ctx.translate(x*r,0);strikeRing(r*.26,-1.1,3.8);ctx.restore();
+    }
+  }else if(contact==='notes'){
+    ctx.rotate(-f.angle);
+    for(const [x,y] of [[-.4,.18],[0,-.18],[.42,-.47]]){
+      ctx.beginPath();ctx.ellipse(x*r,(y-k*.5)*r,3.6,2.5,0,0,Math.PI*2);ctx.fill();
+      strokePath([[x*r+3,(y-k*.5)*r],[x*r+3,(y-k*.5)*r-8]]);
+    }
+  }else if(contact==='jaws'){
+    const width=r*(1-k*.72);
+    for(const side of [-1,1])strokePath([[side*width,-r*.48],[side*width*.68,-r*.22],[side*width*.68,r*.22],[side*width,r*.48]]);
+  }else if(contact==='iceburst'||contact==='storm'){
+    for(let i=0;i<6;i++){
+      ctx.rotate(Math.PI/3);strokePath([[r*.2,0],[r*.82,0],[r*.61,r*.12]]);
+      if(contact==='storm')strokePath([[r*.45,0],[r*.3,-r*.18]]);
+    }
+  }else if(contact==='flame'||contact==='eruption'||contact==='scorch'){
+    ctx.rotate(-f.angle);
+    for(const x of [-.55,0,.55])strokePath([[x*r,r*.2],[(x-.14)*r,-r*.3],[x*r,-r*(contact==='eruption'?1.12:.66)],[(x+.13)*r,-r*.2],[x*r,r*.2]]);
+  }else if(['splash','trident','haloring','rose'].includes(contact)){
+    const count=contact==='rose'?5:contact==='splash'?4:contact==='trident'?3:2;
+    for(let i=0;i<count;i++){
+      ctx.rotate(Math.PI*2/count);ctx.beginPath();ctx.ellipse(r*.39,0,r*.39,r*.15,0,0,Math.PI*2);ctx.stroke();
+    }
+  }else if(['nick','pierce','pin','split'].includes(contact)){
     const count=contact==='trident'?3:contact==='split'?2:1;
     for(let i=0;i<count;i++)strokePath([[0,0],[r,(i-(count-1)/2)*r*.38]]);
   }else if(['claw','cross','cleave','crescent'].includes(contact)){
@@ -1460,6 +1556,13 @@ function draw(){
       ctx.restore();
     }
     emoji(isLord?L.emoji:CARDS[sel].emoji,x,y,20);
+    if(!ok){
+      ctx.save();ctx.globalAlpha=1;ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      const reason=!ready?'マナ・再使用を確認':'配置範囲外';
+      const labelX=clamp(x,65,W-65),labelY=clamp(y-29,12,H-12);
+      ctx.fillStyle='#241821';ctx.fillRect(labelX-57,labelY-10,114,20);
+      ctx.fillStyle='#ffd6c4';ctx.fillText(reason,labelX,labelY);ctx.restore();
+    }
     ctx.globalAlpha=1;
   }
 }
@@ -1476,7 +1579,9 @@ function cardMotif(c){
   return c.stats?.air?'wing':'sentinel';
 }
 function cardPortrait(c){
-  return `<span class="portrait motif-${cardMotif(c)}" aria-hidden="true"><span>${c.emoji}</span></span>`;
+  const art=individualArt.get(c);
+  const portrait=art?` style="--portrait:url('cards/${art}.webp')"`:'';
+  return `<span class="portrait motif-${cardMotif(c)}" aria-hidden="true"${portrait}><span>${c.emoji}</span></span>`;
 }
 function cardHTML(k,lv){const c=CARDS[k];return `<span class="cost">${c.cost}</span><span class="lv r-${c.rarity}">Lv${lv}</span>${cardPortrait(c)}<span class="nm">${c.name}</span>`;}
 function renderHand(){
@@ -1606,7 +1711,7 @@ function pull(n){
 
 /* ---------- メニュー ---------- */
 let menuTab='battle',lastPull=null,lordChoice=Object.keys(LORDS)[0];
-function walletHTML(){return `<div class="wallet"><span>宝石 <b>${P.gems}</b></span><span>ゴールド <b>${P.gold}</b></span></div>`;}
+function walletHTML(){return `<div class="wallet"><span>宝石 <b>${P.gems}</b></span><span>ゴールド <b>無制限</b></span></div>`;}
 function showMenu(tab){
   if(tab)menuTab=tab;
   const ov=$('overlay');
@@ -1657,7 +1762,7 @@ function showCardDetails(key){
   const type={unit:'使い魔',spell:'スペル',building:'タワー'}[card.type];
   $('cardDetailArt').innerHTML=cardPortrait(card);
   $('cardDetailName').textContent=card.name;
-  $('cardDetailMeta').textContent=`${type} · ${card.rarity} · マナ ${card.cost}`;
+  $('cardDetailMeta').textContent=`${type} · ${card.rarity} · マナ ${card.cost}${techniqueNames[key]?' · '+techniqueNames[key]:''}`;
   $('cardDetailEffect').textContent=card.desc;
   $('cardDialog').showModal();
 }
@@ -1665,10 +1770,27 @@ function tabDeck(el){
   const sel=new Set(P._draft||P.deck);
   el.innerHTML=`<h2>デッキ（${sel.size}/7枚）＋ロード専用カード1枚</h2>
     <p class="note">カードをタップして7枚を編成できます。「効果を見る」でカードの詳細を確認できます。ロード専用カードは自動で入ります。</p>
-    <div class="grid deckGrid">${COMMON_KEYS.map(k=>deckEntry(k,sel.has(k))).join('')}</div>
+    <div class="deckFilters">
+      <input id="cardSearch" type="search" placeholder="名前・効果で検索" aria-label="カード検索">
+      <select id="cardFilter" aria-label="カードの種類"><option value="">全種類</option><option value="owned">所持カード</option><option value="unit">使い魔</option><option value="spell">スペル</option><option value="building">タワー</option></select>
+    </div>
+    <p class="note" id="deckMsg" role="status">${sel.size===7?'':'あと'+(7-sel.size)+'枚選んでください（編集中）'}</p>
+    <p class="note hidden" id="noDeckCards">該当するカードがありません。</p>
+    <div class="grid deckGrid">${[...COMMON_KEYS].sort((a,b)=>Number(sel.has(b))-Number(sel.has(a))).map(k=>deckEntry(k,sel.has(k))).join('')}</div>
     <h2>ロード専用カード</h2>
-    <div class="grid">${Object.values(LORDS).map(L=>deckEntry(L.card)).join('')}</div>
-    <p class="note" id="deckMsg" role="status">${sel.size===7?'':'あと'+(7-sel.size)+'枚選んでください（編集中）'}</p>`;
+    <div class="grid">${Object.values(LORDS).map(L=>deckEntry(L.card)).join('')}</div>`;
+  function filterDeck(){
+    const term=$('cardSearch').value.trim().toLowerCase(), type=$('cardFilter').value;
+    let count=0;
+    for(const entry of el.querySelectorAll('.deckGrid .deckEntry')){
+      const key=entry.querySelector('[data-k]').dataset.k, card=CARDS[key];
+      entry.hidden=Boolean((type==='owned'?!P.cards[key]:type&&card.type!==type)||(term&&!(card.name+card.desc+(techniqueNames[key]||'')).toLowerCase().includes(term)));
+      if(!entry.hidden)count++;
+    }
+    $('noDeckCards').classList.toggle('hidden',count>0);
+  }
+  $('cardSearch').oninput=filterDeck;
+  $('cardFilter').onchange=filterDeck;
   el.querySelectorAll('[data-details]').forEach(button=>button.onclick=()=>showCardDetails(button.dataset.details));
   el.querySelectorAll('.deckGrid .cc').forEach(b=>b.onclick=()=>{
     const k=b.dataset.k;if(!P.cards[k])return;
@@ -1702,16 +1824,16 @@ function tabGacha(el){
 }
 function tabGrow(el){
   const keys=DECK_KEYS.filter(k=>P.cards[k]).sort((a,b)=>RARITIES.indexOf(CARDS[b].rarity)-RARITIES.indexOf(CARDS[a].rarity));
-  el.innerHTML=`<h2>カード強化</h2><p class="note">ソウル（カードごと）と🪙で1レベルずつ上がります。1レベルで体力と攻撃が約8%上がります（最大Lv${MAX_LV}）。</p>
+  el.innerHTML=`<h2>カード強化</h2><p class="note">ソウルで1レベルずつ上がります。開発版ではゴールドを消費しません。1レベルで体力と攻撃が約8%上がります（最大Lv${MAX_LV}）。</p>
   <div class="list">${keys.map(k=>{const c=CARDS[k],o=P.cards[k];
     if(o.lv>=MAX_LV)return `<div class="item"><span class="em">${c.emoji}</span><div><div class="nm"><span class="r-${c.rarity}">${c.rarity}</span> ${c.name} Lv${o.lv}</div><div class="meta">最大レベル・ソウル${o.souls}</div></div><button disabled>MAX</button></div>`;
-    const need=soulNeed(k,o.lv),gold=goldNeed(o.lv),ok=o.souls>=need&&P.gold>=gold;
-    return `<div class="item"><span class="em">${c.emoji}</span><div><div class="nm"><span class="r-${c.rarity}">${c.rarity}</span> ${c.name} Lv${o.lv}</div><div class="meta">ソウル ${o.souls}/${need}・🪙${gold}</div><div class="bar"><i style="width:${Math.min(100,o.souls/need*100)}%"></i></div></div><button data-up="${k}" ${ok?'':'disabled'}>強化</button></div>`;}).join('')}</div>
+    const need=soulNeed(k,o.lv),ok=o.souls>=need;
+    return `<div class="item"><span class="em">${c.emoji}</span><div><div class="nm"><span class="r-${c.rarity}">${c.rarity}</span> ${c.name} Lv${o.lv}</div><div class="meta">ソウル ${o.souls}/${need}</div><div class="bar"><i style="width:${Math.min(100,o.souls/need*100)}%"></i></div></div><button data-up="${k}" ${ok?'':'disabled'}>強化</button></div>`;}).join('')}</div>
   <div class="row" style="margin-top:10px"><button class="btn sub" id="resetBtn" style="font-size:12px;padding:6px 12px">データを最初に戻す</button></div><p class="note" id="resetMsg"></p>`;
   el.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{
-    const k=b.dataset.up,o=P.cards[k],need=soulNeed(k,o.lv),gold=goldNeed(o.lv);
-    if(o.souls<need||P.gold<gold)return;
-    o.souls-=need;P.gold-=gold;o.lv++;save();showMenu('grow');
+    const k=b.dataset.up,o=P.cards[k],need=soulNeed(k,o.lv);
+    if(o.souls<need||o.lv>=MAX_LV)return;
+    o.souls-=need;o.lv++;save();showMenu('grow');
   });
   let armed=false;
   $('resetBtn').onclick=()=>{
@@ -1726,6 +1848,7 @@ function start(lord){
   $('battleHud').inert=false;
   $('overlay').classList.add('hidden');
   $('info').textContent=DEFAULT_INFO;
+  $('technique0').textContent='';$('technique1').textContent='';
   window.scrollTo(0,0);
 }
 showMenu('battle');

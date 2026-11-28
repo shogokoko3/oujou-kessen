@@ -2,6 +2,7 @@
   'use strict';
 
   const TAU = Math.PI * 2;
+  const PLAYBACK_RATE = .72;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const smooth = t => t * t * (3 - 2 * t);
 
@@ -403,15 +404,18 @@
   function actionClip(entity, cue, time, start) {
     const attack=entity.attackPose;
     const age=attack?time-attack.at:Infinity;
-    const style=age<.5?attack.style:cue?.style;
+    const style=cue?.style??attack?.style;
     if(!style)return relaxed;
     const travel=style.travel;
     const clip=attacksByActor[entity.key]||travelClips[travel]||(entity.proj?'cast':'swing');
     const [loaded,contact,forward,defaultDuration]=clips[clip];
-    const [windupWeight,strikeWeight,strokeTime,duration]=phrasing[entity.key]||[1,1,.074,defaultDuration];
+    const [windupWeight,strikeWeight,strokeTime,baseDuration]=phrasing[entity.key]||[1,1,.074,defaultDuration];
+    // Give the return more time while keeping a quick strike close to the actual hit.
+    const duration=Math.min(baseDuration/PLAYBACK_RATE,entity.atk>0?entity.atk*.94:Infinity);
+    const contactTime=Math.min(strokeTime/Math.sqrt(PLAYBACK_RATE),duration*.6);
     const loadAngle=loaded*windupWeight, contactAngle=contact*strikeWeight;
     if(age>=0&&age<duration){
-      const strike=smooth(clamp(age/strokeTime,0,1)), settle=smooth(clamp((age-strokeTime)/(duration-strokeTime),0,1));
+      const strike=smooth(clamp(age/contactTime,0,1)), settle=smooth(clamp((age-contactTime)/(duration-contactTime),0,1));
       const second=travel==='double'?Math.sin(settle*TAU)*.16:0;
       const air=Math.sin(Math.PI*age/duration)*(leaps[entity.key]||0);
       return {
@@ -431,7 +435,7 @@
     const start=recent?(attack===previous.attack?previous.start:previous.pose):relaxed;
     let pose=actionClip(entity,cue,time,start);
     if(pose===relaxed&&recent){
-      const factor=Math.exp(-(time-previous.time)*22);
+      const factor=Math.exp(-(time-previous.time)*22*PLAYBACK_RATE);
       const last=previous.pose;
       if(Math.abs(last.rotation)+Math.abs(last.reach)+Math.abs(last.body)>.002){
         pose={rotation:last.rotation*factor,reach:last.reach*factor,body:last.body*factor,air:0};
@@ -441,11 +445,16 @@
     return pose;
   }
 
+  function motionPhase(entity,time) {
+    const rhythm=flightRhythm[entity.key]||swimRhythm[entity.key];
+    return time*(rhythm?.[0]??6)*PLAYBACK_RATE+entity.id*.69;
+  }
+
   function paint(ctx, entity, image, x, y, scale, time, cue) {
     const rig=prepare(entity,image), {role,bounds,action}=rig;
     const walk=entity.motionState, stride=walk?.stride||0, pace=walk?.pace||0;
-    const [frequency,amplitude]=flightRhythm[entity.key]||swimRhythm[entity.key]||[6,.14];
-    const beat=time*frequency+entity.id*.69;
+    const amplitude=(flightRhythm[entity.key]||swimRhythm[entity.key])?.[1]??.14;
+    const beat=motionPhase(entity,time);
     const clip=actionPose(entity,cue,time);
     const gait=individualGaits[entity.key]||gaits[role];
     if(gait&&pace<.006&&clip.rotation===0&&clip.air===0){
@@ -487,5 +496,5 @@
     ctx.restore();
   }
 
-  window.CombatAnimation=Object.freeze({paint});
+  window.CombatAnimation=Object.freeze({paint,motionPhase});
 })();

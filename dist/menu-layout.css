@@ -224,7 +224,7 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
 
 :is(.deckLineup,.matchRoster) > button {
   display: grid;
-  grid-template-rows: var(--lineup-art-height) 22px minmax(28px,1fr);
+  grid-template-rows: var(--lineup-art-height) 22px minmax(34px,1fr);
   min-width: 0;
   padding: 0;
   overflow: hidden;
@@ -262,12 +262,10 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
 .lineupMetrics .cardLevel { padding: 2px 3px; font-size: clamp(9px,2.6vw,10px); }
 
 .lineupCaption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  justify-items: center;
   align-content: center;
-  justify-content: center;
-  gap: 0 3px;
+  gap: 2px;
   min-width: 0;
   padding: 2px;
   font-size: clamp(10px,2.8vw,12px);
@@ -277,9 +275,44 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.lineupTags, .catalogTags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  min-width: 0;
+}
+.lineupTags { justify-content: center; }
 .lineupCaption small { color: #f1ca87; font-size: clamp(9px,2.5vw,10px); font-weight: 700; white-space: nowrap; }
 .deckSlot[aria-pressed="true"] .lineupCaption { background: #3b3025; }
 .lineupEmpty { grid-row: 1 / -1; display: grid; place-items: center; color: #bacbdd; font-size: 11px; }
+
+.cardRole {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #ded4c2;
+  white-space: nowrap;
+  font-size: clamp(9px,2.6vw,11px);
+  font-weight: 750;
+  line-height: 1.15;
+}
+.cardRole svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cardRole:is([data-card-role="ranged"],[data-card-role="antiAir"]) { color: #b3e4f7; }
+.cardRole:is([data-card-role="siege"],[data-card-role="area"]) { color: #ffcc9e; }
+.cardRole:is([data-card-role="summon"],[data-card-role="swarm"]) { color: #d9c5fa; }
+.cardRole[data-card-role="support"] { color: #b9eac8; }
+.cardRole[data-card-role="control"] { color: #f7b7bd; }
+.cardRole[data-card-role="defense"] { color: #eee0a5; }
 
 #tabBody .deckSetPicker { min-width: 0; }
 
@@ -477,10 +510,13 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
 .catalogCaption {
   display: grid;
   grid-template-columns: minmax(0,1fr);
+  grid-template-rows: 1fr auto;
   align-items: start;
   gap: 3px;
   padding: 4px;
 }
+
+.catalogTags { justify-content: space-between; }
 
 .catalogCaption strong {
   display: block;
@@ -548,6 +584,8 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
 .cardDetailBody { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px; touch-action: pan-y; }
 .cardDetailBody .cardDetailIntro { margin-bottom: 12px; }
 .cardDetailBody .cardDetailIntro :is(#cardDetailMeta,#cardDetailEffect) { margin: 0 0 6px; overflow-wrap: anywhere; }
+.cardDetailBody #cardDetailRole { margin: 0 0 6px; }
+.cardDetailBody #cardDetailRole .cardRole { font-size: 12px; }
 .cardDetailBody #cardDetailMeta { font-size: 12px; color: #f5d69e; }
 .cardDetailBody #cardDetailEffect { font-size: 14px; }
 .cardStatsHead { flex-wrap: wrap; }
@@ -571,7 +609,7 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
 #overlay .growList .growEmpty { padding: 12px; border: 1px dashed #657488; border-radius: 8px; }
 
 @media (min-width: 660px) {
-  .catalogCaption { grid-template-columns: minmax(0,1fr) auto; padding: 7px; }
+  .catalogCaption { padding: 7px; }
   .deckLineup, .matchRoster { grid-template-columns: repeat(8,minmax(0,1fr)); }
 }
 

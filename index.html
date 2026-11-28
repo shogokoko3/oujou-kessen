@@ -445,12 +445,15 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 #next:not(.hidden){display:grid;align-content:start;gap:2px;min-width:0;padding-left:4px;border-left:1px solid #5a5770;box-sizing:content-box}
 #next .nextLabel{font-size:10px;font-weight:750;color:#dbcbef;white-space:nowrap}
 #hand .card.poor .cardMana{background:#382f4c;border-color:#867b98;color:#e7dceb}
-.coreHealth{margin-inline:4px;color:#f9e9ce;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:10px}
+.coreHealth{display:inline-block;vertical-align:middle;width:clamp(26px,10vw,52px);height:7px;margin-inline-start:4px;padding:1px;border:1px solid #687b87;border-radius:3px;background:#0a1019}
+.coreHealth::before{content:'';display:block;width:var(--health,100%);height:100%;border-radius:1px;background:#98e3ef}
+.enemy .coreHealth::before{background:#ffab96}
+.practice .coreHealth{display:none}
 .cardDetailIntro{display:grid;grid-template-columns:minmax(76px,32%) minmax(0,1fr);gap:10px;align-items:start}
 .cardDetailIntro #cardDetailArt .portrait{height:clamp(98px,29vw,150px)}
 .cardDetailIntro h2{overflow-wrap:anywhere}
 #cardDialog .cardDetailIntro #tryCard{width:auto;min-height:40px;margin-top:6px;padding:6px 8px}
-@media(max-width:360px){.clockReadout{gap:2px}.coreHealth{margin-inline:2px}#next:not(.hidden){padding-left:3px}}
+@media(max-width:360px){.clockReadout{gap:2px}#next:not(.hidden){padding-left:3px}}
 .summonIntro,.growOverview{border:1px solid #67583f;border-radius:10px;background:#1c2532;padding:12px}
 .summonIntro{display:grid;gap:7px;background:linear-gradient(90deg,#1b2130 44%,#1b213066),url('cards/arkprincess.webp') right 35%/auto 145% no-repeat,#1b2130}
 .summonIntro strong,.growOverview strong{color:#ffe1aa}
@@ -560,9 +563,8 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 }
 #battleHud #pauseMatch{min-width:64px;min-height:34px}
 #battleHud:not(.practice) .team{font-size:12px}
-#battleHud:not(.practice) .team .coreHealth{font-size:11px}
 @media(max-height:560px){#battleHud #pauseMatch{min-height:29px}}
-@media(max-width:350px){#battleHud:not(.practice) .team{font-size:11px}#battleHud:not(.practice) .team .coreHealth{font-size:10px}}
+@media(max-width:350px){#battleHud:not(.practice) .team{font-size:11px}}
 </style>
 <link rel="stylesheet" href="menu-layout.css?v=44">
 <link rel="stylesheet" href="battle-ui.css?v=44">
@@ -571,9 +573,9 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <div id="app">
   <div id="battleHud" inert>
   <div id="top">
-    <div class="team enemy"><span id="enemyTeamLabel">敵陣</span> <span class="stars" id="enemyStars">★0</span><span class="coreHealth" id="enemyCoreHealth"></span><span class="lordName" id="enemyLord"></span><span class="technique" id="technique1"></span></div>
+    <div class="team enemy"><span id="enemyTeamLabel">敵陣</span> <span class="stars" id="enemyStars">★0</span><span class="coreHealth" id="enemyCoreHealth" role="meter" aria-label="敵陣の本陣HP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></span><span class="lordName" id="enemyLord"></span><span class="technique" id="technique1"></span></div>
     <div class="battleClock"><div class="clockReadout"><span id="timer">3:00</span><span id="manaBoost" class="manaBoost hidden" aria-label="マナ回復2倍">マナ×2</span></div><button type="button" id="pauseMatch">一時停止</button></div>
-    <div class="team ally"><span>自陣</span> <span class="stars" id="myStars">★0</span><span class="coreHealth" id="myCoreHealth"></span><span class="technique" id="technique0"></span></div>
+    <div class="team ally"><span>自陣</span> <span class="stars" id="myStars">★0</span><span class="coreHealth" id="myCoreHealth" role="meter" aria-label="自陣の本陣HP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></span><span class="technique" id="technique0"></span></div>
   </div>
   <div id="practiceBar" class="hidden"><button type="button" id="slowPractice" aria-pressed="false">低速</button><button type="button" id="advancePractice" aria-pressed="false">コマ送り</button><button type="button" id="counterPractice" aria-pressed="false">標的の反撃</button><button type="button" id="resetPractice">やり直す</button><button type="button" id="exitPractice">一覧へ</button></div>
   <div id="battleField"><canvas id="c" aria-label="対戦盤面"></canvas><strong id="roundCallout" class="hidden" aria-hidden="true"></strong></div>
@@ -1726,118 +1728,30 @@ function fieldLabel(text,x,y,{font=11,max=69,color='#f3ebdb',background='#101820
   ctx.fillStyle=color;ctx.fillText(text,x,y,max);
   ctx.restore();
 }
-function drawHealthGauge(x,y,w,amount,tone){
+function healthRatio(e){
+  return e?.alive?clamp(e.hp/e.maxHp,0,1):0;
+}
+function drawHealthGauge(e,top,width,height,color){
+  const x=clamp(e.x,width/2+2,W-width/2-2);
+  const left=x-width/2,y=clamp(top,2,H-height-2),fillWidth=width-2;
   ctx.fillStyle='#0a1019';
-  ctx.fillRect(x,y,w,5);
-  if(amount>0){
-    ctx.fillStyle=tone;
-    ctx.fillRect(x,y,Math.max(1,w*amount),5);
+  ctx.fillRect(left,y,width,height);
+  const ratio=healthRatio(e);
+  if(ratio>0){
+    ctx.fillStyle=color;
+    ctx.fillRect(left+1,y+1,Math.max(1,fillWidth*ratio),height-2);
   }
-}
-function healthLabelFits(x,y,w,h,occupied){
-  return !occupied.some(o=>Math.abs(o.x-x)<(o.w+w)/2+2&&Math.abs(o.y-y)<(o.h+h)/2+2);
-}
-function healthGrid(labels,height,reserved){
-  const width=Math.max(...labels.map(label=>label.width));
-  const spots=[];
-  for(let y=height/2+2;y<=H-height/2-2;y+=height+2){
-    for(let x=width/2+2;x<=W-width/2-2;x+=width+2){
-      if(healthLabelFits(x,y,width,height,reserved))spots.push({x,y});
-    }
+  if(e.shield>0){
+    ctx.fillStyle='#b7eeff';
+    ctx.fillRect(left+1,y+1,fillWidth*clamp(e.shield/e.maxHp,0,1),1.5);
   }
-  return spots;
-}
-function placeHealthGrid(labels,spots){
-  for(const label of labels){
-    const {e,base}=label,previous=e.healthBadge;
-    const score=({x,y})=>(x-e.x)**2+(y-base)**2+
-      (previous ? .3*((x-e.x-previous.dx)**2+(y-base-previous.dy)**2) : 0);
-    let best=0,bestScore=score(spots[0]);
-    for(let i=1;i<spots.length;i++){
-      const distance=score(spots[i]);
-      if(distance<bestScore){best=i;bestScore=distance;}
-    }
-    Object.assign(label,spots.splice(best,1)[0]);
-  }
-}
-function layoutUnitHealth(units,reserved){
-  let font=Math.max(16,boardLabelFont+1),height=font+10;
-  const hard=reserved.filter(o=>!o.soft),occupied=[...hard],preferred=[...reserved];
-  ctx.font=`800 ${font}px system-ui,sans-serif`;
-  const labels=[...units].sort((a,b)=>a.id-b.id).map(e=>{
-    const hp=String(Math.max(0,Math.ceil(e.hp)));
-    const width=Math.max(27,Math.ceil(ctx.measureText(hp).width)+10);
-    const base=e.y+Math.max(8,e.r*.9)+8;
-    return {e,hp,width,base};
-  });
-  const waiting=[];
-  for(const label of labels){
-    const {e,width,base}=label;
-    const cached=e.healthBadge;
-    const offsets=[[0,0],[0,-(e.r*2+height+8)],
-      [-width*.78,-height*.38],[width*.78,-height*.38],
-      [-width*.68,height*.42],[width*.68,height*.42],[0,height+1],
-      [-width*.87,-height*1.55],[width*.87,-height*1.55]];
-    if(cached&&Math.abs(cached.dx)<=width+8&&Math.abs(cached.dy)<=height*2+e.r)
-      offsets.unshift([cached.dx,cached.dy]);
-    const candidates=offsets.map(([dx,dy])=>({
-      x:clamp(e.x+dx,width/2+2,W-width/2-2),y:clamp(base+dy,height/2+2,H-height/2-2)
-    }));
-    const fits=list=>candidates.find(({x,y})=>healthLabelFits(x,y,width,height,list));
-    const spot=fits(preferred)||fits(occupied);
-    if(!spot){waiting.push(label);continue;}
-    Object.assign(label,spot);
-    const bounds={...spot,w:width,h:height};
-    occupied.push(bounds);
-    preferred.push(bounds);
-  }
-  if(!waiting.length)return {font,height,labels};
-  const nearbySpots=healthGrid(waiting,height,occupied);
-  if(nearbySpots.length>=waiting.length){
-    placeHealthGrid(waiting,nearbySpots);
-    return {font,height,labels};
-  }
-  // When a crowd fills the nearby rows, give every unit a numeric slot on the board.
-  let grid;
-  do{
-    height=font+7;
-    ctx.font=`800 ${font}px system-ui,sans-serif`;
-    for(const label of labels)label.width=Math.max(font*1.5,Math.ceil(ctx.measureText(label.hp).width)+font*.47);
-    grid=healthGrid(labels,height,hard);
-    if(grid.length<labels.length)font*=.9;
-  }while(grid.length<labels.length);
-  placeHealthGrid(labels,grid);
-  return {font,height,labels};
+  return {x,y:y+height/2,w:width,h:height};
 }
 function paintUnitHealth(units,reserved){
-  if(!units.length)return;
-  ctx.save();
-  const {font,height,labels}=layoutUnitHealth(units,reserved);
-  ctx.font=`800 ${font}px system-ui,sans-serif`;
-  ctx.textAlign='center';ctx.textBaseline='middle';
-  for(const {e,x,y,width,base} of labels){
-    e.healthBadge={dx:x-e.x,dy:y-base};
-    if(Math.abs(x-e.x)<=5&&Math.abs(y-base)<=5)continue;
-    const anchorY=e.y+e.r*.64;
-    const edgeX=clamp(e.x,x-width/2+1,x+width/2-1);
-    const edgeY=y+(anchorY<y?-height/2:height/2);
-    ctx.strokeStyle=e.team===0?'#7ef3abb7':'#ff8585b7';
-    ctx.lineWidth=1.1;
-    ctx.beginPath();ctx.moveTo(e.x,anchorY);ctx.lineTo(edgeX,edgeY);ctx.stroke();
+  for(const e of units){
+    const width=clamp(e.r*1.8,17,33),top=e.y+Math.max(7,e.r*.75)+4;
+    reserved.push(drawHealthGauge(e,top,width,7,e.team===0?'#7ef3ab':'#ff8585'));
   }
-  for(const {e,x,y,hp,width} of labels){
-    reserved.push({x,y,w:width,h:height});
-    const left=x-width/2,top=y-height/2;
-    ctx.fillStyle='#111822f2';ctx.strokeStyle=e.team===0?'#487d64':'#986473';ctx.lineWidth=1.25;
-    ctx.beginPath();ctx.roundRect(left,top,width,height,4);ctx.fill();ctx.stroke();
-    ctx.fillStyle='#fff5eb';ctx.fillText(hp,x,top+font*.60+.5);
-    drawHealthGauge(left+2,top+height-6,width-4,clamp(e.hp/e.maxHp,0,1),e.team===0?'#7ef3ab':'#ff8585');
-    if(e.shield>0){
-      ctx.fillStyle='#aeeefd';
-      ctx.fillRect(left+2,top+height-7.5,(width-4)*clamp(e.shield/e.maxHp,0,1),1.5);
-    }
-  }
-  ctx.restore();
 }
 function drawZone(){
   for(const [x0,x1] of [[12,200],[200,W-12]]){
@@ -2060,25 +1974,15 @@ function structureArt(e,frozen){
   ctx.restore();
 }
 function fortHealth(e,frozen,reserved){
-  const core=e.kind==='core',color=FORT_COLORS[e.team],font=boardLabelFont;
-  const width=core?95:78,height=font+9,base=e.y+e.r*.8;
-  const outer=e.x<W/2?-1:1;
-  const spots=[[e.x,base],[e.x+outer*(width*.84),base],[e.x-outer*(width*.84),base],
-    [e.x,base+height+3],[e.x+outer*(width*.77),e.y-e.r-height-8],[e.x,e.y-e.r-height-8]]
-    .map(([x,y])=>({x:clamp(x,width/2+3,W-width/2-3),y:clamp(y,2,H-height-2)}));
-  const {x,y}=spots.find(spot=>!reserved.some(o=>
-    Math.abs(o.x-spot.x)<(o.w+width)/2&&Math.abs(o.y-spot.y-height/2)<(o.h+height)/2))||spots[0];
-  reserved.push({x,y:y+height/2,w:width,h:height});
-  const ratio=clamp(e.hp/e.maxHp,0,1);
-  ctx.fillStyle='#111925f5';ctx.strokeStyle=color.base;ctx.lineWidth=1;
-  ctx.beginPath();ctx.roundRect(x-width/2,y,width,height,4);ctx.fill();ctx.stroke();
-  if(ratio>0){ctx.fillStyle=color.rim;ctx.fillRect(x-width/2+3,y+height-5,(width-6)*ratio,2);}
-  ctx.fillStyle=color.light;ctx.font=`700 ${font}px system-ui,sans-serif`;ctx.textBaseline='middle';ctx.textAlign='center';
-  ctx.fillText(`${core?'本陣':'砦'} ${Math.max(0,Math.ceil(e.hp))}`,x,y+font*.57,width-8);
+  const color=FORT_COLORS[e.team],width=e.kind==='core'?86:64;
+  // The structure position is independent of weapon recoil, impact effects and nearby units.
+  const bar=drawHealthGauge(e,e.y+e.r*.8+3,width,9,color.rim);
+  reserved.push(bar);
   if(frozen||e.locked){
-    const direction=x<W/2?1:-1, labelX=x+direction*(width/2+22), labelY=y+font*.6;
-    fieldLabel(frozen?'凍結':'保護',labelX,labelY,{font:Math.max(10,font-3),max:36,color:frozen?'#c7e9ff':'#fbdfa2'});
-    reserved.push({x:labelX,y:labelY,w:42,h:font+5});
+    const font=Math.max(10,boardLabelFont-3);
+    const direction=bar.x<W/2?1:-1, labelX=bar.x+direction*(width/2+22);
+    fieldLabel(frozen?'凍結':'保護',labelX,bar.y,{font,max:36,color:frozen?'#c7e9ff':'#fbdfa2'});
+    reserved.push({x:labelX,y:bar.y,w:42,h:font+4});
   }
 }
 function unitEmblem(e,r){
@@ -2895,10 +2799,10 @@ function draw(){
     const attacking=e.attackPose&&G.t-e.attackPose.at<.3;
     if(image?.naturalWidth&&(cue||attacking)){
       const [w,h]=spriteSize(e,image);
-      labelReservations.push({x:e.x+poseX,y:e.y+poseY-h*.36,w:w*.94,h:h*.88,soft:true});
+      labelReservations.push({x:e.x+poseX,y:e.y+poseY-h*.36,w:w*.94,h:h*.88});
       const angle=cue?.angle??e.attackPose.angle;
       const reach=e.r+15;
-      labelReservations.push({x:e.x+Math.cos(angle)*reach,y:e.y+Math.sin(angle)*reach-7,w:29,h:27,soft:true});
+      labelReservations.push({x:e.x+Math.cos(angle)*reach,y:e.y+Math.sin(angle)*reach-7,w:29,h:27});
     }
     ctx.save();ctx.translate(poseX,poseY);
     if(e.isStruct){
@@ -2927,7 +2831,7 @@ function draw(){
     if(f.kind==='strike'){
       if(k<.5){
         const radius=clamp(f.r*.52,10,21);
-        labelReservations.push({x:f.x,y:f.y,w:radius*2.2,h:radius*2.25,soft:true});
+        labelReservations.push({x:f.x,y:f.y,w:radius*2.2,h:radius*2.25});
       }
       const eased=1-(1-k)**2;
       const custom=!reducedEffects&&(window.CombatBallistics?.paintContact(ctx,f,eased)||
@@ -2941,7 +2845,7 @@ function draw(){
     else if(f.kind==='arrival'){window.CombatMagic?.paintArrival(ctx,f,k);}
     else if(f.kind==='manaGain'){
       const label=window.CombatMagic?.paintManaGain(ctx,f,k);
-      if(label)labelReservations.push({...label,soft:true});
+      if(label)labelReservations.push({...label});
     }
     else if(f.kind==='release'){paintRelease(f,k);}
     else if(f.kind==='swing'){if(!reducedEffects)paintSwing(f,k);}
@@ -3006,10 +2910,10 @@ function draw(){
     }
     ctx.restore();
   }
-  for(const {e,frozen} of fortTags)fortHealth(e,frozen,labelReservations);
-  paintUnitHealth(healthUnits,labelReservations);
-  paintStatusTags(statusTags,labelReservations);
   if(aim)fieldLabel(aim.reason,G.hover.x,aimLabelY,{font:boardLabelFont,max:115,color:aim.ok?'#a7eefa':'#ff9a90'});
+  paintUnitHealth(healthUnits,labelReservations);
+  for(const {e,frozen} of fortTags)fortHealth(e,frozen,labelReservations);
+  paintStatusTags(statusTags,labelReservations);
 }
 
 /* ---------- 対戦UI ---------- */
@@ -3083,9 +2987,13 @@ function setText(id,value){
   const node=$(id);
   if(node.textContent!==value)node.textContent=value;
 }
-function coreHealthText(team){
+function updateCoreHealthMeter(id,team){
   const core=G.ents.find(entity=>entity.team===team&&entity.kind==='core');
-  return '本陣 '+(core?.alive?Math.ceil(100*clamp(core.hp/core.maxHp,0,1)):0)+'%';
+  const meter=$(id),percent=String(Math.ceil(100*healthRatio(core)));
+  if(meter.getAttribute('aria-valuenow')!==percent){
+    meter.setAttribute('aria-valuenow',percent);
+    meter.style.setProperty('--health',`${percent}%`);
+  }
 }
 function updateUI(){
   const s=G.sides[0],L=LORDS[s.lord];
@@ -3130,8 +3038,10 @@ function updateUI(){
   const boosted=!G.practice&&manaBoosted();
   $('manaBoost').classList.toggle('hidden',!boosted);
   $('manaBar').classList.toggle('isBoosted',boosted);
-  setText('myCoreHealth',G.practice?'':coreHealthText(0));
-  setText('enemyCoreHealth',G.practice?'':coreHealthText(1));
+  if(!G.practice){
+    updateCoreHealthMeter('myCoreHealth',0);
+    updateCoreHealthMeter('enemyCoreHealth',1);
+  }
   $('timer').classList.toggle('rush',!G.overtime&&G.time<=60);
   $('timer').classList.toggle('ot',G.overtime);
   const overtimeStart=!G.practice&&G.overtime&&G.time>58.5;

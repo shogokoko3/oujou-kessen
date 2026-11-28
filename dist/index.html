@@ -329,6 +329,8 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
   #battleHud:not(.practice) #next .card .portrait{min-height:18px}
   #battleHud:not(.practice) #next .card .nm{min-height:23px}
 }
+.deckFilters .deckSort{display:flex;flex:1 0 100%;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+.deckFilters .deckSort select{flex:1}
 </style>
 </head>
 <body>
@@ -2116,7 +2118,7 @@ function pull(n){
 }
 
 /* ---------- メニュー ---------- */
-const browseFilters={search:'',type:'',owned:false};
+const browseFilters={search:'',type:'',owned:false,sort:'default'};
 let menuTab='battle',lastPull=null,lordChoice=Object.keys(LORDS)[0];
 function walletHTML(){return `<div class="wallet"><span>宝石 <b>${P.gems}</b></span><span>ゴールド <b>無制限</b></span></div>`;}
 function showMenu(tab){
@@ -2171,7 +2173,7 @@ function ccHTML(k,extra='',preview=false){
   return `<${tag} class="cc b-${c.rarity} ${own?'':'locked'} ${extra}" ${control}><span class="rar r-${c.rarity}">${c.rarity}</span>${cardPortrait(c)}<span class="nm">${c.name}</span><span class="meta">${own?`Lv${own.lv}・マナ${c.cost}`:'未入手'}</span></${tag}>`;
 }
 function deckEntry(key,selected=false,preview=false){
-  return `<div class="deckEntry">${ccHTML(key,selected?'on':'',preview)}<button class="cardDetails" data-details="${key}" aria-label="${CARDS[key].name}の効果">効果を見る</button></div>`;
+  return `<div class="deckEntry" data-card-key="${key}">${ccHTML(key,selected?'on':'',preview)}<button class="cardDetails" data-details="${key}" aria-label="${CARDS[key].name}の効果">効果を見る</button></div>`;
 }
 function showCardDetails(key){
   const card=CARDS[key];
@@ -2183,6 +2185,22 @@ function showCardDetails(key){
   $('tryCard').onclick=()=>{$('cardDialog').close();startPractice(key);};
   $('cardDialog').showModal();
 }
+const cardNameOrder=new Intl.Collator('ja');
+const catalogOrder=new Map(DECK_KEYS.map((key,index)=>[key,index]));
+function compareDeckCards(a,b,sort,selected){
+  const left=CARDS[a],right=CARDS[b];
+  let order=0;
+  switch(sort){
+    case 'costLow': order=left.cost-right.cost;break;
+    case 'costHigh': order=right.cost-left.cost;break;
+    case 'rarityHigh': order=RARITIES.indexOf(right.rarity)-RARITIES.indexOf(left.rarity);break;
+    case 'rarityLow': order=RARITIES.indexOf(left.rarity)-RARITIES.indexOf(right.rarity);break;
+    case 'levelHigh': order=(P.cards[b]?.lv??-1)-(P.cards[a]?.lv??-1);break;
+    case 'name': order=cardNameOrder.compare(left.name,right.name);break;
+    default: order=Number(selected.has(b))-Number(selected.has(a));
+  }
+  return order||catalogOrder.get(a)-catalogOrder.get(b);
+}
 function tabDeck(el){
   const sel=new Set(P._draft||P.deck);
   el.innerHTML=`<h2>デッキ（${sel.size}/7枚）＋ロード専用カード1枚</h2>
@@ -2193,17 +2211,26 @@ function tabDeck(el){
       <input id="cardSearch" type="search" placeholder="名前・効果で検索" aria-label="カード検索">
       <select id="cardFilter" aria-label="カードの種類"><option value="">全種類</option><option value="unit">使い魔</option><option value="spell">スペル</option><option value="building">タワー</option></select>
       <label class="ownedFilter"><input id="ownedCards" type="checkbox">所持のみ</label>
+      <label class="deckSort">並べ替え<select id="cardSort">
+        <option value="default">標準（編成優先）</option>
+        <option value="costLow">マナが少ない順</option>
+        <option value="costHigh">マナが多い順</option>
+        <option value="rarityHigh">レア度が高い順</option>
+        <option value="rarityLow">レア度が低い順</option>
+        <option value="levelHigh">レベルが高い順</option>
+        <option value="name">名前順</option>
+      </select></label>
     </div>
     <p class="note" id="deckMsg" role="status">${sel.size===7?'':'あと'+(7-sel.size)+'枚選んでください（編集中）'}</p>
     <p class="note hidden" id="noDeckCards">該当するカードがありません。</p>
-    <div class="grid deckGrid">${[...COMMON_KEYS].sort((a,b)=>Number(sel.has(b))-Number(sel.has(a))).map(k=>deckEntry(k,sel.has(k))).join('')}</div>
+    <div class="grid deckGrid">${[...COMMON_KEYS].sort((a,b)=>compareDeckCards(a,b,browseFilters.sort,sel)).map(k=>deckEntry(k,sel.has(k))).join('')}</div>
     <h2>ロード専用カード</h2>
-    <div class="grid">${Object.values(LORDS).map(L=>deckEntry(L.card,false,true)).join('')}</div>`;
+    <div class="grid lordGrid">${Object.values(LORDS).map(L=>L.card).sort((a,b)=>compareDeckCards(a,b,browseFilters.sort,sel)).map(key=>deckEntry(key,false,true)).join('')}</div>`;
   function filterDeck(){
     const term=$('cardSearch').value.trim().toLowerCase(), type=$('cardFilter').value, ownedOnly=$('ownedCards').checked;
     let count=0;
     for(const entry of el.querySelectorAll('.deckGrid .deckEntry')){
-      const key=entry.querySelector('[data-k]').dataset.k, card=CARDS[key];
+      const key=entry.dataset.cardKey, card=CARDS[key];
       entry.hidden=Boolean((ownedOnly&&!P.cards[key])||(type&&card.type!==type)||(term&&!(card.name+card.desc+(techniqueNames[key]||'')).toLowerCase().includes(term)));
       if(!entry.hidden)count++;
     }
@@ -2212,6 +2239,15 @@ function tabDeck(el){
   $('cardSearch').value=browseFilters.search;
   $('cardFilter').value=browseFilters.type;
   $('ownedCards').checked=browseFilters.owned;
+  $('cardSort').value=browseFilters.sort;
+  $('cardSort').onchange=()=>{
+    browseFilters.sort=$('cardSort').value;
+    for(const grid of el.querySelectorAll('.deckGrid,.lordGrid')){
+      const entries=[...grid.children];
+      entries.sort((a,b)=>compareDeckCards(a.dataset.cardKey,b.dataset.cardKey,browseFilters.sort,sel));
+      grid.append(...entries);
+    }
+  };
   const updateFilters=()=>{
     browseFilters.search=$('cardSearch').value;
     browseFilters.type=$('cardFilter').value;

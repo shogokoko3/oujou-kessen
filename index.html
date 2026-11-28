@@ -306,6 +306,14 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 #battleHud.practice #hand{flex:0 0 auto}
 
 .deckEntry{content-visibility:auto;contain-intrinsic-block-size:auto 155px}
+@media(max-height:700px){
+  #battleHud{gap:3px}
+  #battleHud #c{width:min(100%,max(200px,calc((100dvh - 240px) * 4 / 7)))}
+  #battleHud.practice #c{width:min(100%,max(174px,calc((100dvh - 282px) * 4 / 7)))}
+  #battleHud.practice #hand .card{height:66px}
+  #battleHud.practice #info{height:25px;min-height:25px}
+  #practiceBar button{min-height:35px}
+}
 </style>
 </head>
 <body>
@@ -757,13 +765,16 @@ const techniqueNames={
   commander:'隊列突撃',seal:'刻印',heavymech:'機神の重榴弾',whitemech:'白騎の突進',redmech:'紅機の捕縛',
   demonblade:'魔刃の焦痕',arkprincess:'聖櫃の電光',chargemage:'溜めの収束弾',redtower:'紅塔の連射'
 };
-function recordTechnique(key,team){
+function recordTechnique(key,team,x,y){
   if(!techniqueNames[key])return;
   const current=G.techniques[team];
   if(current&&(current.key===key||G.t-current.at<.65))return;
   const text=techniqueNames[key];
   $('technique'+team).textContent=text;
   G.techniques[team]={key,at:G.t};
+  if(Number.isFinite(x)&&Number.isFinite(y)){
+    G.fx.push({kind:'techniqueName',x,y,name:text,team,t:0,max:1.08});
+  }
 }
 function effectStyle(key,card,team){
   let seed=0;
@@ -790,7 +801,7 @@ function strikeFx(style,x,y,r,angle=style.angle){
 }
 function castSpell(team,key,x,y,m){
   const c=CARDS[key],s=G.sides[team];
-  recordTechnique(key,team);
+  recordTechnique(key,team,x,y);
   strikeFx(cardFx[key][team],x,y,c.radius);
   if(c.dmg){
     for(const e of G.ents){
@@ -923,7 +934,7 @@ function onHit(src,t){
     if(src.lichN>=src.lichHits){src.lichN=0;G.fx.push({x:t.x,y:t.y,r:20,t:0,max:0.5,col:'#b06bff',ring:true});damage(t,1e9);}}
 }
 function attack(e,t){
-  recordTechnique(e.key,e.team);
+  recordTechnique(e.key,e.team,e.x,e.y);
   let dmg=dmgOut(e);
   const style=cardFx[e.key]?.[e.team]||effectStyle(e.kind,e,e.team);
   const angle=Math.atan2(t.y-e.y,t.x-e.x);
@@ -1604,7 +1615,13 @@ function draw(){
   for(const p of G.projs)paintProjectile(p);
   for(const f of G.fx){
     const k=f.t/f.max;ctx.globalAlpha=1-k;
-    if(f.kind==='strike'){paintStrike(f,k);paintContact(f,k);}
+    if(f.kind==='techniqueName'){
+      const offset=f.team===0?22:-22;
+      fieldLabel(f.name,f.x,clamp(f.y+offset-(reducedEffects?0:7*k),13,H-13),{
+        font:12,max:115,color:f.team===0?'#b2eaf0':'#ffc4be'
+      });
+    }
+    else if(f.kind==='strike'){paintStrike(f,k);paintContact(f,k);}
     else if(f.kind==='swing'){if(!reducedEffects)paintSwing(f,k);}
     else if(f.kind==='warning'&&f.style.motion==='meteor'&&!reducedEffects){
       ctx.save();ctx.translate(f.x,f.y);
@@ -1776,7 +1793,7 @@ function bindCardDrag(button,key){
     if(!G.over){
       const p=toWorld(ev);
       if(drop&&inBoard(p)){
-        if(tryDeploy(0,key,p.x,p.y))$('info').textContent=DEFAULT_INFO;
+        if(tryDeploy(0,key,p.x,p.y))$('info').textContent=G.practice?CARDS[key].name+'を配置しました':DEFAULT_INFO;
       }else $('info').textContent=DEFAULT_INFO;
       updateUI();
     }
@@ -1792,7 +1809,10 @@ cv.addEventListener('pointerdown',ev=>{
   const p=toWorld(ev);G.hover=p;
   if(!G.selected){setInfo('先に下のカードかロードスペルを選んでください');return;}
   if(G.selected==='lord')castLord(0,p.x,p.y);
-  else tryDeploy(0,G.selected,p.x,p.y);
+  else{
+    const key=G.selected;
+    if(tryDeploy(0,key,p.x,p.y)&&G.practice)$('info').textContent=CARDS[key].name+'を配置しました';
+  }
   updateUI();
 });
 $('lordBtn').onclick=()=>{

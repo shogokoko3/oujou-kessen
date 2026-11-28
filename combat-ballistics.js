@@ -355,13 +355,14 @@
     if (!profile?.shot) return false;
     const hasOrigin = Number.isFinite(originX) && Number.isFinite(originY);
     const distance = hasOrigin ? Math.hypot(tx - originX, ty - originY) || 1 : 1;
-    const progress = hasOrigin ? clamp(Math.hypot(x - originX, y - originY) / distance, 0, 1) : .5;
+    const progress = projectile.visualProgress ?? (hasOrigin ? clamp(Math.hypot(x - originX, y - originY) / distance, 0, 1) : .5);
     const height = Math.min(profile.cap, distance * profile.arc);
-    const rise = Math.sin(Math.PI * progress) * height + profile.lift * (1 - progress) ** 1.6;
+    const lift = projectile.launch ? 0 : profile.lift;
+    const rise = Math.sin(Math.PI * progress) * height + lift * (1 - progress) ** 1.6;
     const bend = Math.sin(Math.PI * progress) * profile.bend;
     const angle = Math.atan2(ty - y, tx - x);
     const slope = hasOrigin ? (Math.PI * Math.cos(Math.PI * progress) * height -
-      1.6 * profile.lift * (1 - progress) ** .6) / distance : 0;
+      1.6 * lift * (1 - progress) ** .6) / distance : 0;
     const tilt = Math.atan2(Math.sin(angle) - slope, Math.cos(angle));
     const phase = time * 20 + (originX || 0) * .06;
     const color = profile.color || style?.color || '#f7e6c5';
@@ -718,10 +719,14 @@
     });
   }
 
+  function podPosition(entity, time) {
+    return {x: entity.x + 23 + Math.sin(time * 7 + entity.id) * 2,
+      y: entity.y - 22 + Math.sin(time * 9 + entity.id) * 3};
+  }
+
   function paintEquipment(ctx, entity, time) {
     if (entity.key === 'whiteunit') {
-      const x = entity.x + 23 + Math.sin(time * 7 + entity.id) * 2;
-      const y = entity.y - 22 + Math.sin(time * 9 + entity.id) * 3;
+      const {x, y} = podPosition(entity, time);
       const angle = entity.target?.alive ? Math.atan2(entity.target.y - y, entity.target.x - x) : (entity.team ? 1 : -1) * Math.PI / 2;
       return withEffect(ctx, x, y, angle, '#9eddf0', () => {
         ctx.lineWidth = 1.05;
@@ -754,6 +759,6 @@
 
   globalThis.CombatBallistics = Object.freeze({
     handles: key => Object.hasOwn(profiles, key),
-    paintAnticipation, paintRelease, paintProjectile, paintSwing, paintContact, paintEquipment,
+    paintAnticipation, paintRelease, paintProjectile, paintSwing, paintContact, paintEquipment, podPosition,
   });
 })();

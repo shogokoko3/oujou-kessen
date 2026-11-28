@@ -373,48 +373,65 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
 #overlay .deckLordPlan p { font-size: 12px; line-height: 1.4; }
 #overlay .deckLordPlan #deckLordPlan { color: #bde4e4; }
 
-.deckPanelHead, .deckCatalogHead {
+#app:not(.playing) #overlay.appMenu[data-screen="deck"] { overflow: hidden; }
+[data-screen="deck"] #tabBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: auto minmax(0,1fr);
+  gap: 8px;
+}
+.deckBrowse {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scrollbar-width: thin;
+  scroll-padding: 8px 0;
+  touch-action: pan-y;
+}
+.deckBrowse:focus-visible { outline-offset: -2px; }
+.deckPanel { min-width: 0; }
+.deckPanelHead {
   display: grid;
   grid-template-columns: minmax(0,1fr) auto;
-  align-items: start;
+  align-items: center;
   gap: 5px;
 }
+.deckSummary #deckSetName { color: #e6e0d5; }
 .deckSummary #deckStats { display: flex; flex-wrap: wrap; gap: 2px 8px; }
 .deckSummary #deckStats > span { white-space: nowrap; }
-.deckCatalogHead { align-items: center; }
-#tabBody .deckCatalogHead h2 { margin: 0; }
-.deckJump {
-  display: inline-grid;
-  align-items: center;
-  min-height: 44px;
-  padding: 4px 6px;
-  color: #bdeff0;
-  font-size: 12px;
-  font-weight: 700;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-.deckControls {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  min-width: 0;
-  display: grid;
-  gap: 4px;
-  padding-block: 2px;
-  background: #161c24;
-}
+#openDeckSettings { min-height: 44px; padding: 5px 8px; font-size: 12px; white-space: nowrap; }
+#tabBody #catalogTitle { margin: 3px 0 0; }
 #tabBody .deckSwapBar {
   position: static;
   display: flex;
   flex-wrap: wrap;
   min-width: 0;
+  margin-top: 6px;
 }
 
-#tabBody .deckSwapBar p { overflow-wrap: anywhere; min-width: min(100%,128px); font-size: 12px; }
+#tabBody .deckSwapBar p { overflow-wrap: anywhere; min-width: 0; font-size: 12px; line-height: 1.25; }
 #tabBody .deckSwapBar .btn { min-height: 40px; }
 #tabBody [hidden] { display: none; }
 #discardDraft { margin-top: 8px; }
+
+#deckSettingsDialog {
+  width: min(460px,100% - max(24px,env(safe-area-inset-left) + env(safe-area-inset-right)));
+  max-height: calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));
+  padding: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #796348;
+  border-radius: 11px;
+  background: #18212b;
+  color: var(--text);
+}
+#deckSettingsDialog[open] { display: grid; gap: 9px; }
+#deckSettingsDialog::backdrop { background: #090c12c9; }
+.deckSettingsHead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#tabBody #deckSettingsTitle { margin: 0; }
+#closeDeckSettings { min-height: 42px; padding: 4px 9px; }
 
 .cardCatalog { display: grid; min-width: 0; gap: 10px; }
 .deckFilters {
@@ -637,6 +654,24 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
   .cardDetailBody .cardDetailIntro #cardDetailArt .portrait { height: 100px; }
 }
 
+@media (orientation: portrait) and (max-height: 620px) {
+  [data-screen="deck"] .screenHead .wallet { display: none; }
+  [data-screen="deck"] .deckPanel { padding: 7px; }
+  [data-screen="deck"] .deckSummary { gap: 2px; line-height: 1.25; margin-bottom: 5px; }
+  [data-screen="deck"] #deckStats > span:not(:first-child) { display: none; }
+  [data-screen="deck"] #deckLineup {
+    --lineup-art-height: 35px;
+    grid-template-columns: repeat(8,minmax(60px,1fr));
+    overflow-x: auto;
+    padding-bottom: 3px;
+    touch-action: pan-x;
+  }
+  [data-screen="deck"] #deckLineup::-webkit-scrollbar { height: 5px; }
+  [data-screen="deck"] #deckLineup::-webkit-scrollbar-thumb { background: #9b9a96; border-radius: 4px; }
+  [data-screen="deck"] #deckLineup > button { touch-action: pan-x; }
+  [data-screen="deck"] .deckSwapBar { flex-wrap: nowrap; padding: 3px 5px; }
+}
+
 @media (orientation: landscape) and (max-height: 480px) {
   #app:not(.playing) #overlay.appMenu { gap: 8px; padding-top: 6px; padding-inline: 12px; }
   #tabBody { gap: 8px; }
@@ -649,4 +684,50 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
   .deckPanel { padding: 7px; }
   .deckSummary { margin-bottom: 6px; }
   .cardDetailBody { padding-block: 8px; }
+}
+
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 535px) {
+  [data-screen="deck"] .screenHead .wallet { display: none; }
+  #overlay[data-screen="deck"] .screenHead h1 { font-size: 23px; line-height: 1.1; }
+  [data-screen="deck"] #tabBody {
+    position: relative;
+    grid-template-columns: minmax(245px,.53fr) minmax(0,.47fr);
+    grid-template-rows: minmax(0,1fr);
+  }
+  [data-screen="deck"] .deckSummary { gap: 2px; line-height: 1.25; }
+  [data-screen="deck"] #deckStats > span:not(:first-child) { display: none; }
+  [data-screen="deck"] #deckLineup {
+    --lineup-art-height: 33px;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+  }
+  [data-screen="deck"] #deckLineup > button {
+    position: relative;
+    grid-template-rows: var(--lineup-art-height) minmax(26px,1fr);
+  }
+  [data-screen="deck"] .lineupMetrics {
+    position: absolute;
+    z-index: 2;
+    inset: 2px 2px auto;
+    justify-content: space-between;
+    background: none;
+    padding: 0;
+  }
+  [data-screen="deck"] .lineupCaption { padding: 2px 1px; font-size: 10px; line-height: 1.05; }
+  [data-screen="deck"] .deckPanel { padding-block: 5px; overflow: auto; overscroll-behavior: contain; }
+  [data-screen="deck"] .deckBrowse { padding-inline-start: 2px; }
+  [data-screen="deck"] #tabBody:has(#deckSwapBar:not([hidden])) .deckBrowse { margin-bottom: 48px; }
+  [data-screen="deck"] #tabBody .deckSwapBar {
+    position: absolute;
+    inset: auto 0 0 calc(max(245px, (100% - 8px) * .53) + 8px);
+    margin: 0;
+    padding: 3px 5px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 355px) and (min-width: 535px) {
+  [data-screen="deck"] .deckPanel { padding-block: 3px; }
+  [data-screen="deck"] .deckSummary { margin-bottom: 3px; }
+  [data-screen="deck"] #deckLineup { --lineup-art-height: 27px; gap: 3px; }
+  [data-screen="deck"] #deckStats { display: none; }
+  [data-screen="deck"] #deckCount { font-size: 13px; }
 }

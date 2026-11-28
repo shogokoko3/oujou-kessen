@@ -536,7 +536,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 @media(max-height:560px){#battleHud #pauseMatch{min-height:29px}}
 @media(max-width:350px){#battleHud:not(.practice) .team{font-size:11px}}
 </style>
-<link rel="stylesheet" href="menu-layout.css?v=48">
+<link rel="stylesheet" href="menu-layout.css?v=49">
 <link rel="stylesheet" href="battle-ui.css?v=48">
 </head>
 <body>
@@ -623,10 +623,10 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
     <footer class="cardDetailFooter"><button class="btn" id="tryCard" type="button">練習場で試す</button></footer>
   </dialog>
 </div>
-<script src="combat-animation.js?v=48"></script>
+<script src="combat-animation.js?v=49"></script>
 <script src="combat-body.js?v=47"></script>
-<script src="combat-ballistics.js?v=47"></script>
-<script src="combat-magic.js?v=47"></script>
+<script src="combat-ballistics.js?v=49"></script>
+<script src="combat-magic.js?v=49"></script>
 <script>
 const MOVE_SPEED_SCALE=.6;
 const DEPLOY_DASH_SPEED=165;
@@ -838,7 +838,7 @@ function bindDeckSetPicker(tab){
     const index=Number(event.target.value);
     if(!Number.isInteger(index)||!P.decks[index])return;
     P.activeDeck=index;save();showMenu(tab);
-    $('deckSetSelect').focus();
+    $(tab==='deck'?'openDeckSettings':'deckSetSelect').focus({preventScroll:true});
   };
 }
 function freshProfile(){
@@ -1139,6 +1139,9 @@ function effectStyle(key,card,team){
 const cardFx=Object.fromEntries(Object.entries(CARDS).map(([key,card])=>[
   key,[effectStyle(key,card,0),effectStyle(key,card,1)]
 ]));
+const fortFx=Object.fromEntries(['core','tower'].map(kind=>[
+  kind,[effectStyle(kind,{proj:true},0),effectStyle(kind,{proj:true},1)]
+]));
 function strikeFx(style,x,y,r,angle=style.angle,support=false){
   G.fx.push({x,y,r,t:0,max:style.motion==='slash'?.24:.46,kind:'strike',style,angle,support});
 }
@@ -1303,39 +1306,65 @@ function onHit(src,t){
     }
   }
 }
-function attack(e,t){
+function attackStyle(e){return (cardFx[e.key]||fortFx[e.kind])?.[e.team];}
+function attackReach(e,t){return ((submerged(e)&&e.waterRange)||e.range)+t.r+e.r*.3;}
+function attackWindup(e,style){return style?Math.min(style.lead,e.atk*.55):0;}
+function attackTempo(e){return (G.t<e.buffUntil?1.3:1)*(e.zoneBoost>G.t?1.3:1);}
+function prepareAttack(e,target,lead){
+  if(e.aimTarget!==target){e.aimTarget=target;e.cd=Math.max(e.cd,lead);}
+  return e.cd<=0;
+}
+function attackFacing(e,angle){
+  const horizontal=Math.cos(angle);
+  return Math.abs(horizontal)>.35?(horizontal<0?-1:1):e.motionState?.flip??(e.team===0?1:-1);
+}
+function hitOffset(target){return -Math.min(15,target.r*.7);}
+
+const projectileSpeed={lob:290,javelin:360,ray:535,needle:485,flame:340,fan:350,ripple:320,orb:360,orbit:360,spiral:360};
+function launchProjectile(e,t,dmg,splash,style,launch,src=e){
+  const groundX=src?e.x:launch.x,groundY=src?e.y:launch.y;
+  G.projs.push({x:groundX,y:groundY,originX:groundX,originY:groundY,tx:t.x,ty:t.y,
+    tgt:t,dmg,splash,team:e.team,src,air:src?e.hitsAir:true,style,launch,travelled:0,
+    speed:projectileSpeed[style.travel]??420,impactOffset:splash?0:hitOffset(t)});
+}
+function attack(e,t,prepared=false){
   recordTechnique(e.key,e.team,e.x,e.y);
   let dmg=dmgOut(e);
-  const style=cardFx[e.key]?.[e.team]||effectStyle(e.kind,e,e.team);
+  const style=attackStyle(e)||effectStyle(e.kind,e,e.team);
   const angle=Math.atan2(t.y-e.y,t.x-e.x);
-  e.attackPose={at:G.t,angle,style};
-  if(e.proj&&!reducedEffects)G.fx.push({
-    x:e.x,y:e.y,r:e.r,angle,style,t:0,max:.17,kind:'release'
-  });
-  if(!e.proj)G.fx.push({x:e.x,y:e.y,r:Math.min(48,Math.hypot(t.x-e.x,t.y-e.y)),t:0,max:.2,kind:'swing',style,angle});
+  e.attackPose={at:G.t,angle,style,prepared,flip:attackFacing(e,angle)};
   if(e.ramp){e.rampN=e.lastT===t.id?Math.min((e.rampN||0)+1,60):0;e.lastT=t.id;dmg*=Math.min(e.ramp,1+0.2*e.rampN);}
   if(e.charge&&e.charged){dmg*=2;e.charged=false;e.run=0;G.fx.push({x:t.x,y:t.y,r:18,t:0,max:0.3,col:'#ffd166',ring:true});}
-  if(e.proj){G.projs.push({x:e.x,y:e.y,tx:t.x,ty:t.y,tgt:t,dmg,splash:e.splash,team:e.team,src:e,air:e.hitsAir,style,originX:e.x,originY:e.y});return;}
+  if(e.proj){
+    const launch=projectileLaunchPoint(e,angle);
+    const direction=Math.atan2(t.y+(e.splash?0:hitOffset(t))-launch.y,t.x-launch.x);
+    if(!reducedEffects)G.fx.push({x:launch.x,y:launch.y,r:e.r,angle:direction,style,t:0,max:.16,kind:'release'});
+    launchProjectile(e,t,dmg,e.splash,style,launch);
+    return;
+  }
   if(e.kamikaze){strikeFx(style,e.x,e.y,e.splash);splashAt(e.team,e.x,e.y,e.splash,dmg,e.stun,true,false);e.alive=false;onDeath(e);return;}
+  const swingY=e.y+(['slam','hop'].includes(style.travel)?0:hitOffset(e));
+  G.fx.push({x:e.x,y:swingY,r:Math.min(48,dist(e,t)),t:0,max:.16,kind:'swing',style,angle});
   if(e.splash){
     for(const o of G.ents)if(o.alive&&o.team!==e.team&&canHit(e,o)&&dist(o,t)<=e.splash+o.r*0.5){damage(o,dmg);onHit(e,o);}
     strikeFx(style,t.x,t.y,e.splash,angle);
     return;
   }
-  damage(t,dmg);onHit(e,t);strikeFx(style,t.x,t.y,Math.max(11,t.r),angle);
+  const hitX=t.x,hitY=t.y+hitOffset(t);
+  damage(t,dmg);onHit(e,t);strikeFx(style,hitX,hitY,Math.max(11,t.r),angle);
 }
-function supportPose(e,target,style){
+function supportPose(e,target,style,prepared=false){
   if(!style)return;
-  e.attackPose={at:G.t,angle:target?Math.atan2(target.y-e.y,target.x-e.x):front(e.team)*Math.PI/2,style};
+  const angle=target?Math.atan2(target.y-e.y,target.x-e.x):front(e.team)*Math.PI/2;
+  e.attackPose={at:G.t,angle,style,prepared,flip:attackFacing(e,angle)};
   recordTechnique(e.key,e.team);
 }
 function updateEnt(e,dt){
   if(e.flash>0)e.flash-=dt;
   if(e.kind==='building'&&e.life){e.hp-=e.maxHp/e.life*dt;if(e.hp<=0){e.alive=false;onDeath(e);return;}}
-  if(G.t<e.spawnUntil||G.t<e.stunUntil||e.asleep)return;
-  const zb=e.zoneBoost>G.t?1.3:1;
+  if(G.t<e.spawnUntil||G.t<e.stunUntil||e.asleep){e.aimTarget=null;return;}
   const passiveOnly=e.isStruct&&e.kind==='building'&&!e.dmg;
-  const mult=(G.t<e.buffUntil?1.3:1)*zb;
+  const mult=attackTempo(e);
   // 時間で起きること
   if(e.manaGen&&(e.manaT-=dt)<=0){
     const side=G.sides[e.team],before=side.mana;
@@ -1375,11 +1404,18 @@ function updateEnt(e,dt){
   }
   if(e.pod&&(e.podCd-=dt)<=0){
     const t=G.ents.filter(o=>o.alive&&o.team!==e.team&&!o.isStruct&&!submerged(o)&&!(o.dashUntil>G.t)&&dist(o,e)<=e.pod.range).sort((a,b)=>dist(a,e)-dist(b,e))[0];
-    if(t){G.projs.push({x:e.x+10,y:e.y-10,tx:t.x,ty:t.y,tgt:t,dmg:e.pod.dmg,splash:0,team:e.team,src:null,style:cardFx[e.key]?.[e.team]});e.podCd=e.pod.atk;}
+    if(t){
+      const launch=window.CombatBallistics?.podPosition(e,G.t)??{x:e.x+23,y:e.y-22};
+      const style=cardFx[e.key][e.team];
+      if(!reducedEffects)G.fx.push({...launch,r:8,angle:Math.atan2(t.y+hitOffset(t)-launch.y,t.x-launch.x),style,t:0,max:.12,kind:'release'});
+      launchProjectile(e,t,e.pod.dmg,0,style,launch,null);
+      e.podCd=e.pod.atk;
+    }
   }
   if(passiveOnly)return;
   // 突進（出た直後）
   if(e.dashUntil>G.t){
+    e.aimTarget=null;
     const dash=front(e.team)*DEPLOY_DASH_SPEED*dt;
     e.walkY=dash;
     e.y+=dash;e.y=clamp(e.y,8,H-8);
@@ -1387,30 +1423,43 @@ function updateEnt(e,dt){
     return;
   }
   e.cd-=dt*mult;e.retarget-=dt;
+  const style=attackStyle(e),lead=attackWindup(e,style);
   // 回復役：傷ついた味方がいれば回復を優先
   if(e.heal){
-    const hurt=G.ents.filter(o=>o.alive&&o.team===e.team&&!o.isStruct&&o!==e&&o.hp<o.maxHp*0.95&&dist(o,e)<=e.range+o.r).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
-    if(hurt){if(e.cd<=0){hurt.hp=Math.min(hurt.maxHp,hurt.hp+e.dmg*e.heal);e.cd=e.atk;const style=cardFx[e.key]?.[e.team]||cardFx.healarrow[e.team];supportPose(e,hurt,style);strikeFx({...style,contact:'restore',motion:'mend'},hurt.x,hurt.y,19);}return;}
-  }
-  if(!e.target||!canHit(e,e.target)||e.retarget<=0){e.target=findTarget(e);e.retarget=0.35;}
-  const t=e.target;if(!t)return;
-  const d=dist(e,t),reach=((submerged(e)&&e.waterRange)||e.range)+t.r+e.r*0.3;
-  if(d<=reach){
-    if(e.cd<=0){
-      const style=cardFx[e.key]?.[e.team];
-      if(!e.hasAttacked&&style){
-        e.hasAttacked=true;
-        e.cd=Math.min(style.lead,e.atk*.55);
-        e.firstAttackLead=e.cd;
-      }else{
-        attack(e,t);e.hasAttacked=true;e.firstAttackLead=0;e.cd=e.atk;
+    const inNeed=o=>o.alive&&o.team===e.team&&!o.isStruct&&o!==e&&o.hp<o.maxHp*.95&&dist(o,e)<=e.range+o.r;
+    const hurt=e.aimTarget&&e.cd<=lead&&inNeed(e.aimTarget)?e.aimTarget:
+      G.ents.filter(inNeed).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
+    if(hurt){
+      if(prepareAttack(e,hurt,lead)){
+        hurt.hp=Math.min(hurt.maxHp,hurt.hp+e.dmg*e.heal);
+        e.cd=e.atk;
+        const healStyle=style||cardFx.healarrow[e.team];
+        supportPose(e,hurt,healStyle,Boolean(lead));
+        strikeFx({...healStyle,contact:'restore',motion:'mend'},hurt.x,hurt.y,19);
       }
+      return;
     }
-  }else if(e.speed&&!(e.moveUntil>G.t)&&!(e.rootUntil>G.t)){
+  }
+  const target=e.target;
+  const locked=target&&e.aimTarget===target&&e.cd<=lead&&dist(e,target)<=attackReach(e,target)+.025;
+  if(!target||!canHit(e,target)||(!locked&&e.retarget<=0)){e.target=findTarget(e);e.retarget=0.35;}
+  const t=e.target;if(!t){e.aimTarget=null;return;}
+  const d=dist(e,t),reach=attackReach(e,t);
+  if(d<=reach+.025){
+    if(prepareAttack(e,t,lead)){
+      attack(e,t,Boolean(lead));
+      e.cd=e.atk;
+    }
+    return;
+  }
+  e.aimTarget=null;
+  if(e.speed&&!(e.moveUntil>G.t)&&!(e.rootUntil>G.t)){
     let sp=e.speed*MOVE_SPEED_SCALE*mult*mulOf(e,'speed');
     if(!e.air&&inRiver(e)){if(e.water)sp*=1.7;else if(e.jump)sp*=1.6;else if(!e.noRiverSlow)sp*=0.5;}
     if(e.charge){e.run=(e.run||0)+sp*dt;if(e.run>70)e.charged=true;if(e.charged)sp*=1.4;}
-    sp*=dt;
+    const remaining=d-reach;
+    const brake=e.charged?1:clamp(remaining/(e.r*.7+7),.4,1);
+    sp=Math.min(remaining,sp*dt*brake);
     e.walkX=(t.x-e.x)/d*sp;e.walkY=(t.y-e.y)/d*sp;
     e.x+=e.walkX;e.y+=e.walkY;
   }
@@ -1463,13 +1512,13 @@ function separate(){
 function updateProjs(dt){
   for(const p of G.projs){
     if(p.tgt.alive){p.tx=p.tgt.x;p.ty=p.tgt.y;}
-    const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy),sp=420*dt;
+    const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy),sp=(p.speed??420)*dt;
     if(d<=sp){
       p.done=true;
-      if(p.style)strikeFx(p.style,p.tx,p.ty,p.splash||Math.max(10,p.tgt.r),Math.atan2(dy,dx),p.src===null&&p.style.key==='whiteunit');
+      if(p.style)strikeFx(p.style,p.tx,p.ty+(p.impactOffset??0),p.splash||Math.max(10,p.tgt.r),Math.atan2(dy,dx),p.src===null&&p.style.key==='whiteunit');
       if(p.splash)splashAt(p.team,p.tx,p.ty,p.splash,p.dmg,0,p.air!==false,!p.style);
       else if(p.tgt.alive&&(!submerged(p.tgt)||(p.src&&p.src.hitsWater))){damage(p.tgt,p.dmg);if(p.src)onHit(p.src,p.tgt);}
-    }else{p.x+=dx/d*sp;p.y+=dy/d*sp;}
+    }else{p.x+=dx/d*sp;p.y+=dy/d*sp;p.travelled=(p.travelled||0)+sp;}
   }
   G.projs=G.projs.filter(p=>!p.done);
 }
@@ -1879,6 +1928,19 @@ function spriteSize(e,image){
   const width=Math.min(e.air?Math.max(82,e.r*5.55):height*1.42,height*aspect);
   return [width,width/aspect];
 }
+function spriteBaseY(e,height){
+  return e.isStruct?-height*.83:e.air?-height*.68:e.water&&inRiver(e)?-height*.59:-height*.89;
+}
+function spriteJumpLift(e){return e.jump&&inRiver(e)?8*(1-((e.y-MID)/RIVER)**2):0;}
+function projectileLaunchPoint(e,angle){
+  const image=e.isStruct?structureSprites[e.kind]:battleSprite(e.key);
+  if(!reducedEffects&&!e.isStruct&&image?.naturalWidth&&window.CombatAnimation){
+    const [width,height]=spriteSize(e,image);
+    const socket=window.CombatAnimation.releasePoint(e,image,-width/2,spriteBaseY(e,height),width/image.naturalWidth,G.t);
+    return {x:e.x+e.attackPose.flip*socket.x,y:e.y+socket.y-spriteJumpLift(e)};
+  }
+  return {x:e.x+Math.cos(angle)*e.r*.42,y:e.y-e.r*(e.isStruct?.95:.65)};
+}
 const groundShadow=document.createElement('canvas');
 groundShadow.width=64;groundShadow.height=64;
 {
@@ -2029,10 +2091,12 @@ function paintLocomotion(e,hasSprite){
 function paintUnitSprite(e,image,cue){
   const [width,height]=spriteSize(e,image);
   const inactive=reducedEffects||e.asleep||G.t<e.spawnUntil||G.t<e.stunUntil;
-  const flip=e.motionState?.flip??(e.team===0?1:-1);
-  const y=e.isStruct?-height*.83:e.air?-height*.68:e.water&&inRiver(e)?-height*.59:-height*.89;
+  const shot=e.attackPose;
+  const inRecovery=shot?.prepared&&!e.walkX&&!e.walkY&&G.t-shot.at<.24;
+  const flip=cue?attackFacing(e,cue.angle):inRecovery?shot.flip:e.motionState?.flip??(e.team===0?1:-1);
+  const y=spriteBaseY(e,height);
   const spawnLift=G.t<e.spawnUntil?Math.min(8,(e.spawnUntil-G.t)*12):0;
-  const jumpLift=!inactive&&e.jump&&inRiver(e)?8*(1-((e.y-MID)/RIVER)**2):0;
+  const jumpLift=inactive?0:spriteJumpLift(e);
   ctx.save();
   ctx.translate(e.x,e.y-spawnLift-jumpLift);
   ctx.scale(flip,1);
@@ -2181,7 +2245,7 @@ function paintStrike(f,k){
   ctx.restore();
 }
 function attackReadiness(e){
-  const target=e.target,style=cardFx[e.key]?.[e.team];
+  const target=e.aimTarget,style=attackStyle(e);
   if(!style||e.asleep||G.t<e.spawnUntil||G.t<e.stunUntil)return null;
   if(e.isStruct&&!e.dmg){
     const until=e.manaGen?e.manaT:e.summon?e.sumT:e.auraPulseUntil-G.t;
@@ -2190,10 +2254,12 @@ function attackReadiness(e){
     return null;
   }
   if(!target?.alive||e.cd<=0)return null;
-  const window=e.firstAttackLead||Math.min(style.lead,e.atk*.55);
-  const reach=((submerged(e)&&e.waterRange)||e.range)+target.r+e.r*.3;
-  if(e.cd>window||dist(e,target)>reach)return null;
-  return {style,angle:Math.atan2(target.y-e.y,target.x-e.x),progress:1-e.cd/window};
+  const lead=attackWindup(e,style);
+  const friendly=target.team===e.team;
+  if(e.cd>lead||(!friendly&&!canHit(e,target)))return null;
+  const reach=friendly?e.range+target.r:attackReach(e,target);
+  if(dist(e,target)>reach+.025)return null;
+  return {style,angle:Math.atan2(target.y-e.y,target.x-e.x),progress:1-e.cd/lead,duration:lead/attackTempo(e)};
 }
 function paintAnticipation(e,cue){
   if(window.CombatBallistics?.paintAnticipation(ctx,e,cue)||window.CombatMagic?.paintAnticipation(ctx,e,cue))return;
@@ -2341,6 +2407,14 @@ function paintImpactEnvelope(f,k){
   ctx.restore();
 }
 function paintProjectile(p){
+  if(p.launch){
+    const remaining=Math.hypot(p.tx-p.x,p.ty-p.y);
+    const progress=p.travelled/((p.travelled+remaining)||1);
+    p={...p,
+      x:p.x+(p.launch.x-p.originX)*(1-progress),
+      y:p.y+(p.launch.y-p.originY)*(1-progress)+p.impactOffset*progress,
+      ty:p.ty+p.impactOffset,originX:p.launch.x,originY:p.launch.y,visualProgress:progress};
+  }
   if(!reducedEffects&&(window.CombatBallistics?.paintProjectile(ctx,p,G.t)||window.CombatMagic?.paintProjectile(ctx,p,G.t)))return;
   const key=p.src?.key;
 
@@ -2349,17 +2423,18 @@ function paintProjectile(p){
   let rise=0;
   if(!reducedEffects&&travel==='lob'&&p.originX!==undefined){
     const distance=Math.hypot(p.tx-p.originX,p.ty-p.originY)||1;
-    const progress=Math.min(1,Math.hypot(p.x-p.originX,p.y-p.originY)/distance);
+    const progress=p.visualProgress??Math.min(1,Math.hypot(p.x-p.originX,p.y-p.originY)/distance);
     const arc=key==='gunner'?.32:key==='moonhunter'?.15:key==='heavymech'?.1:.22;
     rise=Math.sin(progress*Math.PI)*Math.min(key==='gunner'?42:28,distance*arc);
   }
   const phase=G.t*13;
   if(!reducedEffects&&p.originX!==undefined&&(key==='dragon'||key==='dragonking')){
     const distance=Math.hypot(p.tx-p.originX,p.ty-p.originY)||1;
-    const progress=Math.min(1,Math.hypot(p.x-p.originX,p.y-p.originY)/distance);
+    const progress=p.visualProgress??Math.min(1,Math.hypot(p.x-p.originX,p.y-p.originY)/distance);
     rise=Math.sin(progress*Math.PI)*(key==='dragonking'?26:12);
   }
-  const wave=reducedEffects?0:travel==='ripple'?Math.sin(phase)*5:travel==='spiral'?Math.sin(phase)*7:0;
+  const waveSpan=p.launch?Math.sin(Math.PI*p.visualProgress):1;
+  const wave=reducedEffects?0:travel==='ripple'?Math.sin(phase)*5*waveSpan:travel==='spiral'?Math.sin(phase)*7*waveSpan:0;
   ctx.save();ctx.translate(p.x-Math.sin(angle)*wave,p.y-rise+Math.cos(angle)*wave);ctx.rotate(angle);
   ctx.fillStyle=p.style?.color||'#f6ddae';ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=2;
   if(!reducedEffects&&['lob','arrow','javelin','ray','needle'].includes(travel)){
@@ -3279,43 +3354,25 @@ function tabDeck(el){
   let slots=[...(deck.draft||deck.cards)];
   let outgoing=null,incoming=null,lastDeck=null;
   const selected=new Set(slots);
-  el.innerHTML=`${deckSetPicker('編集するデッキ')}
-    <section class="deckLeader" aria-labelledby="deckLeaderTitle">
-      <h2 id="deckLeaderTitle">ロードを選ぶ</h2>
-      <div class="deckLordChoices" role="group" aria-label="使用するロード">
-        ${Object.entries(LORDS).map(([key,lord])=>`<button type="button" class="deckLordChoice" data-deck-lord="${key}" aria-pressed="false">
-          ${cardPortrait(CARDS[lord.card])}<span>${lord.name}</span>
-        </button>`).join('')}
-      </div>
-      <div class="deckLordPlan" aria-live="polite">
-        <div class="deckLordSpell"><strong id="deckLordSpell"></strong><span id="deckLordMana"></span></div>
-        <p id="deckLordEffect"></p>
-        <p id="deckLordPlan"></p>
-      </div>
-    </section>
-    <section class="deckPanel" id="deckPanel" aria-label="現在の編成">
+  el.innerHTML=`<section class="deckPanel" id="deckPanel" aria-label="現在の編成">
       <header class="deckPanelHead">
-        <div class="deckSummary"><strong id="deckCount"></strong><span id="deckStats"></span></div>
-        <a class="deckJump" id="browseDeckCards" href="#catalogHeading">カード一覧へ</a>
+        <div class="deckSummary"><strong id="deckCount"></strong><span id="deckSetName"></span><span id="deckStats"></span></div>
+        <button type="button" class="btn sub" id="openDeckSettings" aria-haspopup="dialog">デッキ設定</button>
       </header>
       <div class="deckLineup" id="deckLineup">
         ${Array.from({length:7},(_,i)=>`<button type="button" class="deckSlot" data-slot="${i}" aria-pressed="false"></button>`).join('')}
         <button type="button" class="deckLordSlot" id="deckLordSlot"></button>
       </div>
       <button type="button" id="discardDraft" class="btn sub" hidden>保存済みの編成に戻す</button>
-    </section>
-    <div class="deckControls" id="catalogHeading">
-      <div class="deckCatalogHead">
-        <h2 id="catalogTitle">カード一覧</h2>
-        <a class="deckJump" id="jumpToDeck" href="#deckPanel">編成欄へ</a>
-      </div>
       <div class="deckSwapBar" id="deckSwapBar" hidden>
         <p id="deckMsg" role="status"></p>
         <button type="button" id="cancelSwap" class="btn sub" hidden>取消</button>
         <button type="button" id="undoSwap" class="btn sub" hidden>交換を戻す</button>
       </div>
-    </div>
+    </section>
+    <div class="deckBrowse" id="deckBrowse" role="region" aria-labelledby="catalogTitle" tabindex="0">
     <section class="cardCatalog" id="cardCatalog" aria-labelledby="catalogTitle">
+      <h2 id="catalogTitle">カード一覧</h2>
       <div class="deckFilters">
         <input id="cardSearch" type="search" placeholder="名前・効果で検索" aria-label="カード検索">
         <select id="cardFilter" aria-label="カードの種類"><option value="">全種類</option><option value="unit">使い魔</option><option value="spell">スペル</option><option value="building">タワー</option></select>
@@ -3337,26 +3394,36 @@ function tabDeck(el){
         <h2>ロード専用カード</h2>
         <div class="grid lordGrid">${Object.values(LORDS).map(lord=>deckEntry(lord.card,true)).join('')}</div>
       </section>
-    </section>`;
+    </section>
+    </div>
+    <dialog id="deckSettingsDialog" aria-labelledby="deckSettingsTitle">
+      <header class="deckSettingsHead"><h2 id="deckSettingsTitle">デッキ設定</h2><button type="button" class="btn sub" id="closeDeckSettings">閉じる</button></header>
+      ${deckSetPicker('編集するデッキ')}
+      <section class="deckLeader" aria-labelledby="deckLeaderTitle">
+        <h2 id="deckLeaderTitle">ロードを選ぶ</h2>
+        <div class="deckLordChoices" role="group" aria-label="使用するロード">
+          ${Object.entries(LORDS).map(([key,lord])=>`<button type="button" class="deckLordChoice" data-deck-lord="${key}" aria-pressed="false">
+            ${cardPortrait(CARDS[lord.card])}<span>${lord.name}</span>
+          </button>`).join('')}
+        </div>
+        <div class="deckLordPlan" aria-live="polite">
+          <div class="deckLordSpell"><strong id="deckLordSpell"></strong><span id="deckLordMana"></span></div>
+          <p id="deckLordEffect"></p>
+          <p id="deckLordPlan"></p>
+        </div>
+      </section>
+    </dialog>`;
   const lineup=$('deckLineup');
   const catalog=$('cardCatalog');
   const entries=[...catalog.querySelectorAll('.deckEntry')];
   const actions=[...catalog.querySelectorAll('.catalogSelect')];
-  function scrollToDeckArea(id,focus){
-    $(id).scrollIntoView({block:'start'});
-    focus?.focus({preventScroll:true});
-  }
-  $('browseDeckCards').onclick=event=>{
-    event.preventDefault();
-    scrollToDeckArea('catalogHeading',$('jumpToDeck'));
-  };
-  $('jumpToDeck').onclick=event=>{
-    event.preventDefault();
-    scrollToDeckArea('deckPanel',$('browseDeckCards'));
-  };
+  const settings=$('deckSettingsDialog');
+  $('openDeckSettings').onclick=()=>settings.showModal();
+  $('closeDeckSettings').onclick=()=>settings.close();
   const lordChoices=[...el.querySelectorAll('[data-deck-lord]')];
   function renderDeckLord(){
     const lord=LORDS[deck.lord];
+    $('deckSetName').textContent=`デッキ ${P.activeDeck+1} · ${lord.name}`;
     for(const button of lordChoices)button.setAttribute('aria-pressed',button.dataset.deckLord===deck.lord);
     $('deckLordSpell').textContent=lord.spell;
     $('deckLordMana').textContent=`マナ ${lord.cost}`;
@@ -3475,20 +3542,19 @@ function tabDeck(el){
     renderDeck(`${CARDS[from].name} → ${CARDS[to].name}${slots.length===7?' を保存しました':' に交換しました'}`);
     if(browseFilters.sort==='default')sortDeck();
   }
-  function selectSlot(key,fromLineup){
+  function selectSlot(key){
     if(incoming){replaceCard(key,incoming);return;}
     outgoing=outgoing===key?null:key;
     renderDeck();
-    if(outgoing&&fromLineup)scrollToDeckArea('catalogHeading',$('jumpToDeck'));
   }
   lineup.addEventListener('click',event=>{
     const button=event.target.closest('[data-slot]');
     const key=button?slots[Number(button.dataset.slot)]:null;
-    if(key)selectSlot(key,true);
+    if(key)selectSlot(key);
   });
-  for(const button of actions)button.onclick=()=>{
+  for(const button of actions)button.onclick=event=>{
     const key=button.dataset.k;
-    if(selected.has(key)){selectSlot(key,false);return;}
+    if(selected.has(key)){selectSlot(key);return;}
     if(outgoing){replaceCard(outgoing,key);return;}
     if(slots.length<7){
       lastDeck=null;
@@ -3500,7 +3566,7 @@ function tabDeck(el){
     }
     incoming=key;
     renderDeck();
-    scrollToDeckArea('deckPanel',lineup.querySelector('[data-slot]:not(:disabled)'));
+    if(event.detail===0)lineup.querySelector('[data-slot]:not(:disabled)')?.focus({preventScroll:true});
   };
   $('cancelSwap').onclick=()=>{outgoing=null;incoming=null;renderDeck();};
   $('undoSwap').onclick=()=>{

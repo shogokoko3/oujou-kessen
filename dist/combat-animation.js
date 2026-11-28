@@ -237,6 +237,12 @@
   const swimRhythm = {kraken:[5.3,.21],mermaid:[8.2,.28],selkie:[6.6,.23],siren:[6.2,.26],songmaid:[5.9,.24]};
   const leaps = {bomb:.10,bride:.10,goblin:.054,interceptor:.15,oneeye:.08,pigpal:.15,wolves:.12};
   const bowHands = {archer:[40,42,27,41,7],ranger:[45,44,32,43,7],moonhunter:[43,36,26,36,8]};
+  const shotSockets = {
+    archer:[86,34], ranger:[89,33], moonhunter:[93,24], spearimp:[96,7], wargoddess:[92,8],
+    cannon:[93,10], gunner:[92,12], doomtower:[64,13], heavymech:[93,25], watch:[54,26],
+    dragon:[86,38], dragonking:[95,25], firedrake:[95,20], beamdrake:[94,23], scoutunit:[86,47],
+    mermaid:[90,16], songmaid:[87,16], snowhealer:[80,21], priestess:[89,17],
+  };
 
   const rigs = new WeakMap();
   const actionStates = new WeakMap();
@@ -414,18 +420,30 @@
     const duration=Math.min(baseDuration/PLAYBACK_RATE,entity.atk>0?entity.atk*.94:Infinity);
     const contactTime=Math.min(strokeTime/Math.sqrt(PLAYBACK_RATE),duration*.6);
     const loadAngle=loaded*windupWeight, contactAngle=contact*strikeWeight;
+    const contactReach=forward*strikeWeight, leap=leaps[entity.key]||0;
+    let recovery=relaxed;
     if(age>=0&&age<duration){
-      const strike=smooth(clamp(age/contactTime,0,1)), settle=smooth(clamp((age-contactTime)/(duration-contactTime),0,1));
+      const startRecovery=attack.prepared?0:contactTime;
+      const strike=attack.prepared?1:smooth(clamp(age/contactTime,0,1));
+      const settle=smooth(clamp((age-startRecovery)/(duration-startRecovery),0,1));
       const second=travel==='double'?Math.sin(settle*TAU)*.16:0;
-      const air=Math.sin(Math.PI*age/duration)*(leaps[entity.key]||0);
-      return {
+      const air=leap*(attack.prepared?1-settle:Math.sin(Math.PI*age/duration));
+      recovery={
         rotation:(start.rotation+(contactAngle-start.rotation)*strike+second)*(1-settle),
-        reach:(start.reach+(forward*strikeWeight-start.reach)*strike)*(1-settle),
+        reach:(start.reach+(contactReach-start.reach)*strike)*(1-settle),
         body:(start.body+(-.012-start.body)*strike)*(1-settle),air,
       };
     }
-    const load=cue?smooth(clamp(cue.progress,0,1)):0;
-    return {rotation:loadAngle*load,reach:-.024*load,body:.015*load,air:0};
+    if(!cue)return recovery;
+    const swing=cue.duration?Math.min(.58,contactTime/cue.duration):0;
+    const load=smooth(clamp(cue.progress/(1-swing),0,1));
+    const strike=swing?smooth(clamp((cue.progress-1+swing)/swing,0,1)):0;
+    return {
+      rotation:(recovery.rotation*(1-load)+loadAngle*load)*(1-strike)+contactAngle*strike,
+      reach:(recovery.reach*(1-load)-.024*load)*(1-strike)+contactReach*strike,
+      body:(recovery.body*(1-load)+.015*load)*(1-strike)-.012*strike,
+      air:recovery.air*(1-load)+leap*strike,
+    };
   }
 
   function actionPose(entity, cue, time) {
@@ -450,21 +468,43 @@
     return time*(rhythm?.[0]??6)*PLAYBACK_RATE+entity.id*.69;
   }
 
-  function paint(ctx, entity, image, x, y, scale, time, cue) {
-    const rig=prepare(entity,image), {role,bounds,action}=rig;
-    const walk=entity.motionState, stride=walk?.stride||0, pace=walk?.pace||0;
-    const amplitude=(flightRhythm[entity.key]||swimRhythm[entity.key])?.[1]??.14;
-    const beat=motionPhase(entity,time);
-    const clip=actionPose(entity,cue,time);
+  function motionOffsets(rig,entity,time,cue,clip){
+    const {role,bounds}=rig;
     const gait=individualGaits[entity.key]||gaits[role];
-    if(gait&&pace<.006&&clip.rotation===0&&clip.air===0){
-      ctx.drawImage(image,x,y,image.naturalWidth*scale,image.naturalHeight*scale);
-      return;
-    }
+    const stride=entity.motionState?.stride||0;
+    const planted=entity.attackPose?.prepared&&time-entity.attackPose.at<.09;
+    const pace=(entity.motionState?.pace||0)*(cue?1-smooth(cue.progress):planted?0:1);
+    const beat=motionPhase(entity,time);
     const legBody=gait?-(Math.sin(stride)**2)*gait.body*pace:0;
     const float=role==='flight'?-Math.cos(beat)*.036:role==='hover'?-.025*Math.cos(beat):0;
     const bodyY=bounds.height*(legBody+float+clip.body);
     const bodyX=role==='tower'?0:bounds.width*clip.reach*.43;
+    const armSwing=gait&&role!=='mount'?Math.sin(stride+.7)*pace*.10:0;
+    const drift=role==='swim'?Math.sin(beat+.5)*.07:0;
+    return {gait,stride,pace,beat,bodyX,bodyY,armAngle:clip.rotation+armSwing+drift,
+      recoil:role==='tower'?clip.reach*bounds.width*.3:0};
+  }
+
+  function releasePoint(entity,image,x,y,scale,time){
+    const rig=prepare(entity,image), {bounds,action}=rig;
+    const clip=actionClip(entity,null,time,relaxed);
+    const {bodyX,bodyY,armAngle,recoil}=motionOffsets(rig,entity,time,null,clip);
+    const coords=shotSockets[entity.key];
+    const muzzle=coords?point(bounds.left+bounds.width*coords[0]/100,bounds.top+bounds.height*coords[1]/100):action.end;
+    const offset=rotate(between(action.start,muzzle),armAngle);
+    return point(x+(bodyX+action.start.x+recoil+offset.x)*scale,
+      y+(bodyY-bounds.height*clip.air+action.start.y+offset.y)*scale);
+  }
+
+  function paint(ctx, entity, image, x, y, scale, time, cue) {
+    const rig=prepare(entity,image), {role,bounds,action}=rig;
+    const amplitude=(flightRhythm[entity.key]||swimRhythm[entity.key])?.[1]??.14;
+    const clip=actionPose(entity,cue,time);
+    const {gait,stride,pace,beat,bodyX,bodyY,armAngle,recoil}=motionOffsets(rig,entity,time,cue,clip);
+    if(gait&&pace<.006&&clip.rotation===0&&clip.air===0){
+      ctx.drawImage(image,x,y,image.naturalWidth*scale,image.naturalHeight*scale);
+      return;
+    }
     ctx.save();
     ctx.translate(x+bodyX*scale,y+(bodyY-bounds.height*clip.air)*scale);
     ctx.scale(scale,scale);
@@ -486,15 +526,12 @@
       drawLeg(ctx,leg,reach-bodyX,-lift-bodyY);
     }
     ctx.drawImage(rig.body,0,0);
-    const armSwing=gait&&role!=='mount'?Math.sin(stride+.7)*pace*.10:0;
-    const drift=role==='swim'?Math.sin(beat+.5)*.07:0;
-    const recoil=role==='tower'?clip.reach*bounds.width*.3:0;
-    drawPart(ctx,action,clip.rotation+armSwing+drift,recoil);
+    drawPart(ctx,action,armAngle,recoil);
     if(rig.drawHand){
       drawPart(ctx,rig.drawHand,-clip.rotation*2.05,Math.min(0,clip.reach)*bounds.width*1.2);
     }
     ctx.restore();
   }
 
-  window.CombatAnimation=Object.freeze({paint,motionPhase});
+  window.CombatAnimation=Object.freeze({paint,motionPhase,releasePoint});
 })();

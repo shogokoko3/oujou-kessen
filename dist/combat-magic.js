@@ -228,7 +228,7 @@
     if(!d)return false;
     const dx=p.tx-p.x,dy=p.ty-p.y,angle=Math.atan2(dy,dx);
     const length=Math.hypot(p.tx-(p.originX??p.x),p.ty-(p.originY??p.y))||1;
-    const progress=1-cap(Math.hypot(dx,dy)/length);
+    const progress=p.visualProgress??1-cap(Math.hypot(dx,dy)/length);
     const span=Math.sin(progress*Math.PI);
     const drift=span*d.drift;
     ctx.save();

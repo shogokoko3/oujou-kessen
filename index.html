@@ -440,8 +440,8 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 .matchOpponent .portrait{display:block;position:relative;inset:auto;width:72px;height:86px;border-radius:6px;background-image:var(--portrait);background-size:cover;background-position:center}
 .matchOpponent strong{display:block;font-size:21px;color:var(--gold)}
 .matchOpponent p{margin:4px 0;font-size:14px}
-.matchActions{display:flex;flex-wrap:wrap;gap:8px}
-.matchActions>*{flex:1}
+.matchActions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.matchActions p{margin:0;font-size:14px}
 </style>
 </head>
 <body>
@@ -465,15 +465,15 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
   </div>
   </div>
   <main id="overlay"></main>
-  <dialog id="matchDialog" aria-labelledby="matchTitle">
+  <dialog id="matchDialog" aria-labelledby="matchTitle" aria-describedby="matchAutoStart">
     <h2 id="matchTitle">対戦相手が決まりました</h2>
     <div class="matchOpponent">
       <div id="matchOpponentArt"></div>
       <div><p>対戦相手（AI）</p><strong id="matchOpponentName"></strong><p>ロード <span id="matchOpponentLord"></span></p></div>
     </div>
     <form class="matchActions" method="dialog">
-      <button class="btn sub" value="cancel">戻る</button>
-      <button class="btn" id="confirmMatch" type="button" autofocus>対戦開始</button>
+      <p id="matchAutoStart"></p>
+      <button class="btn sub" value="cancel" autofocus>戻る</button>
     </form>
   </dialog>
   <dialog id="pauseDialog" aria-labelledby="pauseTitle">
@@ -2797,6 +2797,8 @@ function tabGrow(el){
   };
 }
 
+const MATCH_INTRO_SECONDS=3;
+let matchStartTimer;
 const AI_OPPONENT_NAMES=['アデル','レオン','セレス','ノア','イリス','ヴァルク'];
 function start(lord){
   const dialog=$('matchDialog');
@@ -2807,13 +2809,18 @@ function start(lord){
   $('matchOpponentName').textContent=opponentName;
   $('matchOpponentLord').textContent=lordInfo.name;
   $('matchOpponentArt').innerHTML=cardPortrait(CARDS[lordInfo.card]);
-  $('confirmMatch').onclick=()=>{
+  $('matchAutoStart').textContent=`${MATCH_INTRO_SECONDS}秒後に対戦開始`;
+  clearTimeout(matchStartTimer);
+  dialog.onclose=()=>{
+    if(!dialog.open)clearTimeout(matchStartTimer);
+  };
+  dialog.showModal();
+  matchStartTimer=setTimeout(()=>{
     if(!dialog.open)return;
     dialog.close();
     newGame(lord,opponentLord);
     enterField(DEFAULT_INFO);
-  };
-  dialog.showModal();
+  },MATCH_INTRO_SECONDS*1000);
 }
 function startPractice(key,retaliate=false,slow=false){
   newGame(selectedDeck().lord);

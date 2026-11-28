@@ -1444,9 +1444,11 @@ function paintLocomotion(e){
       for(const y of [-6,0,6])strokePath([[-r-12,y],[-r+4,y*.7]]);
     }
     for(const side of [-1,1]){
-      const leg=r*(side*beat*.53-.16), reach=r*(e.r>=15?.82:.73);
+      const leg=r*(side*beat*.53-.16), reach=r+2+(e.r>=15?1:0);
       ctx.strokeStyle=e.team===0?'#8ececf':'#e1a4a0';ctx.lineWidth=e.r>=15?3:2;
-      strokePath([[leg,side*r*.48],[leg-3,side*reach]]);
+      strokePath([[leg,side*r*.48],[leg-2,side*reach],[leg+2,side*reach]]);
+      ctx.fillStyle=e.team===0?'#e5f1ee':'#f8d6c8';
+      ctx.fillRect(leg-2,side*reach-1,3,2);
       ctx.fillStyle='#e3c6a480';
       if(side*beat>.62)ctx.fillRect(leg-8,side*reach-1,3,2);
     }
@@ -1461,6 +1463,10 @@ function locomotionPose(e){
   const cycle=Math.sin(stride),direction=Math.cos(facing);
   if(e.air)return {y:-3.8+Math.sin(G.t*5+e.id)*1.8,stretch:pace*.05,tilt:(bank+direction*.09)*pace};
   if(e.water)return {y:Math.sin(stride*.8)*pace*1.9,stretch:Math.abs(cycle)*pace*.09,tilt:direction*pace*.08};
+  if(e.jump&&inRiver(e)&&!onBridge(e)){
+    const jump=Math.max(0,1-Math.abs(e.y-MID)/RIVER);
+    return {y:-7.2*jump*pace,stretch:.12*jump*pace,tilt:direction*pace*.12};
+  }
   const heavy=e.r>=15,charge=G.t<e.dashUntil||e.charged;
   return {y:-Math.abs(cycle)*pace*(heavy?2.2:3.5),
     stretch:charge?pace*.13:cycle*pace*(heavy?.055:.085),
@@ -1656,6 +1662,11 @@ function paintImpactEnvelope(f,k){
       const a=f.style.angle+i*Math.PI/3;
       const distance=rim*(.72+(i%2)*.24);
       const x=Math.cos(a)*distance,y=Math.sin(a)*distance-fall;
+      if(f.style.travel==='bolt'){
+        ctx.strokeStyle='#fff0ac';ctx.lineWidth=1;
+        strokePath([[x,y],[x+Math.cos(a)*4,y+Math.sin(a)*4]]);
+        continue;
+      }
       ctx.fillStyle=debris?'#ffc184':'#d5c6a9';
       ctx.fillRect(x,y,3-k,2-k);
     }

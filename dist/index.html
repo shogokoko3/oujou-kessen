@@ -382,6 +382,16 @@ html,body,#app,button,input,select{touch-action:pan-y}
 #shareDialog h2{margin:0 0 13px;font-size:20px}
 #shareDialog label,#shareStatus{font-size:13px;color:var(--sub)}
 #shareLink{box-sizing:border-box;width:100%;margin-top:5px;padding:8px;background:#141d29;color:var(--text);border:1px solid var(--line);border-radius:5px;font:inherit;font-size:16px;user-select:text}
+#cardDialog .portrait{height:112px}
+.cardStatsHead{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.cardStatsHead h3{margin:0;font-size:16px;color:var(--gold)}
+.cardStatsHead label{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--sub)}
+#cardStatMode{background:#202c39;color:var(--text);border:1px solid var(--line);border-radius:6px;font:inherit;font-size:16px;padding:5px 4px}
+#cardDialog #cardDetailLevel,#cardDialog #cardStatNote{color:var(--sub);font-size:12px;margin:5px 0 9px}
+#cardDetailStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
+#cardDetailStats div{display:grid;gap:3px;align-content:start;padding:6px 8px;background:#151e28;border:1px solid #3d4e5d;border-radius:6px}
+#cardDetailStats dt{color:var(--sub);font-size:11px}
+#cardDetailStats dd{margin:0;color:var(--text);font-weight:750;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -425,6 +435,16 @@ html,body,#app,button,input,select{touch-action:pan-y}
     <h2 id="cardDetailName"></h2>
     <p id="cardDetailMeta"></p>
     <p id="cardDetailEffect"></p>
+    <div class="cardStatsHead">
+      <h3>ステータス</h3>
+      <label>表示レベル <select id="cardStatMode">
+        <option value="normal">通常戦</option>
+        <option value="tourn">大会戦</option>
+      </select></label>
+    </div>
+    <p id="cardDetailLevel"></p>
+    <dl id="cardDetailStats"></dl>
+    <p id="cardStatNote"></p>
     <button class="btn" id="tryCard" type="button">練習場で試す</button>
     <form method="dialog"><button class="btn sub" autofocus>閉じる</button></form>
   </dialog>
@@ -2270,6 +2290,65 @@ function ccHTML(k,extra='',preview=false){
 function deckEntry(key,selected=false,preview=false){
   return `<div class="deckEntry" data-card-key="${key}">${ccHTML(key,selected?'on':'',preview)}<button class="cardDetails" data-details="${key}" aria-label="${CARDS[key].name}の効果">効果を見る</button></div>`;
 }
+const statNumber=new Intl.NumberFormat('ja-JP',{maximumFractionDigits:2});
+function cardBattleStats(card,level){
+  const stats=[], mult=lvMult(level);
+  const add=(label,value,unit='')=>stats.push([label,typeof value==='number'?statNumber.format(value)+unit:value]);
+  if(card.stats){
+    const st=scaledStats(card.stats,mult);
+    add('HP',st.hp);
+    if(st.dmg>0){
+      add(st.kamikaze?'自爆ダメージ':'一撃のダメージ',st.dmg);
+      if(!st.kamikaze){
+        add('DPS',st.dmg/st.atk);
+        add('攻撃間隔',st.atk,'秒');
+      }
+      add('射程',st.range);
+      const terrain=['地上',...(st.hitsAir?['飛行']:[]),...(st.hitsWater?['潜水']:[])].join('・');
+      add('攻撃対象',st.buildingsOnly?'建物':st.unitOnly||card.type==='building'?`使い魔（${terrain}）`:`${terrain}・建物`);
+    }else add('通常攻撃','なし');
+    if(card.count>1)add('同時出撃',card.count,'体');
+    if(st.speed>0)add('移動速度',st.speed,' / 秒');
+    if(st.life)add('設置時間',st.life,'秒');
+    if(st.deployTime)add('設置完了まで',st.deployTime,'秒');
+    if(st.splash)add('範囲半径',st.splash);
+    if(st.waterRange)add('潜水中の射程',st.waterRange);
+    if(st.barrier)add('初期バリア',st.barrier);
+    if(st.poison)add('毒のDPS',st.poison.dps);
+    if(st.dash)add('初回突進ダメージ',st.dash.dmg);
+    if(st.pod)add('随伴機の一撃',st.pod.dmg);
+    if(st.spawnBlast)add('出撃時ダメージ',st.spawnBlast.dmg);
+    if(st.deathBlast)add('撃破時ダメージ',st.deathBlast.dmg);
+    if(st.heal)add('回復量 / 回',st.dmg*st.heal);
+    if(st.summon)add('召喚',`${CARDS[st.summon.key].name} ${st.summon.n}体 / ${st.summon.every}秒`);
+    if(st.manaGen)add('マナ生成',`1 / ${st.manaGen}秒`);
+    return stats;
+  }
+  if(card.dmg){
+    add('対ユニットダメージ',card.dmg*mult);
+    add('対建物ダメージ',card.dmg*.35*mult);
+  }
+  if(card.dot){
+    add('対ユニットDPS',card.dot.dps*mult);
+    add('対建物DPS',card.dot.bdps*mult);
+    add('持続時間',card.dot.dur,'秒');
+  }
+  if(card.healSpell){
+    add('回復量 / 回',card.healSpell.amt*mult);
+    add('回復回数',card.healSpell.times,'回');
+    add('回復間隔',card.healSpell.every,'秒');
+  }
+  if(card.haste){add('移動速度アップ',card.haste.v*100,'%');add('持続時間',card.haste.dur,'秒');}
+  if(card.ward){add('被ダメージ軽減',card.ward.v*100,'%');add('持続時間',card.ward.dur,'秒');}
+  if(card.pull)add('持続時間',card.pull.dur,'秒');
+  if(card.stun)add('停止時間',card.stun,'秒');
+  if(card.summon)add('召喚',`${CARDS[card.summon.key].name} ${card.summon.n}体`);
+  if(card.delay)add('発動まで',card.delay,'秒');
+  if(card.portal)add('転移後の残りHP','転移前の85%');
+  if(card.seal)add('次のロードスペル','マナ0');
+  if(card.radius&&!card.seal)add(card.portal?'対象とする列の半幅':'効果半径',card.radius);
+  return stats;
+}
 function showCardDetails(key){
   const card=CARDS[key];
   const type={unit:'使い魔',spell:'スペル',building:'タワー'}[card.type];
@@ -2277,6 +2356,20 @@ function showCardDetails(key){
   $('cardDetailName').textContent=card.name;
   $('cardDetailMeta').textContent=`${type} · ${card.rarity} · マナ ${card.cost}${techniqueNames[key]?' · '+techniqueNames[key]:''}`;
   $('cardDetailEffect').textContent=card.desc;
+  const mode=$('cardStatMode');
+  const renderStats=()=>{
+    const tournament=mode.value==='tourn', own=P.cards[key];
+    const level=tournament?TOURN_LV[card.rarity]:(own?.lv??INIT_LV[card.rarity]);
+    const basis=tournament?'大会戦固定':own?'所持レベル':'入手時の初期レベル';
+    $('cardDetailLevel').textContent=`Lv${level} · ${basis}`;
+    $('cardDetailStats').innerHTML=cardBattleStats(card,level).map(([label,value])=>
+      `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+    $('cardStatNote').textContent=card.stats?'HPとDPSは1体あたり。DPSは一撃のダメージ÷攻撃間隔。射程・半径は盤面上の単位です。':
+      'ダメージ・回復は対象1体あたり。効果範囲は盤面上の単位です。';
+  };
+  mode.value=P.mode;
+  mode.onchange=renderStats;
+  renderStats();
   $('tryCard').onclick=()=>{$('cardDialog').close();startPractice(key);};
   $('cardDialog').showModal();
 }

@@ -296,7 +296,7 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 #pauseDialog .abandonMatch p{color:var(--sub);font-size:14px}
 #tryCard{margin-bottom:9px}
 #practiceBar{display:flex;gap:5px;justify-content:center}
-#practiceBar button{font:inherit;font-size:13px;min-height:40px;white-space:nowrap;background:#283440;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:5px 10px}
+#practiceBar button{font:inherit;font-size:12px;min-height:40px;white-space:nowrap;background:#283440;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:5px 6px}
 #battleHud.practice #c{width:min(100%,max(210px,calc((100dvh - 280px) * 4 / 7)))}
 #battleHud.practice #hand .card{flex:0 0 110px}
 #practiceBar button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
@@ -339,7 +339,7 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
     <div class="battleClock"><span id="timer">3:00</span><button type="button" id="pauseMatch">一時停止</button></div>
     <div class="team ally"><span>自陣</span> <span class="stars" id="myStars">★0</span><span class="technique" id="technique0"></span></div>
   </div>
-  <div id="practiceBar" class="hidden"><button type="button" id="slowPractice" aria-pressed="false">低速</button><button type="button" id="counterPractice" aria-pressed="false">標的の反撃</button><button type="button" id="resetPractice">やり直す</button><button type="button" id="exitPractice">一覧へ</button></div>
+  <div id="practiceBar" class="hidden"><button type="button" id="slowPractice" aria-pressed="false">低速</button><button type="button" id="advancePractice" aria-pressed="false">コマ送り</button><button type="button" id="counterPractice" aria-pressed="false">標的の反撃</button><button type="button" id="resetPractice">やり直す</button><button type="button" id="exitPractice">一覧へ</button></div>
   <canvas id="c" aria-label="対戦盤面"></canvas>
   <div id="info" aria-live="polite"></div>
   <div id="manaRow">
@@ -2289,7 +2289,7 @@ function startPractice(key,retaliate=false,slow=false){
   G.practice=key;
   G.practiceRetaliates=retaliate;
   G.practiceSlow=slow;
-  $('slowPractice').setAttribute('aria-pressed',slow);
+  renderPracticeSpeed();
   $('counterPractice').setAttribute('aria-pressed',retaliate);
   const side=G.sides[0];
   side.hand=[key];
@@ -2317,10 +2317,27 @@ function startPractice(key,retaliate=false,slow=false){
 }
 $('resetPractice').onclick=()=>{if(G?.practice)startPractice(G.practice,G.practiceRetaliates,G.practiceSlow);};
 $('counterPractice').onclick=()=>{if(G?.practice)startPractice(G.practice,!G.practiceRetaliates,G.practiceSlow);};
+function renderPracticeSpeed(){
+  $('slowPractice').textContent=G.practiceFrame?'再生':'低速';
+  $('slowPractice').setAttribute('aria-pressed',!G.practiceFrame&&G.practiceSlow);
+  $('advancePractice').setAttribute('aria-pressed',Boolean(G.practiceFrame));
+}
 $('slowPractice').onclick=()=>{
   if(!G?.practice)return;
-  G.practiceSlow=!G.practiceSlow;
-  $('slowPractice').setAttribute('aria-pressed',G.practiceSlow);
+  if(G.practiceFrame)G.practiceFrame=false;
+  else G.practiceSlow=!G.practiceSlow;
+  renderPracticeSpeed();
+};
+$('advancePractice').onclick=()=>{
+  if(!G?.practice||G.paused||handDrag)return;
+  if(G.practiceFrame){
+    step(.04);step(.04);
+    updateUI();draw();
+  }else{
+    G.practiceFrame=true;
+    $('info').textContent='コマ送り：もう一度押すと0.08秒進みます';
+  }
+  renderPracticeSpeed();
 };
 $('exitPractice').onclick=()=>{G=null;showMenu('deck');};
 function enterField(hint){
@@ -2338,7 +2355,7 @@ showMenu('battle');
 
 function loop(ts){
   const dt=Math.min(0.05,(ts-lastTs)/1000||0);lastTs=ts;
-  if(G&&!G.over&&!G.paused){step(G.practiceSlow?dt*.5:dt);updateUI();
+  if(G&&!G.over&&!G.paused&&!G.practiceFrame){step(G.practiceSlow?dt*.5:dt);updateUI();
     if(infoTimer>0){infoTimer-=dt;if(infoTimer<=0)$('info').textContent=G.selected?'':DEFAULT_INFO;}}
   draw();
   requestAnimationFrame(loop);

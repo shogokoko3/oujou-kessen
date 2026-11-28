@@ -324,9 +324,9 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
 .deckFilters select { font-size: 16px; }
 
 .cardCatalog :is(.deckGrid,.lordGrid) {
-  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-template-columns: repeat(4,minmax(0,1fr));
   align-items: stretch;
-  gap: 8px;
+  gap: clamp(4px,1.4vw,8px);
 }
 
 #lordCatalog h2 { margin-bottom: 8px; }
@@ -337,7 +337,7 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
   gap: 0;
   background: #17212d;
   border: 1px solid #556b7d;
-  border-radius: 9px;
+  border-radius: 6px;
   overflow: hidden;
 }
 
@@ -379,37 +379,39 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
 }
 
 .catalogArt .cardMana {
-  top: 5px;
-  left: 5px;
-  min-width: 29px;
-  height: 29px;
-  font-size: 19px;
+  top: 3px;
+  left: 3px;
+  min-width: clamp(19px,5.4vw,29px);
+  height: clamp(19px,5.4vw,29px);
+  font-size: clamp(13px,3.9vw,19px);
+  border-radius: 5px;
 }
 
-.catalogArt .cardLevel { top: 5px; right: 5px; font-size: 11px; }
+.catalogArt .cardLevel { top: 3px; right: 3px; padding: 3px 2px; font-size: clamp(8px,2.3vw,11px); }
 
 .catalogCaption {
   display: grid;
-  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-columns: minmax(0,1fr);
   align-items: start;
-  gap: 4px;
-  padding: 8px 6px 7px;
+  gap: 3px;
+  padding: 4px;
 }
 
 .catalogCaption strong {
   display: block;
   color: #f7eee0;
-  font-size: clamp(13px, 4vw, 16px);
+  font-size: clamp(11px, 2.9vw, 16px);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
 .catalogCaption small {
+  justify-self: start;
   align-self: start;
   padding: 2px 3px;
   border: 1px solid currentColor;
   border-radius: 3px;
-  font-size: 10px;
+  font-size: clamp(8px,2.5vw,10px);
   line-height: 1.1;
   font-weight: 750;
 }
@@ -420,7 +422,7 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
   place-items: center;
   border-top: 1px solid #445465;
   color: #bdc8d1;
-  font-size: 12px;
+  font-size: clamp(10px,2.8vw,12px);
 }
 
 .catalogSelect {
@@ -483,12 +485,8 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
 .growList .growState.maxed { color: #ffe5ae; border: 1px solid #816b4a; }
 #overlay .growList .growEmpty { padding: 12px; border: 1px dashed #657488; border-radius: 8px; }
 
-@media (min-width: 560px) {
-  .cardCatalog :is(.deckGrid,.lordGrid) { grid-template-columns: repeat(3,minmax(0,1fr)); }
-}
-
 @media (min-width: 660px) {
-  .cardCatalog :is(.deckGrid,.lordGrid) { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .catalogCaption { grid-template-columns: minmax(0,1fr) auto; padding: 7px; }
   .deckLineup, .matchRoster { grid-template-columns: repeat(8,minmax(0,1fr)); }
 }
 

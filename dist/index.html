@@ -551,7 +551,6 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 #manaRow{background:linear-gradient(0deg,#121926,#233243);border-color:#8b7858}
 #battleHud .team{box-shadow:inset 0 -1px #af936536}
 #hand .card.poor{opacity:1}
-#hand .card.poor .portrait{filter:brightness(.49) saturate(.64)}
 #hand .card.poor .cardMana{background:#302337;color:#ffcfaa;border-color:#ca8b68}
 #hand .card.sel{border-color:#f5e5b3;box-shadow:0 0 0 1px #f5e5b380}
 #manaThreshold{position:absolute;top:0;bottom:0;width:2px;z-index:2;background:#ffdeb0;box-shadow:0 0 4px #ffdd74;pointer-events:none}
@@ -568,6 +567,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 @media(max-width:350px){#battleHud:not(.practice) .team{font-size:11px}#battleHud:not(.practice) .team .coreHealth{font-size:10px}}
 </style>
 <link rel="stylesheet" href="menu-layout.css">
+<link rel="stylesheet" href="battle-ui.css">
 </head>
 <body>
 <div id="app">
@@ -655,6 +655,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <script>
 const MOVE_SPEED_SCALE=.8;
 const W=400,H=700,MID=350,RIVER=20,SIGHT=170;
+const MANA_SECONDS=2.8,MANA_RUSH_AT=60;
 const gameApp=document.getElementById('app');
 for(const name of ['gesturestart','gesturechange']){
   gameApp.addEventListener(name,event=>event.preventDefault(),{passive:false});
@@ -1592,28 +1593,50 @@ function grantRewards(res){
   for(let i=0;i<R.cards;i++){
     const k=owned[Math.random()*owned.length|0];
     const n=Math.round(DUP_SOUL[CARDS[k].rarity]*0.4);
-    P.cards[k].souls+=n;got.push(`${CARDS[k].name} ソウル+${n}`);
+    P.cards[k].souls+=n;
+    got.push({key:k,amount:n});
   }
   save();
   return {R,got};
+}
+function resultScore(side,label){
+  const fort=side===0?'keep-v2':'bastion-v2';
+  return `<div class="resultScore"><img src="sprites/${fort}.webp" width="50" height="50" alt="">
+    <span>${label}</span><strong>${G.sides[side].stars}</strong></div>`;
 }
 function endGame(res,why){
   if(G.over||G.practice)return;
   G.over=true;
   $('battleHud').inert=true;
   const {R,got}=grantRewards(res);
-  const title=res==='win'?'勝利！':res==='lose'?'敗北…':'引き分け';
+  const title={win:'勝利',lose:'敗北',draw:'引き分け'}[res];
+  const lead=res==='draw'?null:LORDS[G.sides[res==='win'?0:1].lord];
   const ov=$('overlay');
-  ov.innerHTML=`<section class="result matchResult">
-    <h1>${title}</h1><p>${why}</p>
-    <div class="resultScores"><div><span>自陣</span><strong>${G.sides[0].stars}</strong></div><div><span>相手</span><strong>${G.sides[1].stars}</strong></div></div>
-    <div class="resultRewards"><h2>獲得報酬</h2><div class="reward"><span>宝石 +${R.gems}</span><span>ゴールド +${R.gold}</span></div>${got.length?`<p>${got.join('<br>')}</p>`:''}</div>
-    <div class="resultActions"><button type="button" class="btn sub" id="menuBtn">ホームへ</button><button type="button" class="btn" id="againBtn">もう一度</button></div>
+  ov.classList.add('matchSummary');
+  ov.innerHTML=`<section class="result matchResult" data-outcome="${res}" aria-labelledby="resultTitle">
+    <header class="resultHero">
+      ${lead?`<img class="resultPortrait" src="cards/${lead.card}.webp" alt="">`:''}
+      <span class="resultFlare" aria-hidden="true"></span>
+      <div class="resultSeal" aria-hidden="true"><span></span></div>
+      <h1 id="resultTitle" tabindex="-1">${title}</h1>
+      <p>${why}</p>
+    </header>
+    <div class="resultDetails">
+      <div class="resultScores" aria-label="最終スコア">${resultScore(0,'自陣')}${resultScore(1,'相手')}</div>
+      <section class="resultRewards" aria-labelledby="resultRewardTitle">
+        <h2 id="resultRewardTitle">獲得報酬</h2>
+        <div class="resultCurrency"><span>宝石 <strong>+${R.gems}</strong></span><span>ゴールド <strong>+${R.gold}</strong></span></div>
+        <ul class="resultSpoils">${got.map(({key,amount})=>`<li>${cardPortrait(CARDS[key])}
+          <span>${CARDS[key].name}</span><strong>ソウル +${amount}</strong></li>`).join('')}</ul>
+      </section>
+      <div class="resultActions"><button type="button" class="btn sub" id="menuBtn">ホームへ</button><button type="button" class="btn" id="againBtn">もう一度</button></div>
+    </div>
   </section>`;
   ov.classList.remove('hidden');
   const lord=G.myLord;
   $('againBtn').onclick=()=>start(lord);
   $('menuBtn').onclick=()=>showMenu('home');
+  $('resultTitle').focus({preventScroll:true});
 }
 function timeUp(){
   const a=G.sides[0].stars,b=G.sides[1].stars;
@@ -1648,10 +1671,23 @@ function updateMotion(e,dt){
   }else pose.bank*=Math.exp(-dt*12);
   pose.stride+=travel*(e.air?.17:e.water?.27:e.r>=15?.22:.4);
 }
+function manaBoosted(){
+  return G.overtime||G.time<=MANA_RUSH_AT;
+}
+function manaRecoveryRate(){
+  return (manaBoosted()?2:1)/MANA_SECONDS;
+}
+function secondsUntilMana(cost,mana){
+  const needed=Math.max(0,cost-mana);
+  if(manaBoosted())return needed/manaRecoveryRate();
+  const regular=needed/manaRecoveryRate();
+  const untilRush=G.time-MANA_RUSH_AT;
+  return Math.min(regular,untilRush)+Math.max(0,regular-untilRush)/2;
+}
 function step(dt){
   G.t+=dt;
   if(!G.practice)G.time-=dt;
-  const rate=((G.overtime||G.time<=60)?2:1)/2.8;
+  const rate=manaRecoveryRate();
   for(const s of G.sides){s.mana=Math.min(10,s.mana+rate*dt);s.lordCd=Math.max(0,s.lordCd-dt);}
   for(const core of G.ents.filter(e=>e.kind==='core'))core.locked=G.ents.filter(e=>e.alive&&e.kind==='tower'&&e.team===core.team).length===2;
   if(!G.practice)aiUpdate(dt,1);
@@ -1683,19 +1719,56 @@ function fieldLabel(text,x,y,{font=11,max=69,color='#f3ebdb',background='#101820
   ctx.fillStyle=color;ctx.fillText(text,x,y,max);
   ctx.restore();
 }
-const unitAliases={
-  skeletons:'骨兵団',skel3:'骸骨兵',harpy:'鳥人',harpies:'鳥人大群',
-  knight:'剣士',crimsonblade:'紅蓮剣',demonblade:'魔神剣',sleeper:'眠り剣',
-  mermaid:'水妖',siren:'歌姫',songmaid:'潮歌',
-  redmech:'紅機',heavymech:'重装機',whitemech:'白騎機',whiteunit:'白機兵',
-  blackunit:'黒機兵',scoutunit:'探査機',chargemage:'溜め術',moonhunter:'月狩人'
-};
-function shortUnitName(key){return unitAliases[key]||(CARDS[key]?.name||'使い魔').slice(0,4);}
-function hpBar(e,w,yoff){
-  const p=Math.max(0,e.hp/e.maxHp);
-  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(e.x-w/2,e.y+yoff,w,4);
-  ctx.fillStyle=e.team===0?'#6fe08a':'#ff6b6b';ctx.fillRect(e.x-w/2,e.y+yoff,w*p,4);
-  if(e.shield>0){ctx.fillStyle='#7cf0c0';ctx.fillRect(e.x-w/2,e.y+yoff-3,w*Math.min(1,e.shield/e.maxHp),2);}
+function drawHealthGauge(x,y,w,amount,tone){
+  ctx.fillStyle='#0a1019';
+  ctx.fillRect(x,y,w,5);
+  if(amount>0){
+    ctx.fillStyle=tone;
+    ctx.fillRect(x,y,Math.max(1,w*amount),5);
+  }
+}
+function paintUnitHealth(units,reserved){
+  const font=Math.max(16,boardLabelFont+1),height=font+12;
+  ctx.save();
+  ctx.font=`800 ${font}px system-ui,sans-serif`;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const labels=[],compact=[];
+  const candidates=[...units].sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp||b.r-a.r);
+  for(const e of candidates){
+    const hp=String(Math.max(0,Math.ceil(e.hp)));
+    const ratio=clamp(e.hp/e.maxHp,0,1);
+    const color=e.team===0?'#7ef3ab':'#ff8585';
+    const width=Math.max(29,e.r*1.35+12,Math.ceil(ctx.measureText(hp).width)+12);
+    const base=e.y+Math.max(8,e.r*.9)+8;
+    const spots=[[e.x,base],[e.x,base+height*.72],
+      [e.x-width*.64,base],[e.x+width*.64,base]]
+      .map(([x,y])=>({x:clamp(x,width/2+2,W-width/2-2),y:clamp(y,height/2+2,H-height/2-2)}));
+    const spot=spots.find(({x,y})=>!reserved.some(o=>
+      Math.abs(o.x-x)<(o.w+width)/2+2&&Math.abs(o.y-y)<(o.h+height)/2+2));
+    if(!spot){
+      compact.push({x:clamp(e.x-width/2,2,W-width-2),y:clamp(base-3,2,H-7),width,ratio,color});
+      continue;
+    }
+    reserved.push({x:spot.x,y:spot.y,w:width,h:height});
+    labels.push({e,x:spot.x,y:spot.y,hp,width,base,ratio,color});
+  }
+  for(const gauge of compact)drawHealthGauge(gauge.x,gauge.y,gauge.width,gauge.ratio,gauge.color);
+  for(const {e,x,y,hp,width,base,ratio,color} of labels){
+    const left=x-width/2,top=y-height/2;
+    if(Math.abs(x-e.x)>5||y-base>5){
+      ctx.strokeStyle=color;ctx.lineWidth=1.25;
+      ctx.beginPath();ctx.moveTo(e.x,e.y+e.r*.64);ctx.lineTo(x,top);ctx.stroke();
+    }
+    ctx.fillStyle='#111822f2';ctx.strokeStyle=e.team===0?'#487d64':'#986473';ctx.lineWidth=1.25;
+    ctx.beginPath();ctx.roundRect(left,top,width,height,4);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#fff5eb';ctx.fillText(hp,x,top+font*.59+1);
+    drawHealthGauge(left+3,top+height-8,width-6,ratio,color);
+    if(e.shield>0){
+      ctx.fillStyle='#aeeefd';
+      ctx.fillRect(left+3,top+height-10,(width-6)*clamp(e.shield/e.maxHp,0,1),2);
+    }
+  }
+  ctx.restore();
 }
 function drawZone(){
   for(const [x0,x1] of [[12,200],[200,W-12]]){
@@ -2679,21 +2752,17 @@ function paintSwing(f,k){
   }
   ctx.restore();
 }
-function paintUnitTags(tags,reserved){
+function paintStatusTags(tags,reserved){
   const font=boardLabelFont,placed=[...reserved];
   let shown=0;
   ctx.save();ctx.font=`700 ${font}px system-ui,sans-serif`;
-  for(const tag of tags.sort((a,b)=>b.priority-a.priority)){
+  for(const tag of tags){
     if(shown>=(font>=16?8:12))break;
     const width=Math.min(77,ctx.measureText(tag.text).width)+8;
     const h=font+4;
-    const alternatives=tag.fallback?[[tag.x,tag.y],[tag.x,tag.y+h+3]]:[[tag.x,tag.y]];
-    const position=alternatives.map(([x,y])=>({
-      x:clamp(x,width/2+2,W-width/2-2),y:clamp(y,font/2+3,H-font/2-3)
-    })).find(({x,y})=>!placed.some(other=>
-      Math.abs(other.x-x)<(other.w+width)/2+4&&Math.abs(other.y-y)<(other.h+h)/2+3));
-    if(!position)continue;
-    const {x,y}=position;
+    const x=clamp(tag.x,width/2+2,W-width/2-2),y=clamp(tag.y,font/2+3,H-font/2-3);
+    if(placed.some(other=>
+      Math.abs(other.x-x)<(other.w+width)/2+4&&Math.abs(other.y-y)<(other.h+h)/2+3))continue;
     placed.push({x,y,w:width,h});
     shown++;
     const tone=FORT_COLORS[tag.team];
@@ -2738,7 +2807,7 @@ function draw(){
       ctx.globalAlpha=1;
     }
   }
-  const shownNames=new Set(),shownCues=new Set(),unitTags=[],fortTags=[],labelReservations=[];
+  const shownCues=new Set(),statusTags=[],healthUnits=[],fortTags=[],labelReservations=[];
   const ents=G.ents.slice().sort((a,b)=>(a.air-b.air)||(a.y-b.y));
   for(const e of ents){
     if(!e.alive){
@@ -2748,13 +2817,11 @@ function draw(){
     const spawning=G.t<e.spawnUntil,sub=submerged(e);
     ctx.globalAlpha=spawning?0.52:sub?0.68:e.cloneOf?0.58:1;
     const frozen=G.t<e.stunUntil&&e.stunKind==='ice';
-    const nameKey=e.trainingTarget?'target':e.trainingAlly?'ally':e.team+':'+e.key;
-    const showName=!shownNames.has(nameKey);
-    shownNames.add(nameKey);
+    const cueKey=e.team+':'+e.key;
     const image=(!e.isStruct||e.kind==='building')?battleSprite(e.key):null;
     if(!e.isStruct)paintLocomotion(e,Boolean(image?.naturalWidth));
     const cue=!reducedEffects&&!spawning&&!sub?attackReadiness(e):null;
-    if(cue&&!shownCues.has(nameKey)){paintAnticipation(e,cue);shownCues.add(nameKey);}
+    if(cue&&!shownCues.has(cueKey)){paintAnticipation(e,cue);shownCues.add(cueKey);}
     const [poseX,poseY]=artOffset(e);
     const attacking=e.attackPose&&G.t-e.attackPose.at<.3;
     if(image?.naturalWidth&&(cue||attacking)){
@@ -2772,22 +2839,17 @@ function draw(){
         fortTags.push({e,frozen});
       }else{
         unitArt(e,frozen,image);
-        hpBar(e,e.r*2+4,e.r+3);
+        healthUnits.push(e);
       }
     }else{
       if(e.shield>0){ctx.strokeStyle='#7cf0c0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+3,0,7);ctx.stroke();}
       if(G.t<e.buffUntil){ctx.strokeStyle='#ffd166';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.stroke();}
       unitArt(e,frozen,image);
       const status=e.trainingTarget||e.trainingAlly?'':G.t<e.stunUntil?(frozen?'凍結':'停止'):sub?'潜水':e.asleep?'睡眠':e.charged?'突撃':'';
-      if(status)unitTags.push({text:status,x:e.x,y:e.y-e.r-15,team:e.team,priority:5});
-      if(e.hp<e.maxHp||e.shield>0)hpBar(e,e.r*2+4,e.r+7);
+      if(status)statusTags.push({text:status,x:e.x,y:e.y-e.r-15,team:e.team});
+      healthUnits.push(e);
     }
     ctx.restore();
-    if(showName&&(!e.isStruct||e.kind==='building')){
-      const text=e.trainingTarget?'標的':e.trainingAlly?'訓練兵':shortUnitName(e.key);
-      const priority=(e.trainingTarget||e.trainingAlly?7:0)+(e.hp<e.maxHp?3:0)+(e.air||e.water?2:0);
-      unitTags.push({text,x:e.x,y:e.y+Math.max(10,e.r-1)+14,team:e.team,priority,fallback:true});
-    }
     ctx.globalAlpha=1;
   }
   for(const p of G.projs)paintProjectile(p);
@@ -2851,7 +2913,8 @@ function draw(){
   const aimLabelY=aim?clamp(G.hover.y-(aim.ok&&sel!=='lord'&&CARDS[sel].type!=='spell'?61:29),13,H-14):0;
   if(aim)labelReservations.push({x:clamp(G.hover.x,64,W-64),y:aimLabelY,w:128,h:boardLabelFont+8});
   for(const {e,frozen} of fortTags)fortHealth(e,frozen,labelReservations);
-  paintUnitTags(unitTags,labelReservations);
+  paintUnitHealth(healthUnits,labelReservations);
+  paintStatusTags(statusTags,labelReservations);
   if(sel&&G.hover){
     const isLord=sel==='lord';
     const {ok,radius,reason}=aim;
@@ -2892,25 +2955,47 @@ function cardMotif(c){
   if(c.stats?.water)return 'tide';
   return c.stats?.air?'wing':'sentinel';
 }
-function cardPortrait(c){
+function cardPortrait(c,content=''){
   const art=individualArt.get(c);
   const portrait=art?` style="--portrait:url('cards/${art}.webp')"`:'';
-  return `<span class="portrait motif-${cardMotif(c)}" aria-hidden="true"${portrait}></span>`;
+  return `<span class="portrait motif-${cardMotif(c)}" aria-hidden="true"${portrait}>${content}</span>`;
 }
 function cardMetrics(cost,level){
   return `<span class="cardMana" aria-label="マナ${cost}">${cost}</span>${level==null?'':`<span class="cardLevel">Lv${level}</span>`}`;
 }
-function cardHTML(k,lv){
+const cardCountdownMarkup='<span class="cardCountdown" aria-hidden="true" hidden><span class="countdownDial"><b></b><small>秒</small></span></span>';
+function cardHTML(k,lv,inHand=false){
   const c=CARDS[k];
-  return `${cardMetrics(c.cost,lv)}${cardPortrait(c)}<span class="nm">${c.name}</span>`;
+  return `${cardMetrics(c.cost,lv)}${cardPortrait(c,inHand?cardCountdownMarkup:'')}<span class="nm">${c.name}</span>`;
+}
+function updateCardCountdown(button,wait,span,label){
+  const badge=button.querySelector('.cardCountdown');
+  const waiting=wait>0;
+  const becameReady=!waiting&&!badge.hidden;
+  badge.hidden=!waiting;
+  if(waiting){
+    const seconds=String(Math.max(1,Math.ceil(wait-1e-8)));
+    const number=badge.querySelector('b');
+    if(number.textContent!==seconds)number.textContent=seconds;
+    const fraction=clamp(wait/span,0,1);
+    badge.style.setProperty('--remaining',`${fraction.toFixed(3)}turn`);
+    label+=`、使用可能まで ${seconds}秒`;
+  }
+  if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
+  if(becameReady&&!reducedEffects)button.animate([
+    {outline:'2px solid #ffe3a7',outlineOffset:'-3px'},
+    {outline:'2px solid #ffe3a700',outlineOffset:'-3px'}
+  ],{duration:420,easing:'ease-out'});
 }
 function renderHand(){
   const s=G.sides[0];
-  $('lordBtn').querySelector('.lordPortrait').style.backgroundImage="url('cards/"+LORDS[s.lord].card+".webp')";
+  const lordPortrait=$('lordBtn').querySelector('.lordPortrait');
+  lordPortrait.style.backgroundImage="url('cards/"+LORDS[s.lord].card+".webp')";
+  if(!lordPortrait.querySelector('.cardCountdown'))lordPortrait.insertAdjacentHTML('beforeend',cardCountdownMarkup);
   $('hand').innerHTML='';
   s.hand.forEach(k=>{
     if(CARDS[k].stats)battleSprite(k);
-    const b=document.createElement('button');b.className='card rank-'+CARDS[k].rarity+(CARDS[k].lord?' lordc':'');b.dataset.key=k;b.innerHTML=cardHTML(k,s.levels[k]);
+    const b=document.createElement('button');b.className='card rank-'+CARDS[k].rarity+(CARDS[k].lord?' lordc':'');b.dataset.key=k;b.innerHTML=cardHTML(k,s.levels[k],true);
     bindCardDrag(b,k);
     b.onclick=ev=>{if(G.over||G.paused||(b.dataset.dragged==='true'&&ev.detail>0))return;G.selected=G.selected===k?null:k;
       if(G.selected){$('info').textContent=`${CARDS[k].name} · マナ${CARDS[k].cost}　配置先をタップ`;infoTimer=0;}
@@ -2936,11 +3021,15 @@ function updateUI(){
   setText('currentMana',String(Math.floor(s.mana)));
   $('manaBar').classList.toggle('isGenerated',G.t<s.manaPulseUntil);
   for(const b of $('hand').children){
-    b.classList.toggle('sel',b.dataset.key===G.selected);
-    b.setAttribute('aria-pressed',b.dataset.key===G.selected);
-    b.classList.toggle('poor',!G.practice&&CARDS[b.dataset.key].cost>s.mana);
+    const key=b.dataset.key,card=CARDS[key];
+    const wait=G.practice?0:secondsUntilMana(card.cost,s.mana);
+    b.classList.toggle('sel',key===G.selected);
+    b.setAttribute('aria-pressed',key===G.selected);
+    b.classList.toggle('poor',wait>0);
+    updateCardCountdown(b,wait,Math.max(1,secondsUntilMana(card.cost,0)),`${card.name}、マナ${card.cost}、Lv${s.levels[key]}`);
   }
-  const lb=$('lordBtn'),ready=s.lordCd<=0,cost=s.freeLord?0:L.cost;
+  const lb=$('lordBtn'),cost=s.freeLord?0:L.cost,manaWait=secondsUntilMana(cost,s.mana);
+  const lordWait=Math.max(s.lordCd,manaWait),ready=lordWait<=0;
   const required=G.selected==='lord'?cost:CARDS[G.selected]?.cost;
   const threshold=$('manaThreshold');
   const revealThreshold=required>0&&!G.practice;
@@ -2956,17 +3045,17 @@ function updateUI(){
     const instruction=controller?`決定で${action}`:handDrag?`離して${action}`:`タップで${action}`;
     if(infoTimer<=0)setText('info',aim.ok?`${aim.reason} · ${instruction}`:aim.reason);
   }else delete info.dataset.valid;
-  lb.classList.toggle('ready',ready&&s.mana>=cost);
+  lb.classList.toggle('ready',ready);
   lb.classList.toggle('sealed',s.freeLord);
   lb.classList.toggle('sel',G.selected==='lord');
   lb.setAttribute('aria-pressed',G.selected==='lord');
   setText('lordCost',String(cost));
-  setText('lordState',ready?(s.freeLord?'刻印':'ロード'):`${Math.ceil(s.lordCd)}秒`);
-  const lordLabel=`${L.spell}、マナ${cost}${ready?'':`、再使用まで${Math.ceil(s.lordCd)}秒`}`;
-  if(lb.getAttribute('aria-label')!==lordLabel)lb.setAttribute('aria-label',lordLabel);
+  setText('lordState',ready?(s.freeLord?'刻印':'ロード'):s.lordCd>=manaWait?'再使用待ち':'マナ待ち');
+  const waitSpan=s.lordCd>=manaWait?L.cd:secondsUntilMana(cost,0);
+  updateCardCountdown(lb,lordWait,Math.max(1,waitSpan),`${L.spell}、マナ${cost}`);
   const tm=Math.max(0,Math.ceil(G.time));
   setText('timer',G.practice?'練習':(G.overtime?'延長 ':'')+`${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`);
-  const boosted=!G.practice&&(G.overtime||G.time<=60);
+  const boosted=!G.practice&&manaBoosted();
   $('manaBoost').classList.toggle('hidden',!boosted);
   $('manaBar').classList.toggle('isBoosted',boosted);
   setText('myCoreHealth',G.practice?'':coreHealthText(0));
@@ -3123,6 +3212,7 @@ function showMenu(tab){
   $('app').classList.remove('playing');
   $('app').classList.add('menuOpen');
   $('battleHud').inert=true;
+  ov.classList.remove('matchSummary');
   ov.classList.add('appMenu');
   ov.dataset.screen=menuTab;
   ov.innerHTML=`<header class="menuHead screenHead"><h1 id="screenTitle" tabindex="-1">${MENU_SCREENS[menuTab]}</h1>${walletHTML()}</header>
@@ -3222,7 +3312,7 @@ function deckEntry(key,preview=false){
   const card=CARDS[key],owned=P.cards[key],image=individualArt.get(card);
   const art=image?`<img src="cards/${image}.webp" width="256" height="256" loading="lazy" decoding="async" alt="">`:cardPortrait(card);
   const action=preview?'ロード専用':owned
-    ? `<button type="button" class="catalogSelect" data-k="${key}" aria-pressed="false">編成に入れる</button>`
+    ? `<button type="button" class="catalogSelect" data-k="${key}" aria-pressed="false">編成へ</button>`
     : '未入手';
   return `<article class="deckEntry b-${card.rarity}" data-card-key="${key}">
     <button type="button" class="catalogCard cardDetails" data-details="${key}" aria-label="${card.name}の詳細">
@@ -3529,7 +3619,7 @@ function tabDeck(el){
       entry.classList.toggle('equipped',equipped);
       entry.classList.toggle('swapCandidate',candidate||source);
       button.setAttribute('aria-pressed',candidate||source);
-      const label=candidate?'交換候補':source?'交換元':equipped?'編成済み':outgoing?'このカードと交換':'編成に入れる';
+      const label=candidate?'交換候補':source?'交換元':equipped?'編成済み':outgoing?'交換する':'編成へ';
       button.textContent=label;
       button.setAttribute('aria-label',`${CARDS[key].name} · ${label}`);
     }
@@ -3812,7 +3902,7 @@ function enterField(hint){
   $('app').classList.add('playing');
   $('menuDock').hidden=true;
   $('battleHud').inert=false;
-  $('overlay').classList.remove('appMenu');
+  $('overlay').classList.remove('appMenu','matchSummary');
   $('overlay').classList.add('hidden');
   $('practiceBar').classList.toggle('hidden',!G.practice);
   $('enemyTeamLabel').textContent=G.practice?'訓練標的':'敵陣';

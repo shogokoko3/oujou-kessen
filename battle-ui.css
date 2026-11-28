@@ -1,0 +1,318 @@
+#hand .portrait .cardCountdown, #lordBtn .lordPortrait .cardCountdown {
+  --remaining: 1turn;
+  --dial-color: #f3cf92;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: end center;
+  padding: 0 0 2px;
+  border-radius: 0;
+  background: #10162186;
+  pointer-events: none;
+}
+
+#hand .portrait .cardCountdown[hidden], #lordBtn .lordPortrait .cardCountdown[hidden] { display: none; }
+#lordBtn .lordPortrait .cardCountdown { --dial-color: #e8c688; }
+#battleHud:not(.practice) #lordBtn { height: auto; }
+
+.countdownDial {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 50%;
+  background: conic-gradient(var(--dial-color) var(--remaining),#697689aa 0turn);
+  color: #fff;
+  text-shadow: 0 1px 2px #050810;
+  box-shadow: 0 1px 6px #070b13d4;
+}
+
+.countdownDial::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1px solid #8290a14d;
+  border-radius: inherit;
+  background: #111925;
+  z-index: -1;
+}
+
+.countdownDial b { font: 850 18px/.95 system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+.countdownDial small { display: block; margin-top: 2px; color: #f3dfba; font: 700 8px/1 system-ui,sans-serif; }
+
+/* The verdict appears over the playing field, then the score and rewards settle in. */
+#app.playing #overlay.matchSummary {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+  place-items: center;
+  max-height: none;
+  padding: max(9px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right))
+    max(9px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(ellipse at 50% 30%,#27304460,transparent 68%),#070c15c9;
+}
+
+#overlay .matchResult {
+  --result-crest: #dfb677;
+  --result-shine: #fff1c1;
+  --result-shadow: #543226;
+  --result-halo: #d6aa59a8;
+  display: grid;
+  align-items: stretch;
+  gap: 0;
+  width: min(100%,500px);
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border: 1px solid var(--result-crest);
+  border-radius: 12px;
+  padding: 0;
+  background: linear-gradient(155deg,#202939,#101823 67%);
+  box-shadow: 0 14px 55px #010410d6;
+}
+
+#overlay .matchResult[data-outcome="lose"] {
+  --result-crest: #bb7a85;
+  --result-shine: #ffe0d8;
+  --result-shadow: #532b3a;
+  --result-halo: #b65f85a0;
+}
+
+#overlay .matchResult[data-outcome="draw"] {
+  --result-crest: #9fabca;
+  --result-shine: #e9f2ff;
+  --result-shadow: #273654;
+  --result-halo: #7794c292;
+}
+
+.resultHero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: clamp(161px,32dvh,273px);
+  padding: 14px 13px 18px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--result-crest);
+  background: radial-gradient(ellipse at center,var(--result-halo),transparent 70%),url("citadel.jpg") center 44%/cover;
+}
+
+.resultHero::before, .resultHero::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+.resultHero::before {
+  z-index: -2;
+  inset: 0;
+  background: linear-gradient(0deg,#111723e8,transparent 78%),
+    radial-gradient(ellipse at center,transparent 12%,#11151ede 100%);
+}
+
+.resultHero::after {
+  z-index: 2;
+  inset: 5px;
+  border: 1px solid color-mix(in srgb,var(--result-crest),transparent 56%);
+  border-radius: 7px 7px 0 0;
+}
+
+.resultPortrait {
+  position: absolute;
+  z-index: -3;
+  inset: 0 0 0 auto;
+  display: block;
+  width: 77%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 36%;
+  mask-image: linear-gradient(90deg,transparent,#000 33%);
+}
+
+.resultSeal {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 89px;
+  height: 55px;
+  color: var(--result-shine);
+  filter: drop-shadow(0 0 13px var(--result-halo));
+}
+
+.resultFlare {
+  position: absolute;
+  z-index: 0;
+  inset: 12px 8px;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 11% 54%,var(--result-shine) 0 1px,transparent 3px),
+    radial-gradient(circle at 23% 28%,var(--result-shine) 0 2px,transparent 4px),
+    radial-gradient(circle at 27% 74%,var(--result-crest) 0 1px,transparent 3px),
+    radial-gradient(circle at 36% 17%,var(--result-shine) 0 1px,transparent 3px),
+    radial-gradient(circle at 68% 21%,var(--result-shine) 0 2px,transparent 4px),
+    radial-gradient(circle at 74% 77%,var(--result-crest) 0 2px,transparent 4px),
+    radial-gradient(circle at 81% 37%,var(--result-shine) 0 1px,transparent 3px),
+    radial-gradient(circle at 88% 59%,var(--result-shine) 0 1px,transparent 4px),
+    linear-gradient(104deg,transparent 10%,var(--result-halo) 47%,var(--result-shine) 50%,transparent 55%) center 52%/100% 2px no-repeat;
+  filter: drop-shadow(0 0 8px var(--result-halo));
+}
+
+.resultSeal::before {
+  content: '';
+  position: absolute;
+  inset: 10px 0;
+  z-index: -1;
+  background: linear-gradient(90deg,transparent,var(--result-crest) 32% 68%,transparent);
+  clip-path: polygon(0 16%,26% 26%,35% 46%,65% 46%,74% 26%,100% 16%,89% 60%,65% 86%,35% 86%,11% 60%);
+}
+
+.resultSeal span {
+  display: grid;
+  place-items: center;
+  height: 50px;
+  width: 42px;
+  background: linear-gradient(144deg,#fff0c7,var(--result-crest) 49%,var(--result-shadow));
+  clip-path: polygon(50% 0,96% 19%,89% 71%,50% 100%,11% 71%,4% 19%);
+}
+
+.resultSeal span::after {
+  content: '';
+  width: 20px;
+  height: 25px;
+  background: var(--result-shadow);
+  clip-path: polygon(50% 0,65% 32%,100% 40%,72% 57%,75% 91%,50% 75%,25% 91%,28% 57%,0 40%,35% 32%);
+}
+
+#overlay .resultHero h1 {
+  position: relative;
+  z-index: 1;
+  margin: 4px 0 4px;
+  font: 850 clamp(42px,13vw,71px)/1.04 "Yu Mincho","Hiragino Mincho ProN",serif;
+  letter-spacing: .12em;
+  color: var(--result-shine);
+  text-shadow: 0 3px 1px var(--result-shadow),0 5px 4px #090e17,0 0 21px var(--result-halo);
+}
+
+#overlay .resultHero h1:focus { outline: none; }
+#overlay .resultHero p {
+  z-index: 1;
+  margin: 0;
+  color: #fff3e3;
+  font-size: 13px;
+  text-wrap: balance;
+  text-shadow: 0 1px 5px #05090d;
+}
+
+.resultDetails { display: grid; gap: 9px; padding: 10px; }
+.resultScores { gap: 6px; }
+.resultScores .resultScore {
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 45px;
+  padding: 4px 7px;
+  background: linear-gradient(125deg,#27445d,#172133);
+  border-color: #688fa7;
+}
+
+.resultScores .resultScore + .resultScore { background: linear-gradient(125deg,#4b3039,#251d2a); border-color: #a27378; }
+.resultScore img { width: 34px; height: 34px; object-fit: contain; }
+.resultScore span { font-size: 11px; color: #f3e5d7; }
+.resultScores .resultScore strong { color: #fff4df; font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
+
+.resultRewards { padding: 7px 8px 8px; border-color: #6d6052; }
+#overlay .resultRewards h2 { margin: 0 0 5px; color: #f1ce9b; font-size: 15px; }
+.resultCurrency {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 5px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.resultCurrency span { padding: 4px 2px; border: 1px solid #384e60; border-radius: 5px; background: #131e2a; }
+.resultCurrency strong, .resultSpoils strong { color: #ffe2ab; font-size: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+#overlay .resultSpoils {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0,1fr);
+  gap: 5px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#overlay .resultSpoils li {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  gap: 1px;
+  padding: 4px 2px;
+  border: 1px solid #4a5463;
+  border-radius: 5px;
+  background: #253040;
+  font-size: 10px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.resultSpoils .portrait { width: 29px; height: 29px; border: 1px solid #a69572; border-radius: 4px; }
+.resultActions .btn { min-width: 0; min-height: 45px; padding: 6px 4px; font-size: 14px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #overlay .matchResult { animation: verdict-enter 580ms cubic-bezier(.16,.74,.24,1) both; }
+  .resultSeal { animation: seal-enter 620ms cubic-bezier(.16,.74,.24,1) 80ms both; }
+  .resultFlare { animation: verdict-flare 900ms ease-out 125ms both; }
+  #overlay .resultHero h1 { animation: verdict-type 710ms cubic-bezier(.16,.74,.24,1) both; }
+  .resultDetails { animation: details-enter 440ms ease-out 560ms both; }
+}
+
+@keyframes verdict-enter { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes seal-enter { from { opacity: 0; transform: translateY(-16px) scale(.83); } to { opacity: 1; transform: none; } }
+@keyframes verdict-type {
+  from { opacity: 0; transform: scale(.72); filter: brightness(1.45); }
+  63% { opacity: 1; transform: scale(1.045); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes details-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+@keyframes verdict-flare {
+  from { opacity: 0; transform: scale(.56); }
+  33% { opacity: .9; }
+  to { opacity: 0; transform: scale(1.24); }
+}
+
+@media (max-height: 700px) and (orientation: portrait) {
+  .countdownDial { inline-size: 27px; block-size: 27px; }
+  .countdownDial b { font-size: 15px; }
+  .countdownDial small { font-size: 7px; }
+  .resultHero { min-height: 140px; padding: 8px 11px 10px; }
+  #overlay .resultHero h1 { font-size: clamp(39px,12vw,55px); }
+}
+
+@media (min-height: 470px) and (max-height: 700px) and (orientation: portrait) {
+  #battleHud:not(.practice) #hand .card { height: 66px; }
+}
+
+@media (max-height: 470px) {
+  .countdownDial { inline-size: 26px; block-size: 26px; }
+  .countdownDial b { font-size: 13px; }
+  .countdownDial small { margin-top: 1px; font-size: 7px; }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  #overlay .matchResult { width: min(100%,720px); grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); }
+  .resultHero { min-height: 180px; border-bottom: 0; border-right: 1px solid var(--result-crest); }
+}

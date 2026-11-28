@@ -388,10 +388,18 @@ html,body,#app,button,input,select{touch-action:pan-y}
 .cardStatsHead label{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--sub)}
 #cardStatMode{background:#202c39;color:var(--text);border:1px solid var(--line);border-radius:6px;font:inherit;font-size:16px;padding:5px 4px}
 #cardDialog #cardDetailLevel,#cardDialog #cardStatNote{color:var(--sub);font-size:12px;margin:5px 0 9px}
-#cardDetailStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
-#cardDetailStats div{display:grid;gap:3px;align-content:start;padding:6px 8px;background:#151e28;border:1px solid #3d4e5d;border-radius:6px}
-#cardDetailStats dt{color:var(--sub);font-size:11px}
-#cardDetailStats dd{margin:0;color:var(--text);font-weight:750;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#cardDetailStats,#relatedCardStats dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
+#cardDetailStats div,#relatedCardStats dl div{display:grid;gap:3px;align-content:start;padding:6px 8px;background:#151e28;border:1px solid #3d4e5d;border-radius:6px}
+#cardDetailStats dt,#relatedCardStats dt{color:var(--sub);font-size:11px}
+#cardDetailStats dd,#relatedCardStats dd{margin:0;color:var(--text);font-weight:750;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#relatedCardStats{margin:12px 0 14px;border-top:1px solid var(--line);padding-top:12px}
+#relatedCardStats h3{margin:0;color:var(--gold);font-size:16px}
+#relatedCardStats h4{margin:0;color:var(--text);font-size:15px}
+#cardDialog #relatedCardStats p{margin:3px 0 8px;color:var(--sub);font-size:12px}
+.relatedCard{padding:8px;background:#222e3b;border-radius:7px;border:1px solid #526371}
+.relatedCard+.relatedCard{margin-top:7px}
+.relatedCard header{display:flex;align-items:center;gap:8px}
+.relatedCard img{object-fit:contain;flex:none}
 </style>
 </head>
 <body>
@@ -445,6 +453,7 @@ html,body,#app,button,input,select{touch-action:pan-y}
     <p id="cardDetailLevel"></p>
     <dl id="cardDetailStats"></dl>
     <p id="cardStatNote"></p>
+    <section id="relatedCardStats" hidden aria-label="召喚・変身するキャラ"></section>
     <button class="btn" id="tryCard" type="button">練習場で試す</button>
     <form method="dialog"><button class="btn sub" autofocus>閉じる</button></form>
   </dialog>
@@ -1017,8 +1026,9 @@ function damage(e,amt){
     if(e.kind==='core'){G.sides[1-e.team].stars=3;endGame(e.team===1?'win':'lose',e.team===1?'敵の本陣を落とした！':'自分の本陣が落とされた…');}
   }
 }
+const REVIVE_DELAY=3,REVIVE_FRACTION=.6;
 function onDeath(e){
-  if(e.revive&&!e.revived)G.pending.push({at:G.t+3,ent:e});
+  if(e.revive&&!e.revived)G.pending.push({at:G.t+REVIVE_DELAY,ent:e});
   if(e.deathSummon)for(let i=0;i<e.deathSummon.n;i++){const a=i/e.deathSummon.n*Math.PI*2;spawnUnit(e.team,e.deathSummon.key,e.x+Math.cos(a)*18,e.y+Math.sin(a)*18,e.lv,{spawnUntil:G.t+0.3});}
   if(e.deathBlast){G.pending.push({at:G.t+e.deathBlast.delay,blast:{key:e.key,team:e.team,x:e.x,y:e.y,r:e.deathBlast.r,dmg:e.deathBlast.dmg,air:true}});if(e.deathBlast.delay)G.fx.push({x:e.x,y:e.y,r:e.deathBlast.r,t:0,max:e.deathBlast.delay,col:'#ff5a5a',ring:true});}
   if(e.transform){spawnUnit(e.team,e.transform,e.x,e.y,e.lv,{spawnUntil:G.t+0.4});G.fx.push({x:e.x,y:e.y,r:30,t:0,max:0.6,col:'#d58cff',ring:true});}
@@ -1192,7 +1202,7 @@ function updatePending(){
     if(q.heal){const h=q.heal;const t=G.ents.filter(o=>o.alive&&o.team===h.team&&!o.isStruct&&o.hp<o.maxHp&&Math.hypot(o.x-h.x,o.y-h.y)<=h.r).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
       if(t){t.hp=Math.min(t.maxHp,t.hp+h.amt);strikeFx(cardFx.healarrow[h.team],t.x,t.y,21);}continue;}
     const o=q.ent;
-    const e=mkEnt(o.team,{x:o.x,y:o.y,hp:o.maxHp*0.6,dmg:o.dmg,range:o.range,atk:o.atk,speed:o.speed,r:o.r,air:o.air,hitsAir:o.hitsAir,proj:o.proj,revive:true,revived:true,spawnUntil:G.t+0.5,key:o.key,lv:o.lv});
+    const e=mkEnt(o.team,{x:o.x,y:o.y,hp:o.maxHp*REVIVE_FRACTION,dmg:o.dmg,range:o.range,atk:o.atk,speed:o.speed,r:o.r,air:o.air,hitsAir:o.hitsAir,proj:o.proj,revive:true,revived:true,spawnUntil:G.t+0.5,key:o.key,lv:o.lv});
     e.maxHp=o.maxHp;
     G.fx.push({x:o.x,y:o.y,r:30,t:0,max:0.6,col:'#ffb347',ring:true});
   }
@@ -2337,11 +2347,11 @@ function deckEntry(key,selected=false,preview=false){
   return `<div class="deckEntry" data-card-key="${key}">${ccHTML(key,selected?'on':'',preview)}<button class="cardDetails" data-details="${key}" aria-label="${CARDS[key].name}の効果">効果を見る</button></div>`;
 }
 const statNumber=new Intl.NumberFormat('ja-JP',{maximumFractionDigits:2});
-function cardBattleStats(card,level){
+function cardBattleStats(card,level,unitOverrides){
   const stats=[], mult=lvMult(level);
   const add=(label,value,unit='')=>stats.push([label,typeof value==='number'?statNumber.format(value)+unit:value]);
   if(card.stats){
-    const st=scaledStats(card.stats,mult);
+    const st=Object.assign(scaledStats(card.stats,mult),unitOverrides);
     add('HP',st.hp);
     if(st.dmg>0){
       add(st.kamikaze?'自爆ダメージ':'一撃のダメージ',st.dmg);
@@ -2354,7 +2364,7 @@ function cardBattleStats(card,level){
       add('攻撃対象',st.buildingsOnly?'建物':st.unitOnly||card.type==='building'?`使い魔（${terrain}）`:`${terrain}・建物`);
     }else add('通常攻撃','なし');
     if(card.count>1)add('同時出撃',card.count,'体');
-    if(st.speed>0)add('移動速度',st.speed,' / 秒');
+    if(st.speed>0){add('移動タイプ',st.air?'飛行':st.water?'水中':'地上');add('移動速度',st.speed,' / 秒');}
     if(st.life)add('設置時間',st.life,'秒');
     if(st.deployTime)add('設置完了まで',st.deployTime,'秒');
     if(st.splash)add('範囲半径',st.splash);
@@ -2395,6 +2405,71 @@ function cardBattleStats(card,level){
   if(card.radius&&!card.seal)add(card.portal?'対象とする列の半幅':'効果半径',card.radius);
   return stats;
 }
+function spawnedCardDetails(card,level){
+  const related=new Map(),st=card.stats;
+  function addUnit(key,condition){
+    if(!related.has(key)){
+      const unit=CARDS[key];
+      related.set(key,{name:unit.name,key,conditions:[],rows:cardBattleStats({...unit,count:1},level)});
+    }
+    related.get(key).conditions.push(condition);
+  }
+  if(card.summon){
+    const {key,n,stream}=card.summon;
+    const timing=card.delay?`${card.delay}秒後に`:'使用時に';
+    addUnit(key,stream?`${timing}召喚開始 · ${stream}秒ごとに1体、合計${n}体`:`${timing}${n}体召喚`);
+  }
+  if(st?.summon){
+    const {key,n,every}=st.summon;
+    addUnit(key,`通常召喚 · ${every}秒ごとに${n}体（召喚元1体あたり）`);
+  }
+  if(st?.deathSummon)addUnit(st.deathSummon.key,`撃破時に${st.deathSummon.n}体出現`);
+  if(st?.transform)addUnit(st.transform,'撃破時に変身して1体出現');
+  if(st?.clones){
+    related.set('clone',{
+      name:card.name+'の分身',
+      conditions:[`最大${st.clones.max}体 · 初回2秒、以降${st.clones.every}秒ごと`,'本体が倒れると消滅'],
+      rows:cardBattleStats({...card,count:1},level,{hp:1})
+    });
+  }
+  if(st?.revive){
+    const hp=scaledStats(st,lvMult(level)).hp;
+    related.set('revive',{
+      name:card.name+'（復活後）',
+      conditions:[`撃破から${REVIVE_DELAY}秒後に一度だけ復活`],
+      rows:[['復活直後のHP',statNumber.format(hp*REVIVE_FRACTION)],
+        ['最大HP',statNumber.format(hp)],...cardBattleStats({...card,count:1},level).filter(([label])=>label!=='HP')]
+    });
+  }
+  if(st?.pod){
+    const {dmg,atk,range}=scaledStats(st,lvMult(level)).pod;
+    related.set('pod',{
+      name:'随伴小型機',conditions:['白き機兵に付随して射撃。個別のHPはありません。'],
+      rows:[['一撃のダメージ',statNumber.format(dmg)],['DPS',statNumber.format(dmg/atk)],
+        ['攻撃間隔',statNumber.format(atk)+'秒'],['射程',statNumber.format(range)],['攻撃対象','使い魔（地上・飛行）']]
+    });
+  }
+  return [...related.values()];
+}
+function statMarkup(rows){
+  return rows.map(([label,value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+}
+function renderRelatedCardStats(key,level){
+  const section=$('relatedCardStats');
+  const entries=spawnedCardDetails(CARDS[key],level);
+  section.hidden=!entries.length;
+  section.innerHTML=entries.length?`<h3>召喚・変身するキャラ</h3>
+    <p>親カードと同じLv${level}での数値です。HPとDPSは1体あたり。</p>
+    ${entries.map(entry=>{
+      const sprite=entry.key||(entry.name==='随伴小型機'?null:key);
+      return `<article class="relatedCard">
+        <header>${sprite?`<img src="sprites/${sprite}.webp" width="48" height="48" alt="">`:''}
+          <div><h4>${entry.name}</h4>${entry.conditions.map(condition=>`<p>${condition}</p>`).join('')}</div>
+        </header>
+        <dl>${statMarkup(entry.rows)}</dl>
+      </article>`;
+    }).join('')}`:'';
+}
 function showCardDetails(key){
   const card=CARDS[key];
   const type={unit:'使い魔',spell:'スペル',building:'タワー'}[card.type];
@@ -2408,8 +2483,8 @@ function showCardDetails(key){
     const level=tournament?TOURN_LV[card.rarity]:(own?.lv??INIT_LV[card.rarity]);
     const basis=tournament?'大会戦固定':own?'所持レベル':'入手時の初期レベル';
     $('cardDetailLevel').textContent=`Lv${level} · ${basis}`;
-    $('cardDetailStats').innerHTML=cardBattleStats(card,level).map(([label,value])=>
-      `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+    $('cardDetailStats').innerHTML=statMarkup(cardBattleStats(card,level));
+    renderRelatedCardStats(key,level);
     $('cardStatNote').textContent=card.stats?'HPとDPSは1体あたり。DPSは一撃のダメージ÷攻撃間隔。射程・半径は盤面上の単位です。':
       'ダメージ・回復は対象1体あたり。効果範囲は盤面上の単位です。';
   };

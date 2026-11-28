@@ -431,6 +431,8 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
   #top,#practiceBar,#info,#manaRow,#handRow{grid-column:2}
   #battleHud #info{height:27px;min-height:27px}
 }
+.deckSetPicker{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sub)}
+.deckSetPicker select{flex:1;min-width:0;min-height:42px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--text);font:inherit;font-size:16px}
 </style>
 </head>
 <body>
@@ -656,14 +658,52 @@ const DECK_KEYS=Object.keys(CARDS).filter(k=>!CARDS[k].hidden);
 
 /* ---------- 保存データ（この端末のブラウザだけに保存） ---------- */
 const SAVE_KEY='oujou-kessen-v1';
+const DECK_SET_COUNT=3;
+const DEFAULT_DECK=['knight','archer','goblin','golem','mermaid','fireball','dragon'];
+const DEFAULT_LORD=Object.keys(LORDS)[0];
+function loadDeckSets(profile){
+  const validKeys=keys=>Array.isArray(keys)&&new Set(keys).size===keys.length&&
+    keys.every(key=>COMMON_KEYS.includes(key)&&profile.cards[key]);
+  const valid=keys=>validKeys(keys)&&keys.length===7;
+  const validDraft=keys=>validKeys(keys)&&keys.length>0&&keys.length<7;
+  const original=valid(profile.deck)?profile.deck:DEFAULT_DECK;
+  profile.decks=Array.from({length:DECK_SET_COUNT},(_,index)=>{
+    const old=profile.decks?.[index];
+    const deck={cards:[...(valid(old?.cards)?old.cards:original)],
+      lord:Object.prototype.hasOwnProperty.call(LORDS,old?.lord)?old.lord:DEFAULT_LORD};
+    if(validDraft(old?.draft))deck.draft=[...old.draft];
+    return deck;
+  });
+  const i=profile.activeDeck;
+  profile.activeDeck=Number.isInteger(i)&&i>=0&&i<DECK_SET_COUNT?i:0;
+  if(validDraft(profile._draft))profile.decks[profile.activeDeck].draft=[...profile._draft];
+  delete profile.deck;
+  delete profile._draft;
+  return profile;
+}
+function selectedDeck(){return P.decks[P.activeDeck];}
+function deckSetPicker(){
+  return `<label class="deckSetPicker">使用デッキ<select id="deckSetSelect">
+    ${P.decks.map((deck,index)=>`<option value="${index}" ${index===P.activeDeck?'selected':''}>デッキ ${index+1} · ${LORDS[deck.lord].name}</option>`).join('')}
+  </select></label>`;
+}
+function bindDeckSetPicker(tab){
+  $('deckSetSelect').onchange=event=>{
+    const index=Number(event.target.value);
+    if(!Number.isInteger(index)||!P.decks[index])return;
+    P.activeDeck=index;save();showMenu(tab);
+    $('deckSetSelect').focus();
+  };
+}
 function freshProfile(){
   const cards={};for(const k of STARTER)cards[k]={lv:INIT_LV[CARDS[k].rarity],souls:0};
-  return{gems:1000,gold:500,pity:0,pulls:0,cards,deck:['knight','archer','goblin','golem','mermaid','fireball','dragon'],mode:'normal',seen:{}};
+  return loadDeckSets({gems:1000,gold:500,pity:0,pulls:0,cards,mode:'normal',seen:{}});
 }
 let P=freshProfile();
-try{const s=localStorage.getItem(SAVE_KEY);if(s){const d=JSON.parse(s);if(d&&d.cards)P=Object.assign(freshProfile(),d);}}catch(e){}
+try{const s=localStorage.getItem(SAVE_KEY);if(s){const d=JSON.parse(s);if(d&&d.cards)P={...freshProfile(),decks:undefined,...d};}}catch(e){}
 // あとから増えた初期カード（ロード専用カードなど）を、古い保存データにも足す
 for(const k of STARTER)if(!P.cards[k])P.cards[k]={lv:INIT_LV[CARDS[k].rarity],souls:0};
+P=loadDeckSets(P);
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(P));}catch(e){}}
 
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
@@ -704,7 +744,7 @@ function levelsFor(team,deck){
   }
   if(team===1&&P.mode!=='tourn'){
     // 通常戦：自分のデッキの平均レベルに合わせた相手と当たる
-    const mine=[...P.deck,LORDS[G.sides[0].lord].card].map(k=>P.cards[k].lv);
+    const mine=[...selectedDeck().cards,LORDS[G.sides[0].lord].card].map(k=>P.cards[k].lv);
     const avg=Math.round(mine.reduce((a,b)=>a+b,0)/mine.length);
     for(const k of deck)lv[k]=avg;
   }
@@ -716,8 +756,8 @@ function newGame(myLord){
   const enemyLord=keys[Math.random()*keys.length|0];
   const enemyDeck=shuffle(COMMON_KEYS).slice(0,7);
   G={t:0,time:180,overtime:false,ents:[],projs:[],fx:[],pending:[],zones:[],over:false,sides:[],techniques:[null,null],selected:null,hover:null,myLord};
-  const myAll=[...P.deck,LORDS[myLord].card];
-  G.sides[0]=mkSide(myLord,P.deck,levelsFor(0,myAll));
+  const myAll=[...selectedDeck().cards,LORDS[myLord].card];
+  G.sides[0]=mkSide(myLord,selectedDeck().cards,levelsFor(0,myAll));
   G.sides[1]=mkSide(enemyLord,enemyDeck,levelsFor(1,[...enemyDeck,LORDS[enemyLord].card]));
   const sl=t=>P.mode==='tourn'?5:avgLevel(G.sides[t].levels);
   addStruct(0,'tower',100,590,sl(0));addStruct(0,'tower',300,590,sl(0));addStruct(0,'core',200,655,sl(0));
@@ -2304,7 +2344,7 @@ function pull(n){
 
 /* ---------- メニュー ---------- */
 const browseFilters={search:'',type:'',owned:false,sort:'default'};
-let menuTab='battle',lastPull=null,lordChoice=Object.keys(LORDS)[0];
+let menuTab='battle',lastPull=null;
 function walletHTML(){return `<div class="wallet"><span>宝石 <b>${P.gems}</b></span><span>ゴールド <b>無制限</b></span><button type="button" class="shareGameBtn" id="shareGameBtn">共有</button></div>`;}
 function showMenu(tab){
   if(tab)menuTab=tab;
@@ -2322,17 +2362,17 @@ function showMenu(tab){
   ({battle:tabBattle,deck:tabDeck,gacha:tabGacha,grow:tabGrow})[menuTab]($('tabBody'));
 }
 function tabBattle(el){
-  el.innerHTML=`<div class="matchStart">
+  el.innerHTML=`${deckSetPicker()}<div class="matchStart">
     <div><strong id="matchSelection"></strong><p>手札を自陣にドラッグして出撃</p></div>
     <button class="btn startButton" id="startMatch">AIと対戦する</button>
-    ${P._draft?`<p class="draftNotice">編集中の変更は未保存です。このまま始めると、保存済みの編成で対戦します。</p>`:''}
+    ${selectedDeck().draft?`<p class="draftNotice">編集中の変更は未保存です。このまま始めると、保存済みの編成で対戦します。</p>`:''}
   </div><h2>対戦モード</h2>
   <div class="modePick">
     <button data-mode="normal" aria-pressed="${P.mode==='normal'}" class="${P.mode==='normal'?'on':''}"><b>通常戦</b><span>育てたカードのレベルで戦う。相手はデッキの平均レベルに合わせて選ばれる。</span></button>
     <button data-mode="tourn" aria-pressed="${P.mode==='tourn'}" class="${P.mode==='tourn'?'on':''}"><b>大会戦</b><span>全員のレベルを揃える（BR・SRはLv6、GRはLv5、LEはLv4）。腕前だけの勝負。</span></button>
   </div>
   <h2>ロード</h2>
-  <div class="lordPick">${Object.entries(LORDS).map(([k,L])=>{const c=CARDS[L.card];return `<button data-lord="${k}" aria-pressed="${k===lordChoice}"><b> ${L.name}</b><span class="spellName">${L.spell} · マナ${L.cost} · ${L.cd}秒ごと</span><span>${L.desc}</span><span>専用カード：${c.name}（Lv${P.cards[L.card]?.lv??'-'}）</span></button>`;}).join('')}</div>
+  <div class="lordPick">${Object.entries(LORDS).map(([k,L])=>{const c=CARDS[L.card];return `<button data-lord="${k}" aria-pressed="${k===selectedDeck().lord}"><b> ${L.name}</b><span class="spellName">${L.spell} · マナ${L.cost} · ${L.cd}秒ごと</span><span>${L.desc}</span><span>専用カード：${c.name}（Lv${P.cards[L.card]?.lv??'-'}）</span></button>`;}).join('')}</div>
 
   <details><summary>遊び方</summary><ul>
     <li>相手の<b>本陣</b>を壊せば勝ち。本陣は、左右の<b>砦</b>のどちらかを壊すまで守られています。</li>
@@ -2343,15 +2383,17 @@ function tabBattle(el){
     <li>3分で決着がつかず、壊した砦の数が同じなら延長戦（1分）。先に砦を壊したほうが勝ち。</li>
     <li>勝つと宝石とソウルを獲得できます。開発版では召喚は無料で、ソウルを使って強化できます。</li>
   </ul></details>`;
-  const updateMatchSelection=()=>{$('matchSelection').textContent=(P.mode==='normal'?'通常戦':'大会戦')+' ／ '+LORDS[lordChoice].name;};
+  const updateMatchSelection=()=>{$('matchSelection').textContent=(P.mode==='normal'?'通常戦':'大会戦')+' ／ '+LORDS[selectedDeck().lord].name;};
   updateMatchSelection();
   el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{P.mode=b.dataset.mode;save();showMenu();});
   el.querySelectorAll('[data-lord]').forEach(b=>b.onclick=()=>{
-    lordChoice=b.dataset.lord;
+    selectedDeck().lord=b.dataset.lord;save();
+    $('deckSetSelect').selectedOptions[0].textContent=`デッキ ${P.activeDeck+1} · ${LORDS[selectedDeck().lord].name}`;
     updateMatchSelection();
     el.querySelectorAll('[data-lord]').forEach(choice=>choice.setAttribute('aria-pressed',choice===b));
   });
-  $('startMatch').onclick=()=>start(lordChoice);
+  bindDeckSetPicker('battle');
+  $('startMatch').onclick=()=>start(selectedDeck().lord);
 }
 function shareGame(){
   const link=$('shareLink');
@@ -2543,10 +2585,11 @@ function compareDeckCards(a,b,sort,selected){
   return order||catalogOrder.get(a)-catalogOrder.get(b);
 }
 function tabDeck(el){
-  let slots=[...(P._draft||P.deck)];
+  const deck=selectedDeck();
+  let slots=[...(deck.draft||deck.cards)];
   let outgoing=null,incoming=null,lastDeck=null;
   const sel=new Set(slots);
-  el.innerHTML=`<h2>デッキ編成</h2>
+  el.innerHTML=`<h2>デッキ編成</h2>${deckSetPicker()}
     <section class="deckPanel" id="deckPanel" aria-label="現在の編成">
       <div class="deckSummary"><strong id="deckCount"></strong><span id="deckStats"></span></div>
       <div class="deckLineup" id="deckLineup">
@@ -2616,7 +2659,7 @@ function tabDeck(el){
   function renderDeck(note){
     sel.clear();
     for(const key of slots)sel.add(key);
-    const lordKey=LORDS[lordChoice].card,lordCard=CARDS[lordKey];
+    const lordKey=LORDS[selectedDeck().lord].card,lordCard=CARDS[lordKey];
     const deckCards=[...slots.map(key=>CARDS[key]),lordCard];
     const counts={unit:0,spell:0,building:0};
     let total=0;
@@ -2653,8 +2696,8 @@ function tabDeck(el){
       slots.length<7?`あと${7-slots.length}枚追加すると保存されます`:'入れ替えるカードを選んでください');
   }
   function saveLineup(){
-    if(slots.length===7){P.deck=[...slots];delete P._draft;save();}
-    else P._draft=[...slots];
+    if(slots.length===7){deck.cards=[...slots];delete deck.draft;save();}
+    else deck.draft=[...slots];
   }
   function replaceCard(from,to){
     const index=slots.indexOf(from);
@@ -2696,7 +2739,8 @@ function tabDeck(el){
     slots=lastDeck;lastDeck=null;outgoing=null;incoming=null;
     saveLineup();renderDeck('直前の交換を取り消しました');
   };
-  $('discardDraft').onclick=()=>{delete P._draft;showMenu('deck');};
+  $('discardDraft').onclick=()=>{delete deck.draft;save();showMenu('deck');};
+  bindDeckSetPicker('deck');
   renderDeck();
 }
 function tabGacha(el){
@@ -2736,7 +2780,7 @@ function start(lord){
   enterField(DEFAULT_INFO);
 }
 function startPractice(key,retaliate=false,slow=false){
-  newGame(lordChoice);
+  newGame(selectedDeck().lord);
   G.practice=key;
   G.practiceRetaliates=retaliate;
   G.practiceSlow=slow;

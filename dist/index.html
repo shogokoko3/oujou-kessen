@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>王城決戦 試作</title>
 <style>
 :root{--bg:#161a24;--panel:#242a39;--panel2:#2f3649;--text:#eef1f8;--sub:#9aa3b8;--blue:#4a8cff;--red:#ff5a5a;--mana:#c45cff;--gold:#ffd166;
@@ -248,7 +248,6 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 
 #app.playing{width:min(100%,450px);padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 #battleHud{display:grid;gap:5px}
-#battleHud #c{width:min(100%,max(260px,calc((100dvh - 245px) * 4 / 7)));margin:auto}
 #top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;padding:0 0 3px}
 .team{min-height:52px;padding:5px 8px;font-size:12px}
 .team.ally{text-align:right}
@@ -297,7 +296,6 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 #tryCard{margin-bottom:9px}
 #practiceBar{display:flex;gap:5px;justify-content:center}
 #practiceBar button{font:inherit;font-size:12px;min-height:40px;white-space:nowrap;background:#283440;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:5px 6px}
-#battleHud.practice #c{width:min(100%,max(210px,calc((100dvh - 302px) * 4 / 7)))}
 #battleHud.practice #hand .card{flex:0 0 110px}
 #practiceBar button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 #battleHud.practice .team{min-height:38px}
@@ -308,14 +306,11 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 .deckEntry{content-visibility:auto;contain-intrinsic-block-size:auto 155px}
 @media(max-height:700px){
   #battleHud{gap:3px}
-  #battleHud #c{width:min(100%,max(200px,calc((100dvh - 240px) * 4 / 7)))}
-  #battleHud.practice #c{width:min(100%,max(174px,calc((100dvh - 282px) * 4 / 7)))}
   #battleHud.practice #hand .card{height:66px}
   #battleHud.practice #info{height:25px;min-height:25px}
   #practiceBar button{min-height:35px}
 }
 @media(max-height:700px){
-  #battleHud:not(.practice) #c{width:min(100%,max(200px,calc((100dvh - 196px) * 4 / 7)))}
   #battleHud:not(.practice) #top{padding-bottom:0;gap:4px}
   #battleHud:not(.practice) .team{min-height:40px;padding-block:3px}
   #battleHud:not(.practice) .battleClock{gap:0}
@@ -400,6 +395,42 @@ html,body,#app,button,input,select{touch-action:pan-y}
 .relatedCard+.relatedCard{margin-top:7px}
 .relatedCard header{display:flex;align-items:center;gap:8px}
 .relatedCard img{object-fit:contain;flex:none}
+html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
+#app.playing{
+  position:fixed;inset:0 0 auto;margin-inline:auto;
+  width:min(100%,450px);height:100vh;height:100dvh;min-height:0;overflow:hidden;
+  padding:max(5px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right))
+    max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+}
+#app.playing #battleHud{
+  height:100%;min-height:0;min-width:0;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+}
+#top{grid-row:1}
+#practiceBar{grid-row:2;flex-wrap:wrap}
+#battleField{grid-row:3;min-height:0;min-width:0;container-type:size;display:grid;place-items:center}
+#battleField #c{width:min(100cqw,calc(100cqh * 4 / 7));height:auto;aspect-ratio:4 / 7;display:block;margin:0}
+#info{grid-row:4}
+#manaRow{grid-row:5}
+#handRow{grid-row:6}
+#app.playing #overlay{max-height:calc(100% - 16px);overflow:auto;overscroll-behavior:contain}
+#pauseDialog{max-height:calc(100dvh - 20px);overflow:auto}
+@media(max-height:450px) and (orientation:portrait){
+  #app.playing #battleHud{gap:2px}
+  #battleHud #info{height:22px;min-height:22px;font-size:11px}
+  #battleHud #lordBtn{height:30px}
+  #battleHud #hand .card{height:50px}
+  #battleHud #hand .card .portrait{min-height:24px}
+  #battleHud #hand .card .nm{min-height:22px}
+  #battleHud #next .card{height:40px}
+}
+@media(orientation:landscape) and (max-height:560px){
+  #app.playing{width:min(100%,820px)}
+  #app.playing #battleHud{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto minmax(0,1fr) auto auto auto;column-gap:10px}
+  #battleField{grid-column:1;grid-row:1/-1}
+  #top,#practiceBar,#info,#manaRow,#handRow{grid-column:2}
+  #battleHud #info{height:27px;min-height:27px}
+}
 </style>
 </head>
 <body>
@@ -411,7 +442,7 @@ html,body,#app,button,input,select{touch-action:pan-y}
     <div class="team ally"><span>自陣</span> <span class="stars" id="myStars">★0</span><span class="technique" id="technique0"></span></div>
   </div>
   <div id="practiceBar" class="hidden"><button type="button" id="slowPractice" aria-pressed="false">低速</button><button type="button" id="advancePractice" aria-pressed="false">コマ送り</button><button type="button" id="counterPractice" aria-pressed="false">標的の反撃</button><button type="button" id="resetPractice">やり直す</button><button type="button" id="exitPractice">一覧へ</button></div>
-  <canvas id="c" aria-label="対戦盤面"></canvas>
+  <div id="battleField"><canvas id="c" aria-label="対戦盤面"></canvas></div>
   <div id="info" aria-live="polite"></div>
   <div id="manaRow">
     <div id="manaBar"><div id="manaFill"></div><span id="manaText"><span class="manaLabel">マナ</span> <strong id="currentMana">5</strong> <span class="manaLimit">/ 10</span></span></div>
@@ -2279,6 +2310,7 @@ function showMenu(tab){
   if(tab)menuTab=tab;
   const ov=$('overlay');
   const tabs=[['battle','対戦'],['deck','デッキ'],['gacha','ガチャ'],['grow','育成']];
+  document.documentElement.classList.remove('battleLocked');
   $('app').classList.remove('playing');
   $('battleHud').inert=true;
   ov.innerHTML=`<header class="menuHead ${menuTab==='battle'?'citadel':''}"><div><p>リアルタイムカード対戦</p><h1>王城決戦</h1></div>${walletHTML()}</header>
@@ -2760,6 +2792,7 @@ $('advancePractice').onclick=()=>{
 };
 $('exitPractice').onclick=()=>{G=null;showMenu('deck');};
 function enterField(hint){
+  document.documentElement.classList.add('battleLocked');
   $('app').classList.add('playing');
   $('battleHud').inert=false;
   $('overlay').classList.add('hidden');
@@ -2768,7 +2801,7 @@ function enterField(hint){
   $('battleHud').classList.toggle('practice',Boolean(G.practice));
   $('info').textContent=hint;
   $('technique0').textContent='';$('technique1').textContent='';
-  window.scrollTo(0,0);
+
 }
 showMenu('battle');
 

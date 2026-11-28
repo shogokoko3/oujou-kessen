@@ -58,9 +58,10 @@
   function menu(dialog, dx, dy, confirm, back, moved) {
     const scope = dialog || $('overlay');
     const controls = menuControls(scope);
+    if (!dialog) controls.push(...menuControls($('menuDock')));
     if (!controls.includes(focused)) {
       changingSelect = false;
-      const primary = scope.querySelector('.homeHero button, #startMatch');
+      const primary = !dialog && (scope.querySelector('.homeBattle') || $('startMatch'));
       const initial = controls.includes(document.activeElement) ? document.activeElement : primary || controls[0];
       focus(initial, true);
     }

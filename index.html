@@ -236,9 +236,6 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
   .pullCards .cc.b-LE{animation-duration:.48s}
   @keyframes reveal-card{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 }
-.deckEntry{min-width:0;display:grid;gap:4px}
-.deckEntry .cc{width:100%}
-.deckEntry .cardDetails{min-height:40px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;font:inherit;font-size:13px;cursor:pointer}
 #cardDialog{width:min(calc(100% - 24px),390px);max-height:calc(100dvh - 24px);background:var(--panel);color:var(--text);border:1px solid var(--gold);border-radius:12px;padding:16px}
 #cardDialog::backdrop{background:#080b12c9}
 #cardDialog h2{margin:12px 0 4px;font-size:21px}
@@ -268,8 +265,6 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 #app:not(.playing) #overlay{padding:clamp(12px,3.5vw,25px)}
 .tabs{position:sticky;top:0;z-index:3;box-shadow:0 4px 14px #090e16a0}
 #tabBody>.grid{padding-block:5px}
-.deckEntry .cardDetails{background:#1e2a37;border-color:#53647a}
-.deckEntry:has(.cc.on) .cardDetails{border-color:#70b6ba}
 .item{border-left:2px solid #8e765c}
 .pullCards .cc{box-shadow:0 4px 13px #080e1690}
 @media(max-width:380px){#hand .card{height:74px}#next{width:42px}.team{padding-inline:5px}}
@@ -286,8 +281,6 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 .deckLineup{display:flex;flex-wrap:wrap;gap:5px}
 .deckLineup button{display:flex;gap:6px;align-items:center;min-height:39px;padding:5px 8px;border-radius:6px;border:1px solid #548384;background:#20373d;color:var(--text);font:inherit;font-size:13px;cursor:pointer}
 .deckLineup button span{font-size:16px;color:#eec692}
-.deckEntry .cc .nm{white-space:normal;overflow-wrap:anywhere;min-height:28px}
-.deckEntry div.cc{cursor:default}
 @media(max-width:340px){.matchStart{grid-template-columns:1fr}}
 .deckFilters .ownedFilter{display:flex;align-items:center;gap:5px;font-size:13px;min-height:40px}
 .deckFilters .ownedFilter input{flex:none;min-height:auto;width:17px;height:17px;accent-color:var(--gold)}
@@ -303,7 +296,6 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 #battleHud.practice #handRow{justify-content:center}
 #battleHud.practice #hand{flex:0 0 auto}
 
-.deckEntry{content-visibility:auto;contain-intrinsic-block-size:auto 155px}
 @media(max-height:700px){
   #battleHud{gap:3px}
   #battleHud.practice #hand .card{height:66px}
@@ -324,8 +316,6 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
   #battleHud:not(.practice) #next .card .portrait{min-height:18px}
   #battleHud:not(.practice) #next .card .nm{min-height:23px}
 }
-.deckFilters .deckSort{display:flex;flex:1 0 100%;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
-.deckFilters .deckSort select{flex:1}
 .deckPanel{padding:10px;border:1px solid #51616d;background:#1b242e;border-radius:10px;scroll-margin-top:58px}
 .deckSummary{display:grid;gap:4px;margin-bottom:10px}
 .deckSummary strong{font-size:15px;color:var(--gold)}
@@ -341,7 +331,6 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 .deckLordSlot{border-color:#bd9e63}
 .deckActions:not(:empty) .btn:not(.hidden){margin-top:7px;font-size:13px;padding:5px 9px;min-height:38px}
 .deckSwapBar{display:flex;align-items:center;gap:6px;background:#1e2a35;border:1px solid var(--line);border-radius:7px;padding:7px 8px}
-.deckSwapBar.active{position:sticky;top:52px;z-index:2;border-color:#ac8a57;background:#332c24}
 .deckSwapBar p{flex:1}
 .deckSwapBar .btn{font-size:12px;min-height:35px;white-space:nowrap;padding:4px 7px}
 @media(min-width:560px){.deckLineup{grid-template-columns:repeat(8,minmax(0,1fr))}}
@@ -443,18 +432,8 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 .matchActions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .matchActions p{display:flex;align-items:center;gap:10px;margin:0;font-size:14px}
 #matchCountdown{display:grid;place-items:center;width:44px;height:44px;border:1px solid #796348;border-radius:8px;color:var(--gold);font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
-#app:not(.playing) #overlay.appMenu{min-height:calc(100dvh - 24px);padding-bottom:calc(84px + env(safe-area-inset-bottom));box-sizing:border-box}
 .appMenu .screenHead{justify-content:space-between;align-items:center;padding:0}
 #overlay .screenHead h1{font-size:clamp(26px,7vw,38px);letter-spacing:.05em}
-.homeHero{display:grid;align-content:end;justify-items:start;gap:12px;min-height:clamp(210px,39dvh,350px);padding:clamp(16px,5vw,32px);border:1px solid #8b734e;border-radius:13px;background:linear-gradient(0deg,#10151ff7 0%,#10151f80 43%,transparent 80%),url('citadel.jpg') center 48%/cover,#192331}
-#overlay .homeHero h2{padding:0;border:0;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:clamp(40px,12vw,70px);letter-spacing:.08em;line-height:1.15;color:#fff1d7;text-shadow:0 2px 14px #000}
-.homeHero .btn{min-width:min(100%,180px);min-height:48px;font-size:17px}
-.homeTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.homeTile{display:flex;align-items:flex-end;justify-content:flex-start;min-width:0;min-height:clamp(105px,28vw,175px);padding:9px;border:1px solid #81694f;border-radius:10px;background:linear-gradient(0deg,#101721 0%,#101721bc 27%,transparent 66%),var(--home-art) center 35%/cover,#253446;color:#fff2db;font:inherit;font-weight:700;font-size:clamp(14px,4vw,20px);text-shadow:0 2px 4px #000;cursor:pointer}
-.homeTile:active,.homeHero button:active{filter:brightness(.85)}
-.appMenu .appNav{position:fixed;top:auto;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,696px);box-sizing:border-box;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:6px 7px calc(6px + env(safe-area-inset-bottom));background:#111822;border:1px solid #4d505c;border-radius:12px 12px 0 0;box-shadow:0 -8px 22px #080d14ad}
-.appMenu .appNav button{min-height:47px;padding:0 2px;font-size:clamp(11px,3.25vw,14px);white-space:nowrap}
-.appMenu .appNav button.on{box-shadow:inset 0 -2px var(--gold)}
 #handRow{grid-row:5;padding-top:0}
 #manaRow{grid-row:6}
 #manaBar{border-color:#735b99;border-radius:6px;background:#171323}
@@ -469,13 +448,11 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 #next .nextLabel{font-size:10px;font-weight:750;color:#dbcbef;white-space:nowrap}
 #hand .card.poor .cardMana{background:#382f4c;border-color:#867b98;color:#e7dceb}
 .coreHealth{margin-inline:4px;color:#f9e9ce;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:10px}
-#overlay .homeSetup{padding:4px 8px;border:1px solid #ad9566;border-radius:5px;background:#151a24ec;color:#f4e2bb;font-size:12px}
 .cardDetailIntro{display:grid;grid-template-columns:minmax(76px,32%) minmax(0,1fr);gap:10px;align-items:start}
 .cardDetailIntro #cardDetailArt .portrait{height:clamp(98px,29vw,150px)}
 .cardDetailIntro h2{overflow-wrap:anywhere}
 #cardDialog .cardDetailIntro #tryCard{width:auto;min-height:40px;margin-top:6px;padding:6px 8px}
 @media(max-width:360px){.clockReadout{gap:2px}.coreHealth{margin-inline:2px}#next:not(.hidden){padding-left:3px}}
-#app:not(.playing) #overlay.appMenu:has(.summonActions){padding-bottom:calc(152px + env(safe-area-inset-bottom))}
 .summonIntro,.growOverview{border:1px solid #67583f;border-radius:10px;background:#1c2532;padding:12px}
 .summonIntro{display:grid;gap:7px;background:linear-gradient(90deg,#1b2130 44%,#1b213066),url('cards/arkprincess.webp') right 35%/auto 145% no-repeat,#1b2130}
 .summonIntro strong,.growOverview strong{color:#ffe1aa}
@@ -509,12 +486,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 .growList .growState{color:#b2bed1;text-align:center;font-size:11px}
 @media(max-width:350px){.summonActions{gap:5px}.growList .item{grid-template-columns:48px minmax(0,1fr) 65px;gap:6px}.growList .growPortrait{min-width:0}}
 /* 出撃編成と対戦パネル */
-.homeHero.commandHall{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(280px,54dvh,490px);align-content:space-between;background:linear-gradient(90deg,#111724e8 0%,#11172418 85%),linear-gradient(0deg,#111724 0%,transparent 52%),url('citadel.jpg') center/cover}
-.hallPortrait{position:absolute;z-index:-1;inset:8% -6% 11% 11%;width:95%;height:81%;object-fit:contain;object-position:right center;filter:drop-shadow(0 9px 18px #080b12ac);pointer-events:none}
 #screenTitle:focus{outline:none}
-.hallLaunch{display:grid;justify-items:start;gap:9px}
-#overlay .commandHall h2{font-size:clamp(34px,10vw,64px)}
-.homeTiles .homeTile{min-height:clamp(72px,21vw,130px)}
 .matchRosterPanel{display:grid;gap:9px;padding:10px;background:linear-gradient(145deg,#273344,#151d29 80%);border:1px solid #7a6a51;border-radius:10px}
 .matchRosterHead{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 #overlay .matchRosterHead h2{margin:0}
@@ -532,7 +504,6 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 .deckLineup .deckLordSlot{grid-template-rows:minmax(0,1fr) auto auto}
 .deckLineup .deckSlot:disabled{min-height:0}
 #overlay .matchRosterPanel .draftNotice{color:#ffe2a6}
-#app:not(.playing) #overlay.appMenu:has(.battleActions){padding-bottom:calc(145px + env(safe-area-inset-bottom))}
 .battleActions{position:fixed;z-index:4;left:50%;bottom:calc(61px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(100%,696px);box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:center;gap:8px;padding:8px 10px;background:#1e2633;border:1px solid #736143;border-radius:10px 10px 0 0;box-shadow:0 -5px 20px #080c14aa}
 .battleActions #matchSelection{font-size:12px;overflow-wrap:anywhere}
 .battleActions .btn{min-height:48px;font-size:15px}
@@ -619,6 +590,10 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
   </div>
   </div>
   <main id="overlay"></main>
+  <div id="menuDock" hidden>
+    <div id="menuActions" hidden></div>
+    <nav class="tabs appNav" id="menuNav" aria-label="ゲームメニュー"></nav>
+  </div>
   <dialog id="matchDialog" aria-labelledby="matchTitle" aria-describedby="matchAutoStart">
     <h2 id="matchTitle">対戦相手が決まりました</h2>
     <div class="versusGrid">
@@ -3116,43 +3091,60 @@ const MENU_SCREENS={home:'ホーム',battle:'対戦',deck:'デッキ',gacha:'ガ
 let menuTab='home',lastPull=null;
 function tabHome(el){
   const lord=LORDS[selectedDeck().lord];
-  el.innerHTML=`<section class="homeHero commandHall">
-    <img class="hallPortrait" src="${lord.card==='thunder'?'cards':'sprites'}/${lord.card}.webp" alt="">
-    <h2>王城決戦</h2>
-    <div class="hallLaunch">
-      <p class="homeSetup">デッキ ${P.activeDeck+1} · ${lord.name}</p>
-      <button type="button" class="btn" data-tab="battle">対戦へ</button>
-    </div>
+  const shortcuts=[
+    ['deck','commander','デッキ','編成・カード一覧'],
+    ['gacha','arkprincess','ガチャ','カード召喚'],
+    ['grow','dragonking','育成','カード強化']
+  ];
+  el.innerHTML=`<section class="homeBanner" aria-labelledby="homeTitle">
+    <img src="citadel.jpg" width="1536" height="1024" alt="">
+    <h2 id="homeTitle">王城決戦</h2>
   </section>
-  <div class="homeTiles">
-    <button type="button" class="homeTile" data-tab="deck" style="--home-art:url('cards/commander.webp')">デッキ</button>
-    <button type="button" class="homeTile" data-tab="gacha" style="--home-art:url('cards/arkprincess.webp')">ガチャ</button>
-    <button type="button" class="homeTile" data-tab="grow" style="--home-art:url('cards/dragonking.webp')">育成</button>
+  <div class="homeRoutes">
+    <button type="button" class="homeBattle" data-tab="battle">
+      <span><strong>対戦</strong><small>デッキ ${P.activeDeck+1} · ${lord.name}</small></span>
+      <span class="homeBattleCue">出撃準備<i class="routeArrow" aria-hidden="true"></i></span>
+    </button>
+    <div class="homeShortcuts">
+      ${shortcuts.map(([tab,art,title,description])=>`
+        <button type="button" class="homeShortcut" data-tab="${tab}">
+          <img src="cards/${art}.webp" width="52" height="52" alt="">
+          <span><strong>${title}</strong><small>${description}</small></span>
+          <i class="routeArrow" aria-hidden="true"></i>
+        </button>`).join('')}
+    </div>
   </div>`;
 }
 function walletHTML(){return `<div class="wallet"><span>宝石 <b>${P.gems}</b></span><span>ゴールド <b>無制限</b></span><button type="button" class="shareGameBtn" id="shareGameBtn">共有</button></div>`;}
 function showMenu(tab){
   if(tab)menuTab=tab;
-  const ov=$('overlay');
+  const ov=$('overlay'),dock=$('menuDock'),actions=$('menuActions'),nav=$('menuNav');
   document.documentElement.classList.remove('battleLocked');
   $('app').classList.remove('playing');
+  $('app').classList.add('menuOpen');
   $('battleHud').inert=true;
   ov.classList.add('appMenu');
+  ov.dataset.screen=menuTab;
   ov.innerHTML=`<header class="menuHead screenHead"><h1 id="screenTitle" tabindex="-1">${MENU_SCREENS[menuTab]}</h1>${walletHTML()}</header>
-    <div id="tabBody"></div>
-    <nav class="tabs appNav" aria-label="ゲームメニュー">${Object.entries(MENU_SCREENS).map(([key,label])=>`<button type="button" data-tab="${key}" ${key===menuTab?'aria-current="page" class="on"':''}>${label}</button>`).join('')}</nav>`;
+    <div id="tabBody"></div>`;
+  actions.replaceChildren();
   ov.classList.remove('hidden');
-  ov.scrollTop=0;
+  dock.hidden=false;
+  nav.innerHTML=Object.entries(MENU_SCREENS).map(([key,label])=>`<button type="button" data-tab="${key}" ${key===menuTab?'aria-current="page" class="on"':''}>${label}</button>`).join('');
   $('shareGameBtn').onclick=shareGame;
-  ({home:tabHome,battle:tabBattle,deck:tabDeck,gacha:tabGacha,grow:tabGrow})[menuTab]($('tabBody'));
-  ov.querySelectorAll('[data-tab]').forEach(button=>{
+  const body=$('tabBody');
+  ({home:tabHome,battle:tabBattle,deck:tabDeck,gacha:tabGacha,grow:tabGrow})[menuTab](body);
+  const commands=body.querySelector('.battleActions,.summonActions');
+  actions.hidden=!commands;
+  if(commands)actions.append(commands);
+  ov.scrollTop=0;
+  for(const button of [...body.querySelectorAll('[data-tab]'),...nav.children]){
     button.onclick=()=>{
       if(button.dataset.tab===menuTab)return;
       showMenu(button.dataset.tab);
       $('screenTitle').focus({preventScroll:true});
-      window.scrollTo(0,0);
     };
-  });
+  }
 }
 function tabBattle(el){
   el.innerHTML=`<section class="matchRosterPanel" aria-label="出撃する編成">
@@ -3226,14 +3218,19 @@ $('copyShare').onclick=async()=>{
     $('shareStatus').textContent='リンクを選択しました。コピーして共有してください';
   }
 };
-function ccHTML(k,extra='',preview=false){
-  const c=CARDS[k],own=P.cards[k];
-  const tag=preview?'div':'button';
-  const control=preview?'':`data-k="${k}" ${own?'':'disabled'} aria-pressed="false"`;
-  return `<${tag} class="cc b-${c.rarity} ${own?'':'locked'} ${extra}" ${control}>${cardMetrics(c.cost,own?.lv)}${cardPortrait(c)}${preview?'':'<span class="deckCardState" hidden></span>'}<span class="nm">${c.name}</span><span class="meta r-${c.rarity}">${c.rarity}${own?'':' · 未入手'}</span></${tag}>`;
-}
-function deckEntry(key,selected=false,preview=false){
-  return `<div class="deckEntry" data-card-key="${key}">${ccHTML(key,selected?'on':'',preview)}<button class="cardDetails" data-details="${key}" aria-label="${CARDS[key].name}の効果">効果を見る</button></div>`;
+function deckEntry(key,preview=false){
+  const card=CARDS[key],owned=P.cards[key],image=individualArt.get(card);
+  const art=image?`<img src="cards/${image}.webp" width="256" height="256" loading="lazy" decoding="async" alt="">`:cardPortrait(card);
+  const action=preview?'ロード専用':owned
+    ? `<button type="button" class="catalogSelect" data-k="${key}" aria-pressed="false">編成に入れる</button>`
+    : '未入手';
+  return `<article class="deckEntry b-${card.rarity}" data-card-key="${key}">
+    <button type="button" class="catalogCard cardDetails" data-details="${key}" aria-label="${card.name}の詳細">
+      <span class="catalogArt">${art}${cardMetrics(card.cost,owned?.lv)}</span>
+      <span class="catalogCaption"><strong>${card.name}</strong><small class="r-${card.rarity}">${card.rarity}</small></span>
+    </button>
+    <div class="catalogAction">${action}</div>
+  </article>`;
 }
 const statNumber=new Intl.NumberFormat('ja-JP',{maximumFractionDigits:2});
 function cardBattleStats(card,level,unitOverrides){
@@ -3400,52 +3397,91 @@ function compareDeckCards(a,b,sort,selected){
   }
   return order||catalogOrder.get(a)-catalogOrder.get(b);
 }
+let deckView='lineup';
 function tabDeck(el){
   const deck=selectedDeck();
   let slots=[...(deck.draft||deck.cards)];
   let outgoing=null,incoming=null,lastDeck=null;
-  const sel=new Set(slots);
+  const selected=new Set(slots);
   el.innerHTML=`${deckSetPicker()}
+    <div class="deckControls">
+      <div class="deckViews" role="group" aria-label="デッキの表示">
+        <button type="button" id="showDeckLineup" aria-controls="deckPanel">編成</button>
+        <button type="button" id="browseDeckCards" aria-controls="cardCatalog">カード一覧</button>
+      </div>
+      <div class="deckSwapBar" id="deckSwapBar" hidden>
+        <p id="deckMsg" role="status"></p>
+        <button type="button" id="cancelSwap" class="btn sub" hidden>取消</button>
+        <button type="button" id="undoSwap" class="btn sub" hidden>交換を戻す</button>
+      </div>
+    </div>
     <section class="deckPanel" id="deckPanel" aria-label="現在の編成">
       <div class="deckSummary"><strong id="deckCount"></strong><span id="deckStats"></span></div>
       <div class="deckLineup" id="deckLineup">
         ${Array.from({length:7},(_,i)=>`<button type="button" class="deckSlot" data-slot="${i}" aria-pressed="false"></button>`).join('')}
         <div class="deckLordSlot" id="deckLordSlot"></div>
       </div>
-      <div class="deckActions"><a id="browseDeckCards" href="#cardSearch">カード一覧へ</a><button type="button" id="undoSwap" class="btn sub hidden">直前の交換を戻す</button><button type="button" class="btn sub hidden" id="discardDraft">保存済みの編成に戻す</button></div>
+      <button type="button" id="discardDraft" class="btn sub" hidden>保存済みの編成に戻す</button>
     </section>
-    <div class="deckSwapBar" id="deckSwapBar">
-      <p id="deckMsg" role="status"></p>
-      <button type="button" id="cancelSwap" class="btn sub hidden">取消</button>
-      <button type="button" id="chooseSlot" class="btn sub hidden">編成欄へ</button>
-    </div>
-    <div class="deckFilters">
-      <input id="cardSearch" type="search" placeholder="名前・効果で検索" aria-label="カード検索">
-      <select id="cardFilter" aria-label="カードの種類"><option value="">全種類</option><option value="unit">使い魔</option><option value="spell">スペル</option><option value="building">タワー</option></select>
-      <label class="ownedFilter"><input id="ownedCards" type="checkbox">所持のみ</label>
-      <label class="deckSort">並べ替え<select id="cardSort">
-        <option value="default">標準（編成優先）</option>
-        <option value="costLow">マナが少ない順</option>
-        <option value="costHigh">マナが多い順</option>
-        <option value="rarityHigh">レア度が高い順</option>
-        <option value="rarityLow">レア度が低い順</option>
-        <option value="levelHigh">レベルが高い順</option>
-        <option value="name">名前順</option>
-      </select></label>
-    </div>
-    <p class="note hidden" id="noDeckCards">該当するカードがありません。</p>
-    <div class="grid deckGrid">${[...COMMON_KEYS].sort((a,b)=>compareDeckCards(a,b,browseFilters.sort,sel)).map(k=>deckEntry(k,sel.has(k))).join('')}</div>
-    <h2>ロード専用カード</h2>
-    <div class="grid lordGrid">${Object.values(LORDS).map(L=>L.card).sort((a,b)=>compareDeckCards(a,b,browseFilters.sort,sel)).map(key=>deckEntry(key,false,true)).join('')}</div>`;
+    <section class="cardCatalog" id="cardCatalog" aria-label="カード一覧">
+      <div class="deckFilters">
+        <input id="cardSearch" type="search" placeholder="名前・効果で検索" aria-label="カード検索">
+        <select id="cardFilter" aria-label="カードの種類"><option value="">全種類</option><option value="unit">使い魔</option><option value="spell">スペル</option><option value="building">タワー</option></select>
+        <select id="cardSort" aria-label="並べ替え">
+          <option value="default">編成中を優先</option>
+          <option value="costLow">マナが少ない順</option>
+          <option value="costHigh">マナが多い順</option>
+          <option value="rarityHigh">レア度が高い順</option>
+          <option value="rarityLow">レア度が低い順</option>
+          <option value="levelHigh">レベルが高い順</option>
+          <option value="name">名前順</option>
+        </select>
+        <label class="ownedFilter"><input id="ownedCards" type="checkbox">所持のみ</label>
+
+      </div>
+      <p id="noDeckCards" hidden>該当するカードがありません。</p>
+      <div class="grid deckGrid">${COMMON_KEYS.map(key=>deckEntry(key)).join('')}</div>
+      <section id="lordCatalog">
+        <h2>ロード専用カード</h2>
+        <div class="grid lordGrid">${Object.values(LORDS).map(lord=>deckEntry(lord.card,true)).join('')}</div>
+      </section>
+    </section>`;
+  const lineup=$('deckLineup');
+  const catalog=$('cardCatalog');
+  const entries=[...catalog.querySelectorAll('.deckEntry')];
+  const actions=[...catalog.querySelectorAll('.catalogSelect')];
+  function showDeckView(view,scroll=true){
+    deckView=view;
+    const lineupVisible=view==='lineup';
+    $('deckPanel').hidden=!lineupVisible;
+    catalog.hidden=lineupVisible;
+    $('showDeckLineup').setAttribute('aria-pressed',lineupVisible);
+    $('browseDeckCards').setAttribute('aria-pressed',!lineupVisible);
+    if(scroll)$('overlay').scrollTop=0;
+  }
+  $('showDeckLineup').onclick=()=>showDeckView('lineup');
+  $('browseDeckCards').onclick=()=>showDeckView('catalog');
   function filterDeck(){
-    const term=$('cardSearch').value.trim().toLowerCase(), type=$('cardFilter').value, ownedOnly=$('ownedCards').checked;
-    let count=0;
-    for(const entry of el.querySelectorAll('.deckGrid .deckEntry')){
-      const key=entry.dataset.cardKey, card=CARDS[key];
-      entry.hidden=Boolean((ownedOnly&&!P.cards[key])||(type&&card.type!==type)||(term&&!(card.name+card.desc+(techniqueNames[key]||'')).toLowerCase().includes(term)));
-      if(!entry.hidden)count++;
+    const {search,type,owned}=browseFilters;
+    const term=search.trim().toLowerCase();
+    let total=0,lordTotal=0;
+    for(const entry of entries){
+      const key=entry.dataset.cardKey,card=CARDS[key];
+      entry.hidden=Boolean((owned&&!P.cards[key])||(type&&card.type!==type)||
+        (term&&!(card.name+card.desc+(techniqueNames[key]||'')).toLowerCase().includes(term)));
+      if(entry.hidden)continue;
+      total++;
+      if(card.lord)lordTotal++;
     }
-    $('noDeckCards').classList.toggle('hidden',count>0);
+    $('lordCatalog').hidden=lordTotal===0;
+    $('noDeckCards').hidden=total>0;
+  }
+  function sortDeck(){
+    for(const grid of catalog.querySelectorAll('.deckGrid,.lordGrid')){
+      const cards=[...grid.children];
+      cards.sort((a,b)=>compareDeckCards(a.dataset.cardKey,b.dataset.cardKey,browseFilters.sort,selected));
+      grid.append(...cards);
+    }
   }
   $('cardSearch').value=browseFilters.search;
   $('cardFilter').value=browseFilters.type;
@@ -3453,11 +3489,7 @@ function tabDeck(el){
   $('cardSort').value=browseFilters.sort;
   $('cardSort').onchange=()=>{
     browseFilters.sort=$('cardSort').value;
-    for(const grid of el.querySelectorAll('.deckGrid,.lordGrid')){
-      const entries=[...grid.children];
-      entries.sort((a,b)=>compareDeckCards(a.dataset.cardKey,b.dataset.cardKey,browseFilters.sort,sel));
-      grid.append(...entries);
-    }
+    sortDeck();
   };
   const updateFilters=()=>{
     browseFilters.search=$('cardSearch').value;
@@ -3468,47 +3500,48 @@ function tabDeck(el){
   $('cardSearch').oninput=updateFilters;
   $('cardFilter').onchange=updateFilters;
   $('ownedCards').onchange=updateFilters;
-  filterDeck();
-  el.querySelectorAll('[data-details]').forEach(button=>button.onclick=()=>showCardDetails(button.dataset.details));
-  const lineup=$('deckLineup');
+  catalog.addEventListener('click',event=>{
+    const detail=event.target.closest('[data-details]');
+    if(detail)showCardDetails(detail.dataset.details);
+  });
   function renderDeck(note){
-    sel.clear();
-    for(const key of slots)sel.add(key);
-    const lordKey=LORDS[selectedDeck().lord].card,lordCard=CARDS[lordKey];
-    const deckCards=[...slots.map(key=>CARDS[key]),lordCard];
+    selected.clear();
+    for(const key of slots)selected.add(key);
+    const lordKey=LORDS[deck.lord].card,lordCard=CARDS[lordKey];
+    const cards=[...slots.map(key=>CARDS[key]),lordCard];
     const counts={unit:0,spell:0,building:0};
     let total=0;
-    for(const card of deckCards){total+=card.cost;counts[card.type]++;}
+    for(const card of cards){total+=card.cost;counts[card.type]++;}
     $('deckCount').textContent=`編成 ${slots.length}/7枚 ＋ 専用1枚`;
-    $('deckStats').textContent=`平均マナ ${(total/deckCards.length).toFixed(1)} · 使い魔 ${counts.unit} / スペル ${counts.spell} / タワー ${counts.building}`;
+    $('deckStats').textContent=`平均マナ ${(total/cards.length).toFixed(1)} · 使い魔 ${counts.unit} / スペル ${counts.spell} / タワー ${counts.building}`;
     $('deckLordSlot').innerHTML=`${cardMetrics(lordCard.cost,P.cards[lordKey]?.lv)}${cardPortrait(lordCard)}<span class="slotName">${lordCard.name}</span><small>ロード専用</small>`;
-    lineup.querySelectorAll('[data-slot]').forEach(button=>{
+    for(const button of lineup.querySelectorAll('[data-slot]')){
       const key=slots[Number(button.dataset.slot)];
-      button.setAttribute('aria-pressed',Boolean(key&&key===outgoing));
-      button.setAttribute('aria-label',key?`${CARDS[key].name}を交換元に選ぶ`:'空き枠');
-      button.disabled=!key;
-      button.innerHTML=key?`${cardMetrics(CARDS[key].cost,P.cards[key]?.lv)}${cardPortrait(CARDS[key])}${key===outgoing?'<span class="deckCardState source">交換元</span>':''}<span class="slotName">${CARDS[key].name}</span>`:'<span class="slotName">空き枠</span>';
-    });
-    for(const button of el.querySelectorAll('.deckGrid .cc')){
-      const key=button.dataset.k,equipped=sel.has(key);
-      button.classList.toggle('on',equipped);
-      const candidate=key===incoming,source=key===outgoing;
-      button.classList.toggle('swapCandidate',candidate||source);
+      const card=CARDS[key];
+      button.setAttribute('aria-pressed',Boolean(card&&key===outgoing));
+      button.setAttribute('aria-label',card?`${card.name}を交換元に選ぶ`:'空き枠');
+      button.disabled=!card;
+      button.innerHTML=card?`${cardMetrics(card.cost,P.cards[key]?.lv)}${cardPortrait(card)}${key===outgoing?'<span class="deckCardState source">交換元</span>':''}<span class="slotName">${card.name}</span>`:'<span class="slotName">空き枠</span>';
+    }
+    for(const button of actions){
+      const key=button.dataset.k,equipped=selected.has(key),candidate=key===incoming,source=key===outgoing;
+      const entry=button.closest('.deckEntry');
+      entry.classList.toggle('equipped',equipped);
+      entry.classList.toggle('swapCandidate',candidate||source);
       button.setAttribute('aria-pressed',candidate||source);
-      const badge=button.querySelector('.deckCardState');
-      badge.textContent=candidate?'入れ替え候補':source?'交換元':equipped?'編成済み':'';
-      badge.classList.toggle('source',candidate||source);
-      badge.hidden=!(candidate||source||equipped);
+      const label=candidate?'交換候補':source?'交換元':equipped?'編成済み':outgoing?'このカードと交換':'編成に入れる';
+      button.textContent=label;
+      button.setAttribute('aria-label',`${CARDS[key].name} · ${label}`);
     }
     const exchanging=Boolean(incoming||outgoing);
     $('deckSwapBar').classList.toggle('active',exchanging);
-    $('cancelSwap').classList.toggle('hidden',!exchanging);
-    $('chooseSlot').classList.toggle('hidden',!incoming);
-    $('undoSwap').classList.toggle('hidden',!lastDeck);
-    $('discardDraft').classList.toggle('hidden',slots.length===7);
-    $('deckMsg').textContent=note||(outgoing?`${CARDS[outgoing].name}と交換するカードを一覧から選択`:
-      incoming?`${CARDS[incoming].name}と交換するカードを編成欄から選択`:
-      slots.length<7?`あと${7-slots.length}枚追加すると保存されます`:'編成欄と一覧から1枚ずつ選ぶと交換できます');
+    $('deckSwapBar').hidden=!(exchanging||note||lastDeck||slots.length<7);
+    $('cancelSwap').hidden=!exchanging;
+    $('undoSwap').hidden=!lastDeck;
+    $('discardDraft').hidden=slots.length===7;
+    $('deckMsg').textContent=note||(outgoing?`${CARDS[outgoing].name}と交換するカードを選択`:
+      incoming?`${CARDS[incoming].name}と交換する編成カードを選択`:
+      slots.length<7?`あと${7-slots.length}枚でデッキを保存`:'');
   }
   function saveLineup(){
     if(slots.length===7){deck.cards=[...slots];delete deck.draft;save();}
@@ -3516,51 +3549,58 @@ function tabDeck(el){
   }
   function replaceCard(from,to){
     const index=slots.indexOf(from);
-    if(index<0||slots.includes(to)||!P.cards[to])return;
+    if(index<0||selected.has(to)||!P.cards[to])return;
     lastDeck=[...slots];
     slots[index]=to;
     outgoing=null;incoming=null;
     saveLineup();
-    renderDeck(`${CARDS[from].name} → ${CARDS[to].name}に交換しました${slots.length===7?'。保存済み':'。編集中'}`);
+    renderDeck(`${CARDS[from].name} → ${CARDS[to].name}${slots.length===7?' を保存しました':' に交換しました'}`);
+    if(browseFilters.sort==='default')sortDeck();
   }
   function selectSlot(key){
     if(incoming){replaceCard(key,incoming);return;}
     outgoing=outgoing===key?null:key;
     renderDeck();
+    if(outgoing&&deckView==='lineup'){
+      showDeckView('catalog');
+      $('browseDeckCards').focus({preventScroll:true});
+    }
   }
-  lineup.querySelectorAll('[data-slot]').forEach(button=>button.onclick=()=>{
-    const key=slots[Number(button.dataset.slot)];
+  lineup.addEventListener('click',event=>{
+    const button=event.target.closest('[data-slot]');
+    const key=button?slots[Number(button.dataset.slot)]:null;
     if(key)selectSlot(key);
   });
-  el.querySelectorAll('.deckGrid .cc').forEach(button=>button.onclick=()=>{
+  for(const button of actions)button.onclick=()=>{
     const key=button.dataset.k;
-    if(!P.cards[key])return;
-    if(sel.has(key)){selectSlot(key);return;}
+    if(selected.has(key)){selectSlot(key);return;}
     if(outgoing){replaceCard(outgoing,key);return;}
     if(slots.length<7){
       lastDeck=null;
       slots.push(key);
       saveLineup();
       renderDeck(slots.length===7?'7枚そろったので保存しました':undefined);
+      if(browseFilters.sort==='default')sortDeck();
       return;
     }
-    incoming=incoming===key?null:key;
+    incoming=key;
     renderDeck();
-  });
-  $('browseDeckCards').onclick=event=>{
-    event.preventDefault();
-    el.querySelector('.deckFilters').scrollIntoView({block:'start'});
+    showDeckView('lineup');
+    lineup.querySelector('[data-slot]:not(:disabled)')?.focus({preventScroll:true});
   };
-  $('chooseSlot').onclick=()=>$('deckPanel').scrollIntoView({block:'start'});
   $('cancelSwap').onclick=()=>{outgoing=null;incoming=null;renderDeck();};
   $('undoSwap').onclick=()=>{
     if(!lastDeck)return;
     slots=lastDeck;lastDeck=null;outgoing=null;incoming=null;
     saveLineup();renderDeck('直前の交換を取り消しました');
+    if(browseFilters.sort==='default')sortDeck();
   };
   $('discardDraft').onclick=()=>{delete deck.draft;save();showMenu('deck');};
   bindDeckSetPicker('deck');
+  showDeckView(deckView,false);
   renderDeck();
+  sortDeck();
+  filterDeck();
 }
 function tabGacha(el){
   el.innerHTML=`<section class="summonIntro" aria-labelledby="summonTitle">
@@ -3768,7 +3808,9 @@ $('exitPractice').onclick=()=>{G=null;showMenu(menuTab);};
 function enterField(hint){
   preloadBattleSprites(G.sides.flatMap(side=>[...side.hand,...side.queue]));
   document.documentElement.classList.add('battleLocked');
+  $('app').classList.remove('menuOpen');
   $('app').classList.add('playing');
+  $('menuDock').hidden=true;
   $('battleHud').inert=false;
   $('overlay').classList.remove('appMenu');
   $('overlay').classList.add('hidden');

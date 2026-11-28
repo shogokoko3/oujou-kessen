@@ -308,7 +308,6 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
   #battleHud:not(.practice) .battleClock{gap:0}
   #battleHud:not(.practice) #pauseMatch{min-height:26px}
   #battleHud:not(.practice) #info{height:25px;min-height:25px;font-size:12px}
-  #battleHud:not(.practice) #lordBtn{height:34px}
   #battleHud:not(.practice) #hand .card{height:60px}
   #battleHud:not(.practice) #hand .card .portrait{min-height:32px}
   #battleHud:not(.practice) #hand .card .nm{min-height:23px;font-size:10px}
@@ -407,7 +406,6 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 @media(max-height:450px) and (orientation:portrait){
   #app.playing #battleHud{gap:2px}
   #battleHud #info{height:22px;min-height:22px;font-size:11px}
-  #battleHud #lordBtn{height:30px}
   #battleHud #hand .card{height:50px}
   #battleHud #hand .card .portrait{min-height:24px}
   #battleHud #hand .card .nm{min-height:22px}
@@ -516,9 +514,9 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 #handRow{gap:5px;padding:3px 4px 0;border:1px solid #526175;border-bottom:0;border-radius:9px 9px 0 0;background:#172233}
 #manaRow{min-height:37px;gap:7px;padding:3px 5px;border:1px solid #526175;border-radius:0 0 9px 9px;background:#141d2b}
 #battleHud #lordBtn{display:grid;grid-template-rows:minmax(20px,1fr) auto;flex:0 0 clamp(47px,15%,68px);width:auto;height:auto;min-width:0;padding:0;overflow:hidden;border:1px solid #7b6a5d;border-radius:7px;align-self:stretch;transform:none}
-#lordBtn .lordPortrait{position:relative;display:grid;min-height:25px;background-position:center 26%;background-size:cover}
-#lordBtn .lordCost{position:absolute;top:2px;left:2px;padding:2px 4px;border-radius:4px;background:#39274c;color:#faf2ff;font-size:11px;font-weight:850}
-#lordBtn .lordState{display:grid;min-height:20px;place-content:center;background:#141d2a;color:#e9d5a9;font-size:10px}
+#lordBtn .lordPortrait{display:grid}
+#lordBtn .lordCost{border-radius:4px;background:#39274c;color:#faf2ff;font-size:11px;font-weight:850}
+#lordBtn .lordState{color:#e9d5a9;font-size:10px}
 #battleHud #lordBtn.ready{border-color:#e1bb6c}
 #lordBtn.sealed #lordCost{background:#58462c;color:#fff3c1;border:1px solid #e6bc6e}
 #manaBar.isGenerated{outline:1px solid #edd2ff;box-shadow:0 0 9px #b487f0b8}
@@ -566,8 +564,8 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 @media(max-height:560px){#battleHud #pauseMatch{min-height:29px}}
 @media(max-width:350px){#battleHud:not(.practice) .team{font-size:11px}#battleHud:not(.practice) .team .coreHealth{font-size:10px}}
 </style>
-<link rel="stylesheet" href="menu-layout.css">
-<link rel="stylesheet" href="battle-ui.css">
+<link rel="stylesheet" href="menu-layout.css?v=44">
+<link rel="stylesheet" href="battle-ui.css?v=44">
 </head>
 <body>
 <div id="app">
@@ -582,7 +580,10 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
   <div id="info" aria-live="polite"></div>
   <div id="handRow">
     <div id="hand"></div>
-    <button id="lordBtn" type="button" aria-label="ロードスペル"><span class="lordPortrait"><strong class="lordCost" id="lordCost"></strong></span><span class="lordState" id="lordState"></span></button>
+    <button id="lordBtn" type="button" aria-label="ロードスペル">
+      <span class="lordPortrait"><strong class="lordCost" id="lordCost"></strong><span class="lordPortraitFrame"><img id="lordArt" class="lordArtImage" width="256" height="256" alt=""></span></span>
+      <span class="lordFooter"><span class="lordState" id="lordState"></span></span>
+    </button>
   </div>
   <div id="manaRow">
     <div id="next"><span class="nextLabel">次</span><div id="nextCard"></div></div>
@@ -3024,6 +3025,9 @@ function cardMotif(c){
 }
 function cardPortrait(c,content=''){
   const art=individualArt.get(c);
+  if(c.lord&&art){
+    return `<span class="portrait lordArt" aria-hidden="true"><img class="lordArtImage" src="cards/${art}.webp" width="256" height="256" alt="">${content}</span>`;
+  }
   const portrait=art?` style="--portrait:url('cards/${art}.webp')"`:'';
   return `<span class="portrait motif-${cardMotif(c)}" aria-hidden="true"${portrait}>${content}</span>`;
 }
@@ -3056,9 +3060,10 @@ function updateCardCountdown(button,wait,span,label){
 }
 function renderHand(){
   const s=G.sides[0];
-  const lordPortrait=$('lordBtn').querySelector('.lordPortrait');
-  lordPortrait.style.backgroundImage="url('cards/"+LORDS[s.lord].card+".webp')";
-  if(!lordPortrait.querySelector('.cardCountdown'))lordPortrait.insertAdjacentHTML('beforeend',cardCountdownMarkup);
+  const image=$('lordArt'),lordSource=`cards/${LORDS[s.lord].card}.webp`;
+  if(image.getAttribute('src')!==lordSource)image.src=lordSource;
+  const lordFooter=$('lordBtn').querySelector('.lordFooter');
+  if(!lordFooter.querySelector('.cardCountdown'))lordFooter.insertAdjacentHTML('beforeend',cardCountdownMarkup);
   $('hand').innerHTML='';
   s.hand.forEach(k=>{
     if(CARDS[k].stats)battleSprite(k);
@@ -3117,7 +3122,7 @@ function updateUI(){
   lb.classList.toggle('sel',G.selected==='lord');
   lb.setAttribute('aria-pressed',G.selected==='lord');
   setText('lordCost',String(cost));
-  setText('lordState',ready?(s.freeLord?'刻印':'ロード'):s.lordCd>=manaWait?'再使用待ち':'マナ待ち');
+  setText('lordState',ready?(s.freeLord?'刻印':'ロード'):s.lordCd>=manaWait?'再使用':'マナ待ち');
   const waitSpan=s.lordCd>=manaWait?L.cd:secondsUntilMana(cost,0);
   updateCardCountdown(lb,lordWait,Math.max(1,waitSpan),`${L.spell}、マナ${cost}`);
   const tm=Math.max(0,Math.ceil(G.time));
@@ -3334,7 +3339,9 @@ function tabBattle(el){
     setText('matchAverage',(lineup.reduce((sum,key)=>sum+CARDS[key].cost,0)/lineup.length).toFixed(1));
     $('matchRoster').innerHTML=lineup.map((key,index)=>{
       const card=CARDS[key],level=tournament?TOURN_LV[card.rarity]:P.cards[key]?.lv;
-      return `<button type="button" class="matchPortrait ${index===0?'matchLord':''}" data-match-card="${key}" aria-label="${index===0?'ロード専用：':''}${card.name}の詳細">${cardMetrics(card.cost,level)}${cardPortrait(card)}<span class="matchName">${index===0?lord.name:card.name}</span></button>`;
+      const metrics=cardMetrics(card.cost,level);
+      const body=index===0?`${cardPortrait(card)}<span class="lordTileStats">${metrics}</span>`:`${metrics}${cardPortrait(card)}`;
+      return `<button type="button" class="matchPortrait ${index===0?'matchLord':''}" data-match-card="${key}" aria-label="${index===0?`${lord.name}の専用カード、`:''}${card.name}の詳細">${body}<span class="matchName">${index===0?lord.name:card.name}</span></button>`;
     }).join('');
     el.querySelectorAll('[data-mode]').forEach(choice=>{
       const selected=P.mode===choice.dataset.mode;
@@ -3709,7 +3716,7 @@ function tabDeck(el){
     $('deckCount').textContent=`編成 ${slots.length}/7枚 ＋ 専用1枚`;
     $('deckStats').textContent=`平均マナ ${(total/cards.length).toFixed(1)} · 使い魔 ${counts.unit} / スペル ${counts.spell} / タワー ${counts.building}`;
     $('deckLordSlot').setAttribute('aria-label',`${lordCard.name}の詳細（ロード専用）`);
-    $('deckLordSlot').innerHTML=`${cardMetrics(lordCard.cost,P.cards[lordKey]?.lv)}${cardPortrait(lordCard)}<span class="slotName">${lordCard.name}</span><small>ロード専用</small>`;
+    $('deckLordSlot').innerHTML=`${cardPortrait(lordCard)}<span class="lordTileStats">${cardMetrics(lordCard.cost,P.cards[lordKey]?.lv)}</span><span class="slotName">${lordCard.name}</span><small>ロード専用</small>`;
     for(const button of lineup.querySelectorAll('[data-slot]')){
       const key=slots[Number(button.dataset.slot)];
       const card=CARDS[key];

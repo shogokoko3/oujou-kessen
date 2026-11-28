@@ -242,7 +242,23 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
   min-height: 44px;
 }
 
-.deckLineup .deckLordSlot { grid-template-rows: auto 1fr auto; }
+.deckLineup .deckLordSlot { grid-template-rows: auto auto 1fr auto; }
+.matchRoster .matchLord { grid-template-rows: auto auto 1fr; }
+.deckLineup .deckLordSlot .lordArt, .matchRoster .matchLord .lordArt {
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1;
+}
+.lordTileStats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 4px;
+  padding: 2px;
+  background: #20293a;
+}
+.lordTileStats :is(.cardMana,.cardLevel) { position: static; }
 .deckLineup .deckLordSlot small { padding: 1px; background: #283044; }
 .deckLineup .deckSlot .slotName, .deckLineup .deckLordSlot>.slotName, .matchRoster .matchName {
   min-height: 29px;
@@ -270,7 +286,7 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
 
 .deckLordChoice {
   display: grid;
-  grid-template-rows: 42px minmax(24px,auto);
+  grid-template-rows: auto minmax(24px,1fr);
   min-width: 0;
   min-height: 64px;
   padding: 0;
@@ -283,7 +299,7 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
   cursor: pointer;
 }
 
-.deckLordChoice .portrait { height: 42px; background-position: center 31%; }
+.deckLordChoice .portrait { width: 100%; height: auto; min-height: 0; aspect-ratio: 1; max-height: 88px; }
 .deckLordChoice > span:last-child { display: grid; place-items: center; padding: 2px; overflow-wrap: anywhere; }
 .deckLordChoice[aria-pressed="true"] {
   border-color: #e2ad72;
@@ -292,6 +308,19 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
   box-shadow: 0 0 0 1px #ddaa6ba8;
 }
 .deckLordChoice:focus-visible { outline-offset: -3px; }
+.portrait.lordArt { background: radial-gradient(ellipse, #30394b, #171f2b 80%); }
+.lordArtImage { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+#matchDialog {
+  width: min(360px, 100% - max(24px, env(safe-area-inset-left) + env(safe-area-inset-right)));
+  max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#matchDialog .matchOpponent .lordArt {
+  width: clamp(46px, 16vw, 72px);
+  height: auto;
+  aspect-ratio: 1;
+}
 .deckLordPlan { display: grid; gap: 4px; padding: 6px 7px; border-radius: 5px; background: #141b25; }
 .deckLordSpell { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; flex-wrap: wrap; }
 .deckLordSpell strong { color: #f2cd95; font-size: 14px; }
@@ -539,6 +568,8 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
 
 @media (max-width: 345px) {
   .deckLineup :is(.cardMana,.cardLevel),.matchRoster :is(.cardMana,.cardLevel) { border-radius: 3px; }
+  #tabBody .deckSetPicker { display: grid; gap: 3px; }
+  #tabBody .deckSetPicker select { width: 100%; }
 }
 
 @media (max-height: 760px) {

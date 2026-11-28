@@ -1,4 +1,4 @@
-#hand .portrait .cardCountdown, #lordBtn .lordPortrait .cardCountdown {
+#hand .portrait .cardCountdown {
   --remaining: 1turn;
   --dial-color: #f3cf92;
   position: absolute;
@@ -12,9 +12,31 @@
   pointer-events: none;
 }
 
-#hand .portrait .cardCountdown[hidden], #lordBtn .lordPortrait .cardCountdown[hidden] { display: none; }
-#lordBtn .lordPortrait .cardCountdown { --dial-color: #e8c688; }
-#battleHud:not(.practice) #lordBtn { height: auto; }
+#hand .portrait .cardCountdown[hidden] { display: none; }
+
+#battleHud #lordBtn { height: auto; grid-template-rows: minmax(31px,1fr) auto; }
+#lordBtn .lordPortrait {
+  grid-template-columns: auto minmax(0,1fr);
+  align-items: start;
+  min-height: 31px;
+  background: radial-gradient(ellipse, #344154, #1b2330 78%);
+}
+#lordBtn .lordPortraitFrame { position: relative; align-self: stretch; min-width: 0; }
+#lordBtn .lordCost { position: static; min-width: 15px; margin: 2px 0 0 2px; padding: 2px; }
+#lordBtn .lordFooter {
+  display: grid;
+  justify-items: center;
+  min-height: 16px;
+  padding: 2px;
+  gap: 2px;
+  background: #141d2a;
+}
+#lordBtn .lordState { display: block; min-height: 0; overflow-wrap: anywhere; }
+#lordBtn .lordFooter .cardCountdown { --remaining: 1turn; --dial-color: #e8c688; display: grid; }
+#lordBtn .lordFooter .cardCountdown[hidden] { display: none; }
+#lordBtn .lordFooter .countdownDial { inline-size: 24px; block-size: 24px; }
+#lordBtn .lordFooter .countdownDial b { font-size: 12px; }
+#lordBtn .lordFooter .countdownDial small { margin-top: 0; font-size: 7px; }
 
 .countdownDial {
   position: relative;
@@ -134,9 +156,8 @@
   display: block;
   width: 77%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 36%;
-  mask-image: linear-gradient(90deg,transparent,#000 33%);
+  object-fit: contain;
+  object-position: right center;
 }
 
 .resultSeal {

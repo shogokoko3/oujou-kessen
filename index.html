@@ -443,6 +443,18 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 .matchActions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .matchActions p{display:flex;align-items:center;gap:10px;margin:0;font-size:14px}
 #matchCountdown{display:grid;place-items:center;width:44px;height:44px;border:1px solid #796348;border-radius:8px;color:var(--gold);font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+#app:not(.playing) #overlay.appMenu{min-height:calc(100dvh - 24px);padding-bottom:calc(84px + env(safe-area-inset-bottom));box-sizing:border-box}
+.appMenu .screenHead{justify-content:space-between;align-items:center;padding:0}
+#overlay .screenHead h1{font-size:clamp(26px,7vw,38px);letter-spacing:.05em}
+.homeHero{display:grid;align-content:end;justify-items:start;gap:12px;min-height:clamp(210px,39dvh,350px);padding:clamp(16px,5vw,32px);border:1px solid #8b734e;border-radius:13px;background:linear-gradient(0deg,#10151ff7 0%,#10151f80 43%,transparent 80%),url('citadel.jpg') center 48%/cover,#192331}
+#overlay .homeHero h2{padding:0;border:0;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:clamp(40px,12vw,70px);letter-spacing:.08em;line-height:1.15;color:#fff1d7;text-shadow:0 2px 14px #000}
+.homeHero .btn{min-width:min(100%,180px);min-height:48px;font-size:17px}
+.homeTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.homeTile{display:flex;align-items:flex-end;justify-content:flex-start;min-width:0;min-height:clamp(105px,28vw,175px);padding:9px;border:1px solid #81694f;border-radius:10px;background:linear-gradient(0deg,#101721 0%,#101721bc 27%,transparent 66%),var(--home-art) center 35%/cover,#253446;color:#fff2db;font:inherit;font-weight:700;font-size:clamp(14px,4vw,20px);text-shadow:0 2px 4px #000;cursor:pointer}
+.homeTile:active,.homeHero button:active{filter:brightness(.85)}
+.appMenu .appNav{position:fixed;top:auto;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,696px);box-sizing:border-box;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:6px 7px calc(6px + env(safe-area-inset-bottom));background:#111822;border:1px solid #4d505c;border-radius:12px 12px 0 0;box-shadow:0 -8px 22px #080d14ad}
+.appMenu .appNav button{min-height:47px;padding:0 2px;font-size:clamp(11px,3.25vw,14px);white-space:nowrap}
+.appMenu .appNav button.on{box-shadow:inset 0 -2px var(--gold)}
 </style>
 </head>
 <body>
@@ -1396,11 +1408,11 @@ function endGame(res,why){
   ov.innerHTML=`<div class="result"><h1>${title}</h1><p>${why}</p><p>自分 ★${G.sides[0].stars} ／ 敵 ★${G.sides[1].stars}</p>
     <h2>報酬</h2><div class="reward"><span>宝石 +${R.gems}</span><span>ゴールド +${R.gold}</span></div>
     <p>${got.join('<br>')}</p>
-    <div class="row" style="margin-top:8px"><button class="btn" id="againBtn">もう一度（${LORDS[G.myLord].name}）</button><button class="btn sub" id="menuBtn">メニューへ</button></div></div>`;
+    <div class="row" style="margin-top:8px"><button class="btn" id="againBtn">もう一度（${LORDS[G.myLord].name}）</button><button class="btn sub" id="menuBtn">ホームへ</button></div></div>`;
   ov.classList.remove('hidden');
   const lord=G.myLord;
   $('againBtn').onclick=()=>start(lord);
-  $('menuBtn').onclick=()=>showMenu('battle');
+  $('menuBtn').onclick=()=>showMenu('home');
 }
 function timeUp(){
   const a=G.sides[0].stars,b=G.sides[1].stars;
@@ -2270,7 +2282,7 @@ $('pauseMatch').onclick=()=>{
 $('pauseDialog').addEventListener('close',()=>{if(G)G.paused=false;});
 $('leaveMatch').onclick=()=>{
   if(!G?.paused)return;
-  const tab=G.practice?'deck':'battle';
+  const tab=G.practice?'deck':'home';
   G=null;
   $('pauseDialog').close();
   showMenu(tab);
@@ -2367,22 +2379,41 @@ function pull(n){
 
 /* ---------- メニュー ---------- */
 const browseFilters={search:'',type:'',owned:false,sort:'default'};
-let menuTab='battle',lastPull=null;
+const MENU_SCREENS={home:'ホーム',battle:'対戦',deck:'デッキ',gacha:'ガチャ',grow:'育成'};
+let menuTab='home',lastPull=null;
+function tabHome(el){
+  el.innerHTML=`<section class="homeHero">
+    <h2>王城決戦</h2>
+    <button type="button" class="btn" data-tab="battle">対戦へ</button>
+  </section>
+  <div class="homeTiles">
+    <button type="button" class="homeTile" data-tab="deck" style="--home-art:url('cards/commander.webp')">デッキ</button>
+    <button type="button" class="homeTile" data-tab="gacha" style="--home-art:url('cards/arkprincess.webp')">ガチャ</button>
+    <button type="button" class="homeTile" data-tab="grow" style="--home-art:url('cards/dragonking.webp')">育成</button>
+  </div>`;
+}
 function walletHTML(){return `<div class="wallet"><span>宝石 <b>${P.gems}</b></span><span>ゴールド <b>無制限</b></span><button type="button" class="shareGameBtn" id="shareGameBtn">共有</button></div>`;}
 function showMenu(tab){
   if(tab)menuTab=tab;
   const ov=$('overlay');
-  const tabs=[['battle','対戦'],['deck','デッキ'],['gacha','ガチャ'],['grow','育成']];
   document.documentElement.classList.remove('battleLocked');
   $('app').classList.remove('playing');
   $('battleHud').inert=true;
-  ov.innerHTML=`<header class="menuHead ${menuTab==='battle'?'citadel':''}"><div><p>リアルタイムカード対戦</p><h1>王城決戦</h1></div>${walletHTML()}</header>
-    <nav class="tabs" aria-label="メニュー">${tabs.map(([k,n])=>`<button data-tab="${k}" aria-current="${k===menuTab?'page':'false'}" class="${k===menuTab?'on':''}">${n}</button>`).join('')}</nav>
-    <div id="tabBody"></div>`;
+  ov.classList.add('appMenu');
+  ov.innerHTML=`<header class="menuHead screenHead"><h1 id="screenTitle" tabindex="-1">${MENU_SCREENS[menuTab]}</h1>${walletHTML()}</header>
+    <div id="tabBody"></div>
+    <nav class="tabs appNav" aria-label="ゲームメニュー">${Object.entries(MENU_SCREENS).map(([key,label])=>`<button type="button" data-tab="${key}" ${key===menuTab?'aria-current="page" class="on"':''}>${label}</button>`).join('')}</nav>`;
   ov.classList.remove('hidden');
   $('shareGameBtn').onclick=shareGame;
-  ov.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showMenu(b.dataset.tab));
-  ({battle:tabBattle,deck:tabDeck,gacha:tabGacha,grow:tabGrow})[menuTab]($('tabBody'));
+  ({home:tabHome,battle:tabBattle,deck:tabDeck,gacha:tabGacha,grow:tabGrow})[menuTab]($('tabBody'));
+  ov.querySelectorAll('[data-tab]').forEach(button=>{
+    button.onclick=()=>{
+      if(button.dataset.tab===menuTab)return;
+      showMenu(button.dataset.tab);
+      $('screenTitle').focus({preventScroll:true});
+      window.scrollTo(0,0);
+    };
+  });
 }
 function tabBattle(el){
   el.innerHTML=`${deckSetPicker()}<div class="matchStart">
@@ -2891,6 +2922,7 @@ function enterField(hint){
   document.documentElement.classList.add('battleLocked');
   $('app').classList.add('playing');
   $('battleHud').inert=false;
+  $('overlay').classList.remove('appMenu');
   $('overlay').classList.add('hidden');
   $('practiceBar').classList.toggle('hidden',!G.practice);
   $('enemyTeamLabel').textContent=G.practice?'訓練標的':'敵陣';
@@ -2899,7 +2931,7 @@ function enterField(hint){
   $('technique0').textContent='';$('technique1').textContent='';
 
 }
-showMenu('battle');
+showMenu('home');
 
 function loop(ts){
   const dt=Math.min(0.05,(ts-lastTs)/1000||0);lastTs=ts;

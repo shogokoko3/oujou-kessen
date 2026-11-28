@@ -267,7 +267,7 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 #tabBody>.grid{padding-block:5px}
 .item{border-left:2px solid #8e765c}
 .pullCards .cc{box-shadow:0 4px 13px #080e1690}
-@media(max-width:380px){#hand .card{height:74px}#next{width:42px}.team{padding-inline:5px}}
+@media(max-width:380px){#hand .card{height:77px}#next{width:42px}.team{padding-inline:5px}}
 .item > .portrait{width:34px;height:36px;border-radius:5px;border:1px solid var(--line)}
 .battleClock{display:grid;justify-items:center;gap:3px}
 #pauseMatch{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--text);min-height:30px;padding:2px 8px;cursor:pointer}
@@ -296,6 +296,8 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 @media(max-height:700px){
   #battleHud{gap:3px}
   #battleHud.practice #hand .card{height:66px}
+  #battleHud.practice #hand .card .portrait{min-height:31px}
+  #battleHud.practice #hand .card .nm{min-height:24px}
   #battleHud.practice #info{height:25px;min-height:25px}
   #practiceBar button{min-height:35px}
 }
@@ -305,7 +307,7 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
   #battleHud:not(.practice) .battleClock{gap:0}
   #battleHud:not(.practice) #pauseMatch{min-height:26px}
   #battleHud:not(.practice) #info{height:25px;min-height:25px;font-size:12px}
-  #battleHud:not(.practice) #hand .card{height:60px}
+  #battleHud:not(.practice) #hand .card{height:65px}
   #battleHud:not(.practice) #hand .card .portrait{min-height:32px}
   #battleHud:not(.practice) #hand .card .nm{min-height:23px;font-size:10px}
   #battleHud:not(.practice) #next .card{height:45px}
@@ -385,9 +387,9 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 @media(max-height:450px) and (orientation:portrait){
   #app.playing #battleHud{gap:2px}
   #battleHud #info{height:22px;min-height:22px;font-size:11px}
-  #battleHud #hand .card{height:50px}
-  #battleHud #hand .card .portrait{min-height:24px}
-  #battleHud #hand .card .nm{min-height:22px}
+  #app.playing #hand .card{height:56px}
+  #app.playing #hand .card .portrait{min-height:24px}
+  #app.playing #hand .card .nm{min-height:22px}
   #battleHud #next .card{height:40px}
 }
 @media(orientation:landscape) and (max-height:560px){
@@ -535,7 +537,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 @media(max-width:350px){#battleHud:not(.practice) .team{font-size:11px}}
 </style>
 <link rel="stylesheet" href="menu-layout.css?v=48">
-<link rel="stylesheet" href="battle-ui.css?v=44">
+<link rel="stylesheet" href="battle-ui.css?v=48">
 </head>
 <body>
 <div id="app">
@@ -2695,13 +2697,13 @@ function cardMotif(c){
   if(c.stats?.water)return 'tide';
   return c.stats?.air?'wing':'sentinel';
 }
-function cardPortrait(c,content=''){
+function cardPortrait(c){
   const art=individualArt.get(c);
   if(c.lord&&art){
-    return `<span class="portrait lordArt" aria-hidden="true"><img class="lordArtImage" src="cards/${art}.webp" width="256" height="256" alt="">${content}</span>`;
+    return `<span class="portrait lordArt" aria-hidden="true"><img class="lordArtImage" src="cards/${art}.webp" width="256" height="256" alt=""></span>`;
   }
   const portrait=art?` style="--portrait:url('cards/${art}.webp')"`:'';
-  return `<span class="portrait motif-${cardMotif(c)}" aria-hidden="true"${portrait}>${content}</span>`;
+  return `<span class="portrait motif-${cardMotif(c)}" aria-hidden="true"${portrait}></span>`;
 }
 function cardMetrics(cost,level){
   return `<span class="cardMana" aria-label="マナ${cost}">${cost}</span>${level==null?'':`<span class="cardLevel">Lv${level}</span>`}`;
@@ -2739,24 +2741,18 @@ function lineupCardFace(card,level,{name=card.name,badge='',role=cardRole(card)}
   return `${cardPortrait(card)}<span class="lineupMetrics">${cardMetrics(card.cost,level)}</span>
     <span class="lineupCaption"><span class="lineupTags">${cardRoleBadge(role)}${badge?`<small>${badge}</small>`:''}</span><span class="slotName">${name}</span></span>`;
 }
-const cardCountdownMarkup='<span class="cardCountdown" aria-hidden="true" hidden><span class="countdownDial"><b></b><small>秒</small></span></span>';
+const cardChargeMarkup='<span class="cardCharge" aria-hidden="true"></span>';
 function cardHTML(k,lv,inHand=false){
   const c=CARDS[k];
-  return `${cardMetrics(c.cost,lv)}${cardPortrait(c,inHand?cardCountdownMarkup:'')}<span class="nm">${c.name}</span>`;
+  return `${cardMetrics(c.cost,lv)}${cardPortrait(c)}${inHand?cardChargeMarkup:''}<span class="nm">${c.name}</span>`;
 }
-function updateCardCountdown(button,wait,span,label){
-  const badge=button.querySelector('.cardCountdown');
-  const waiting=wait>0;
-  const becameReady=!waiting&&!badge.hidden;
-  badge.hidden=!waiting;
-  if(waiting){
-    const seconds=String(Math.max(1,Math.ceil(wait-1e-8)));
-    const number=badge.querySelector('b');
-    if(number.textContent!==seconds)number.textContent=seconds;
-    const fraction=clamp(wait/span,0,1);
-    badge.style.setProperty('--remaining',`${fraction.toFixed(3)}turn`);
-    label+=`、使用可能まで ${seconds}秒`;
-  }
+function updateCardCharge(button,wait,progress,label){
+  const gauge=button.querySelector('.cardCharge'),ready=wait<=0,state=String(ready);
+  const becameReady=ready&&gauge.dataset.ready==='false';
+  if(gauge.dataset.ready!==state)gauge.dataset.ready=state;
+  const fill=ready?'1':clamp(progress,0,.999).toFixed(3);
+  if(gauge.style.getPropertyValue('--charge-fill')!==fill)gauge.style.setProperty('--charge-fill',fill);
+  label+=ready?'、使用可能':`、使用可能まで ${Math.max(1,Math.ceil(wait-1e-8))}秒`;
   if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
   if(becameReady&&!reducedEffects)button.animate([
     {outline:'2px solid #ffe3a7',outlineOffset:'-3px'},
@@ -2768,7 +2764,7 @@ function renderHand(){
   const image=$('lordArt'),lordSource=`cards/${LORDS[s.lord].card}.webp`;
   if(image.getAttribute('src')!==lordSource)image.src=lordSource;
   const lordFooter=$('lordBtn').querySelector('.lordFooter');
-  if(!lordFooter.querySelector('.cardCountdown'))lordFooter.insertAdjacentHTML('beforeend',cardCountdownMarkup);
+  if(!lordFooter.querySelector('.cardCharge'))lordFooter.insertAdjacentHTML('beforeend',cardChargeMarkup);
   $('hand').innerHTML='';
   s.hand.forEach(k=>{
     if(CARDS[k].stats)battleSprite(k);
@@ -2807,7 +2803,7 @@ function updateUI(){
     b.classList.toggle('sel',key===G.selected);
     b.setAttribute('aria-pressed',key===G.selected);
     b.classList.toggle('poor',wait>0);
-    updateCardCountdown(b,wait,Math.max(1,secondsUntilMana(card.cost,0)),`${card.name}、マナ${card.cost}、Lv${s.levels[key]}`);
+    updateCardCharge(b,wait,card.cost?s.mana/card.cost:1,`${card.name}、マナ${card.cost}、Lv${s.levels[key]}`);
   }
   const lb=$('lordBtn'),cost=s.freeLord?0:L.cost,manaWait=secondsUntilMana(cost,s.mana);
   const lordWait=Math.max(s.lordCd,manaWait),ready=lordWait<=0;
@@ -2832,8 +2828,8 @@ function updateUI(){
   lb.setAttribute('aria-pressed',G.selected==='lord');
   setText('lordCost',String(cost));
   setText('lordState',ready?(s.freeLord?'刻印':'ロード'):s.lordCd>=manaWait?'再使用':'マナ待ち');
-  const waitSpan=s.lordCd>=manaWait?L.cd:secondsUntilMana(cost,0);
-  updateCardCountdown(lb,lordWait,Math.max(1,waitSpan),`${L.spell}、マナ${cost}`);
+  const lordProgress=Math.min(cost?s.mana/cost:1,1-s.lordCd/L.cd);
+  updateCardCharge(lb,lordWait,lordProgress,`${L.spell}、マナ${cost}`);
   const tm=Math.max(0,Math.ceil(G.time));
   setText('timer',G.practice?'練習':(G.overtime?'延長 ':'')+`${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`);
   const boosted=!G.practice&&manaBoosted();

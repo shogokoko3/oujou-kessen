@@ -1,18 +1,23 @@
-#hand .portrait .cardCountdown {
-  --remaining: 1turn;
-  --dial-color: #f3cf92;
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: grid;
-  place-items: end center;
-  padding: 0 0 2px;
-  border-radius: 0;
-  background: #10162186;
-  pointer-events: none;
+.cardCharge {
+  display: block;
+  block-size: 7px;
+  overflow: hidden;
+  border: 1px solid #617089;
+  border-radius: 3px;
+  background: #0b111c;
 }
-
-#hand .portrait .cardCountdown[hidden] { display: none; }
+.cardCharge::before {
+  content: '';
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  transform: scaleX(var(--charge-fill,0));
+  transform-origin: left center;
+  background: linear-gradient(90deg,#8459cf,#d3aaff);
+}
+.cardCharge[data-ready="true"] { border-color: #79cfc0; }
+.cardCharge[data-ready="true"]::before { background: linear-gradient(90deg,#569f99,#b6f7df); }
+#hand .cardCharge { flex: none; align-self: stretch; margin-inline: 2px; }
 
 #battleHud #lordBtn { height: auto; grid-template-rows: minmax(31px,1fr) auto; }
 #lordBtn .lordPortrait {
@@ -32,39 +37,9 @@
   background: #141d2a;
 }
 #lordBtn .lordState { display: block; min-height: 0; overflow-wrap: anywhere; }
-#lordBtn .lordFooter .cardCountdown { --remaining: 1turn; --dial-color: #e8c688; display: grid; }
-#lordBtn .lordFooter .cardCountdown[hidden] { display: none; }
-#lordBtn .lordFooter .countdownDial { inline-size: 24px; block-size: 24px; }
-#lordBtn .lordFooter .countdownDial b { font-size: 12px; }
-#lordBtn .lordFooter .countdownDial small { margin-top: 0; font-size: 7px; }
-
-.countdownDial {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  inline-size: 36px;
-  block-size: 36px;
-  border-radius: 50%;
-  background: conic-gradient(var(--dial-color) var(--remaining),#697689aa 0turn);
-  color: #fff;
-  text-shadow: 0 1px 2px #050810;
-  box-shadow: 0 1px 6px #070b13d4;
-}
-
-.countdownDial::before {
-  content: '';
-  position: absolute;
-  inset: 2px;
-  border: 1px solid #8290a14d;
-  border-radius: inherit;
-  background: #111925;
-  z-index: -1;
-}
-
-.countdownDial b { font: 850 18px/.95 system-ui,sans-serif; font-variant-numeric: tabular-nums; }
-.countdownDial small { display: block; margin-top: 2px; color: #f3dfba; font: 700 8px/1 system-ui,sans-serif; }
+#lordBtn .cardCharge { justify-self: stretch; }
+#lordBtn .cardCharge[data-ready="true"] { border-color: #ddbd88; }
+#lordBtn .cardCharge[data-ready="true"]::before { background: linear-gradient(90deg,#ba8d53,#fff0af); }
 
 /* The verdict appears over the playing field, then the score and rewards settle in. */
 #app.playing #overlay.matchSummary {
@@ -316,21 +291,12 @@
 }
 
 @media (max-height: 700px) and (orientation: portrait) {
-  .countdownDial { inline-size: 27px; block-size: 27px; }
-  .countdownDial b { font-size: 15px; }
-  .countdownDial small { font-size: 7px; }
   .resultHero { min-height: 140px; padding: 8px 11px 10px; }
   #overlay .resultHero h1 { font-size: clamp(39px,12vw,55px); }
 }
 
 @media (min-height: 470px) and (max-height: 700px) and (orientation: portrait) {
   #battleHud:not(.practice) #hand .card { height: 66px; }
-}
-
-@media (max-height: 470px) {
-  .countdownDial { inline-size: 26px; block-size: 26px; }
-  .countdownDial b { font-size: 13px; }
-  .countdownDial small { margin-top: 1px; font-size: 7px; }
 }
 
 @media (max-height: 560px) and (orientation: landscape) {

@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>王城決戦 試作</title>
 <style>
 :root{--bg:#161a24;--panel:#242a39;--panel2:#2f3649;--text:#eef1f8;--sub:#9aa3b8;--blue:#4a8cff;--red:#ff5a5a;--mana:#c45cff;--gold:#ffd166;
@@ -339,7 +339,7 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 .deckLineup{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .deckLineup .deckSlot,.deckLordSlot{position:relative;display:grid;align-content:start;gap:0;min-height:80px;min-width:0;overflow:hidden;padding:0;background:#16212b;border:1px solid #526d7a;border-radius:7px;text-align:center;font-size:11px;color:var(--text)}
 .deckLineup .deckSlot .portrait,.deckLordSlot .portrait{width:100%;height:35px}
-.deckLineup .deckSlot .slotName,.deckLordSlot>span:not(.portrait){display:grid;place-content:center;min-height:27px;color:var(--text);overflow-wrap:anywhere;font-size:11px;line-height:1.15;padding:1px 2px}
+.deckLineup .deckSlot .slotName,.deckLordSlot>.slotName{display:grid;place-content:center;min-height:27px;color:var(--text);overflow-wrap:anywhere;font-size:11px;line-height:1.15;padding:1px 2px}
 .deckLineup small{font-size:10px;color:#cfb5f9;padding-bottom:3px}
 .deckLineup .deckSlot[aria-pressed=true],.deckEntry .cc.swapCandidate{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#3b3025}
 .deckLineup .deckSlot:disabled{min-height:80px;opacity:.55;justify-content:center;align-content:center}
@@ -350,6 +350,29 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 .deckSwapBar p{flex:1}
 .deckSwapBar .btn{font-size:12px;min-height:35px;white-space:nowrap;padding:4px 7px}
 @media(min-width:560px){.deckLineup{grid-template-columns:repeat(8,minmax(0,1fr))}}
+html,body,#app,button,input,select{touch-action:pan-y}
+#c,#hand .card{touch-action:none}
+#manaText{gap:5px}
+#manaText .manaLabel,#manaText .manaLimit{font-size:12px;font-weight:700}
+#currentMana{font-size:21px;line-height:1;min-width:1.15em;text-align:center;color:#fff}
+.cardMana,.cardLevel{position:absolute;z-index:2;top:3px;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1}
+.cardMana{left:3px;display:grid;place-items:center;min-width:24px;height:24px;padding:0 3px;border:1px solid #d7b7ff;border-radius:7px;background:#533587;color:#fff;font-size:16px;font-weight:850;box-shadow:0 1px 4px #10101dc9}
+.cardLevel{right:3px;border:1px solid #b9c1d272;border-radius:4px;padding:3px 4px;background:#121a25ed;color:#f0eff7;font-size:10px;font-weight:700}
+#next .cardMana{min-width:19px;height:19px;font-size:12px;left:2px;top:2px}
+#next .cardLevel{font-size:8px;padding:2px;right:2px;top:auto;bottom:21px}
+.deckLineup .cardMana{font-size:15px;color:#fff}
+.deckLineup .cardLevel{font-size:9px;color:#f0eff7}
+.deckLineup .deckSlot .portrait,.deckLordSlot .portrait{height:42px}
+.deckLordSlot>span.slotName{display:grid;place-content:center;min-height:27px;color:var(--text);font-size:11px}
+.deckLordSlot>span.cardMana,.deckLordSlot>span.cardLevel{min-height:0;line-height:1}
+.deckLordSlot>span.cardMana{min-height:24px;padding:0 3px}
+.deckLordSlot>span.cardLevel{padding:3px 4px}
+.growPortrait{position:relative;align-self:stretch;min-height:42px;min-width:54px;overflow:hidden;border-radius:5px}
+.growPortrait .portrait{height:100%;min-height:42px}
+.growPortrait .cardMana{height:21px;min-width:21px;font-size:14px}
+.growPortrait .cardLevel{top:auto;bottom:2px;font-size:9px}
+.item:has(.growPortrait){grid-template-columns:54px 1fr auto}
+@media(max-width:350px){#hand .cardMana{min-width:20px;height:20px;font-size:14px;left:2px}#hand .cardLevel{font-size:9px;padding:2px;right:2px}}
 </style>
 </head>
 <body>
@@ -364,7 +387,7 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
   <canvas id="c" aria-label="対戦盤面"></canvas>
   <div id="info" aria-live="polite"></div>
   <div id="manaRow">
-    <div id="manaBar"><div id="manaFill"></div><span id="manaText">マナ 5 / 10</span></div>
+    <div id="manaBar"><div id="manaFill"></div><span id="manaText"><span class="manaLabel">マナ</span> <strong id="currentMana">5</strong> <span class="manaLimit">/ 10</span></span></div>
     <button id="lordBtn">ロードスペル</button>
   </div>
   <div id="handRow">
@@ -389,6 +412,17 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 </div>
 <script>
 const W=400,H=700,MID=350,RIVER=20,SIGHT=170;
+const gameApp=document.getElementById('app');
+for(const name of ['gesturestart','gesturechange']){
+  gameApp.addEventListener(name,event=>event.preventDefault(),{passive:false});
+}
+gameApp.addEventListener('wheel',event=>{
+  if(event.ctrlKey||event.metaKey)event.preventDefault();
+},{passive:false});
+gameApp.addEventListener('keydown',event=>{
+  if((event.ctrlKey||event.metaKey)&&['+','=','-','0'].includes(event.key))event.preventDefault();
+});
+
 /* ---------- カード（rarity: BR < SR < GR < LE） ----------
    数値は元のゲームの大会ルール時の値（T値）を、試作の尺度に直したもの。
    体力・攻撃 ×0.66（元の砦の体力 約2120 → 試作の砦 1400）、射程 1 → 22px、
@@ -1987,7 +2021,13 @@ function cardPortrait(c){
   const portrait=art?` style="--portrait:url('cards/${art}.webp')"`:'';
   return `<span class="portrait motif-${cardMotif(c)}" aria-hidden="true"${portrait}></span>`;
 }
-function cardHTML(k,lv){const c=CARDS[k];return `<span class="cost">${c.cost}</span><span class="lv r-${c.rarity}">Lv${lv}</span>${cardPortrait(c)}<span class="nm">${c.name}</span>`;}
+function cardMetrics(cost,level){
+  return `<span class="cardMana" aria-label="マナ${cost}">${cost}</span>${level==null?'':`<span class="cardLevel">Lv${level}</span>`}`;
+}
+function cardHTML(k,lv){
+  const c=CARDS[k];
+  return `${cardMetrics(c.cost,lv)}${cardPortrait(c)}<span class="nm">${c.name}</span>`;
+}
 function renderHand(){
   const s=G.sides[0];
   $('hand').innerHTML='';
@@ -2011,7 +2051,7 @@ function setText(id,value){
 function updateUI(){
   const s=G.sides[0],L=LORDS[s.lord];
   $('manaFill').style.width=(s.mana*10)+'%';
-  setText('manaText','マナ '+Math.floor(s.mana)+' / 10');
+  setText('currentMana',String(Math.floor(s.mana)));
   for(const b of $('hand').children){
     b.classList.toggle('sel',b.dataset.key===G.selected);
     b.setAttribute('aria-pressed',b.dataset.key===G.selected);
@@ -2189,7 +2229,7 @@ function ccHTML(k,extra='',preview=false){
   const c=CARDS[k],own=P.cards[k];
   const tag=preview?'div':'button';
   const control=preview?'':`data-k="${k}" ${own?'':'disabled'} aria-pressed="${extra==='on'}"`;
-  return `<${tag} class="cc b-${c.rarity} ${own?'':'locked'} ${extra}" ${control}><span class="rar r-${c.rarity}">${c.rarity}</span>${cardPortrait(c)}<span class="nm">${c.name}</span><span class="meta">${own?`Lv${own.lv}・マナ${c.cost}`:'未入手'}</span></${tag}>`;
+  return `<${tag} class="cc b-${c.rarity} ${own?'':'locked'} ${extra}" ${control}>${cardMetrics(c.cost,own?.lv)}${cardPortrait(c)}<span class="nm">${c.name}</span><span class="meta r-${c.rarity}">${c.rarity}${own?'':' · 未入手'}</span></${tag}>`;
 }
 function deckEntry(key,selected=false,preview=false){
   return `<div class="deckEntry" data-card-key="${key}">${ccHTML(key,selected?'on':'',preview)}<button class="cardDetails" data-details="${key}" aria-label="${CARDS[key].name}の効果">効果を見る</button></div>`;
@@ -2294,20 +2334,20 @@ function tabDeck(el){
   function renderDeck(note){
     sel.clear();
     for(const key of slots)sel.add(key);
-    const lordCard=CARDS[LORDS[lordChoice].card];
+    const lordKey=LORDS[lordChoice].card,lordCard=CARDS[lordKey];
     const deckCards=[...slots.map(key=>CARDS[key]),lordCard];
     const counts={unit:0,spell:0,building:0};
     let total=0;
     for(const card of deckCards){total+=card.cost;counts[card.type]++;}
     $('deckCount').textContent=`編成 ${slots.length}/7枚 ＋ 専用1枚`;
     $('deckStats').textContent=`平均マナ ${(total/deckCards.length).toFixed(1)} · 使い魔 ${counts.unit} / スペル ${counts.spell} / タワー ${counts.building}`;
-    $('deckLordSlot').innerHTML=`${cardPortrait(lordCard)}<span>${lordCard.name}</span><small>専用 · ${lordCard.cost}マナ</small>`;
+    $('deckLordSlot').innerHTML=`${cardMetrics(lordCard.cost,P.cards[lordKey]?.lv)}${cardPortrait(lordCard)}<span class="slotName">${lordCard.name}</span><small>ロード専用</small>`;
     lineup.querySelectorAll('[data-slot]').forEach(button=>{
       const key=slots[Number(button.dataset.slot)];
       button.setAttribute('aria-pressed',Boolean(key&&key===outgoing));
       button.setAttribute('aria-label',key?`${CARDS[key].name}を交換元に選ぶ`:'空き枠');
       button.disabled=!key;
-      button.innerHTML=key?`${cardPortrait(CARDS[key])}<span class="slotName">${CARDS[key].name}</span><small>${CARDS[key].cost}マナ</small>`:'<span class="slotName">空き枠</span>';
+      button.innerHTML=key?`${cardMetrics(CARDS[key].cost,P.cards[key]?.lv)}${cardPortrait(CARDS[key])}<span class="slotName">${CARDS[key].name}</span>`:'<span class="slotName">空き枠</span>';
     });
     for(const button of el.querySelectorAll('.deckGrid .cc')){
       const key=button.dataset.k,equipped=sel.has(key);
@@ -2379,7 +2419,7 @@ function tabGacha(el){
     <div id="pullOut" aria-live="polite"></div>
     <details><summary>召喚できるカード</summary>
     ${RARITIES.slice().reverse().map(r=>`<p><b class="r-${r}">${r}</b>（${Math.round(RATE[r]*100)}%）：${DECK_KEYS.filter(k=>CARDS[k].rarity===r).map(k=>CARDS[k].name+(P.cards[k]?'':'（未入手）')).join('、')}</p>`).join('')}</details>`;
-  const showOut=()=>{if(!lastPull)return;$('pullOut').innerHTML=`<div class="grid pullCards">${lastPull.map(o=>{const c=CARDS[o.k];return `<div class="cc b-${c.rarity} ${o.isNew?'new':''}" style="cursor:default"><span class="rar r-${c.rarity}">${c.rarity}</span>${cardPortrait(c)}<span class="nm">${c.name}</span><span class="meta">${o.isNew?`入手！Lv${P.cards[o.k].lv}`:`ソウル+${o.souls}`}</span></div>`;}).join('')}</div>`;};
+  const showOut=()=>{if(!lastPull)return;$('pullOut').innerHTML=`<div class="grid pullCards">${lastPull.map(o=>{const c=CARDS[o.k];return `<div class="cc b-${c.rarity} ${o.isNew?'new':''}" style="cursor:default">${cardMetrics(c.cost,P.cards[o.k].lv)}${cardPortrait(c)}<span class="nm">${c.name}</span><span class="meta"><b class="r-${c.rarity}">${c.rarity}</b> · ${o.isNew?'入手！':`ソウル+${o.souls}`}</span></div>`;}).join('')}</div>`;};
   $('pull1').onclick=()=>{lastPull=pull(1);showMenu('gacha');};
   $('pull10').onclick=()=>{lastPull=pull(10);showMenu('gacha');};
   showOut();
@@ -2388,9 +2428,9 @@ function tabGrow(el){
   const keys=DECK_KEYS.filter(k=>P.cards[k]).sort((a,b)=>RARITIES.indexOf(CARDS[b].rarity)-RARITIES.indexOf(CARDS[a].rarity));
   el.innerHTML=`<h2>カード強化</h2><p class="note">ソウルで1レベルずつ上がります。開発版ではゴールドを消費しません。1レベルで体力と攻撃が約8%上がります（最大Lv${MAX_LV}）。</p>
   <div class="list">${keys.map(k=>{const c=CARDS[k],o=P.cards[k];
-    if(o.lv>=MAX_LV)return `<div class="item">${cardPortrait(c)}<div><div class="nm"><span class="r-${c.rarity}">${c.rarity}</span> ${c.name} Lv${o.lv}</div><div class="meta">最大レベル・ソウル${o.souls}</div></div><button disabled>MAX</button></div>`;
+    if(o.lv>=MAX_LV)return `<div class="item"><div class="growPortrait">${cardMetrics(c.cost,o.lv)}${cardPortrait(c)}</div><div><div class="nm"><span class="r-${c.rarity}">${c.rarity}</span> ${c.name}</div><div class="meta">最大レベル・ソウル${o.souls}</div></div><button disabled>MAX</button></div>`;
     const need=soulNeed(k,o.lv),ok=o.souls>=need;
-    return `<div class="item">${cardPortrait(c)}<div><div class="nm"><span class="r-${c.rarity}">${c.rarity}</span> ${c.name} Lv${o.lv}</div><div class="meta">ソウル ${o.souls}/${need}</div><div class="bar"><i style="width:${Math.min(100,o.souls/need*100)}%"></i></div></div><button data-up="${k}" ${ok?'':'disabled'}>強化</button></div>`;}).join('')}</div>
+    return `<div class="item"><div class="growPortrait">${cardMetrics(c.cost,o.lv)}${cardPortrait(c)}</div><div><div class="nm"><span class="r-${c.rarity}">${c.rarity}</span> ${c.name}</div><div class="meta">ソウル ${o.souls}/${need}</div><div class="bar"><i style="width:${Math.min(100,o.souls/need*100)}%"></i></div></div><button data-up="${k}" ${ok?'':'disabled'}>強化</button></div>`;}).join('')}</div>
   <div class="row" style="margin-top:10px"><button class="btn sub" id="resetBtn" style="font-size:12px;padding:6px 12px">データを最初に戻す</button></div><p class="note" id="resetMsg"></p>`;
   el.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{
     const k=b.dataset.up,o=P.cards[k],need=soulNeed(k,o.lv);

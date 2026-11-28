@@ -314,6 +314,21 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
   #battleHud.practice #info{height:25px;min-height:25px}
   #practiceBar button{min-height:35px}
 }
+@media(max-height:700px){
+  #battleHud:not(.practice) #c{width:min(100%,max(200px,calc((100dvh - 188px) * 4 / 7)))}
+  #battleHud:not(.practice) #top{padding-bottom:0;gap:4px}
+  #battleHud:not(.practice) .team{min-height:40px;padding-block:3px}
+  #battleHud:not(.practice) .battleClock{gap:0}
+  #battleHud:not(.practice) #pauseMatch{min-height:26px}
+  #battleHud:not(.practice) #info{height:25px;min-height:25px;font-size:12px}
+  #battleHud:not(.practice) #lordBtn{height:34px}
+  #battleHud:not(.practice) #hand .card{height:60px}
+  #battleHud:not(.practice) #hand .card .portrait{min-height:32px}
+  #battleHud:not(.practice) #hand .card .nm{min-height:23px;font-size:10px}
+  #battleHud:not(.practice) #next .card{height:45px}
+  #battleHud:not(.practice) #next .card .portrait{min-height:18px}
+  #battleHud:not(.practice) #next .card .nm{min-height:23px}
+}
 </style>
 </head>
 <body>
@@ -601,7 +616,7 @@ function tryDeploy(team,key,x,y){
     s.hand[idx]=s.queue.shift();s.queue.push(key);
   }
   deploy(team,key,x,y);
-  if(team===0){G.selected=null;renderHand();}
+  if(team===0){G.hasPlaced=true;G.selected=null;renderHand();}
   return true;
 }
 function scaledStats(st,m){
@@ -664,7 +679,7 @@ function tryDeploy(team,key,x,y){
     s.hand[idx]=s.queue.shift();s.queue.push(key);
   }
   deploy(team,key,x,y);
-  if(team===0){G.selected=null;renderHand();}
+  if(team===0){G.hasPlaced=true;G.selected=null;renderHand();}
   return true;
 }
 function deploy(team,key,x,y){
@@ -773,6 +788,7 @@ function recordTechnique(key,team,x,y){
   $('technique'+team).textContent=text;
   G.techniques[team]={key,at:G.t};
   if(Number.isFinite(x)&&Number.isFinite(y)){
+    G.fx=G.fx.filter(f=>f.kind!=='techniqueName'||f.team!==team);
     G.fx.push({kind:'techniqueName',x,y,name:text,team,t:0,max:1.08});
   }
 }
@@ -1331,7 +1347,7 @@ function structureArt(e,frozen){
 }
 function unitArt(e,frozen,showName){
   const card=CARDS[e.key], image=card&&getFieldArt(card);
-  const r=e.r-1;
+  const r=Math.max(11,e.r-1);
   ctx.save();ctx.beginPath();ctx.arc(e.x,e.y,r,0,Math.PI*2);ctx.clip();
   if(image?.naturalWidth)ctx.drawImage(image,e.x-r,e.y-r,r*2,r*2);
   else{ctx.fillStyle='#273949';ctx.fillRect(e.x-r,e.y-r,r*2,r*2);}
@@ -1561,6 +1577,12 @@ function draw(){
     }
   }
   if(!G)return;
+  if(G.t<7&&!G.practice&&G.sides[0].hand.length&&G.sides[0].mana>=CARDS[G.sides[0].hand[0]].cost
+      &&!G.selected&&!G.hasPlaced){
+    ctx.fillStyle='#8bd9dd18';
+    ctx.fillRect(12,MID+31,W-24,45);
+    fieldLabel('自陣に出撃',W/2,MID+52,{font:13,max:100,color:'#c5eef0'});
+  }
   const sel=G.selected;
   if(sel&&sel!=='lord'&&CARDS[sel].type!=='spell')drawZone();
   for(const z of G.zones){if(z.from&&G.t<z.from)continue;ctx.globalAlpha=0.22;ctx.fillStyle=z.col||'#fff';ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,7);ctx.fill();ctx.globalAlpha=0.6;ctx.strokeStyle=z.col||'#fff';ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1;
@@ -1864,7 +1886,7 @@ function showMenu(tab){
 }
 function tabBattle(el){
   el.innerHTML=`<div class="matchStart">
-    <div><strong id="matchSelection"></strong><p>所要時間 約3分</p></div>
+    <div><strong id="matchSelection"></strong><p>手札を自陣にドラッグして出撃</p></div>
     <button class="btn startButton" id="startMatch">AIと対戦する</button>
     ${P._draft?`<p class="draftNotice">編集中の変更は未保存です。このまま始めると、保存済みの編成で対戦します。</p>`:''}
   </div><h2>対戦モード</h2>
@@ -2028,14 +2050,21 @@ function startPractice(key,retaliate=false,slow=false){
   side.lordCd=0;
   for(const e of G.ents)e.stunUntil=Infinity;
   const terrainTargets=[[118,345],[174,333],[240,344]];
-  for(const [x,y] of terrainTargets)spawnUnit(1,'knight',x,y,5,{stunUntil:retaliate?0:Infinity,trainingTarget:true});
+  if(retaliate){
+    for(const x of [104,296]){
+      for(const dx of [-18,0,18])spawnUnit(1,'goblin',x+dx,282,5);
+      spawnUnit(1,'archer',x,248,4);
+    }
+  }else{
+    for(const [x,y] of terrainTargets)spawnUnit(1,'knight',x,y,5,{stunUntil:Infinity,trainingTarget:true});
+  }
   const ally=spawnUnit(0,'knight',194,444,5,{stunUntil:Infinity});
   ally.hp*=.55;
   ally.trainingAlly=true;
   $('enemyLord').textContent='訓練標的';
   renderHand();
   const card=CARDS[key];
-  const hint=card.healSpell||card.ward||card.haste?'味方の訓練兵を狙うと効果を確認できます':card.type==='spell'?'訓練標的の近くにスペルを置いてください':'自陣に出撃し、訓練標的への攻撃を確認';
+  const hint=retaliate?'反撃あり：左右の橋から敵が進軍します':card.healSpell||card.ward||card.haste?'味方の訓練兵を狙うと効果を確認できます':card.type==='spell'?'訓練標的の近くにスペルを置いてください':'自陣に出撃し、訓練標的への攻撃を確認';
   enterField(hint);
 }
 $('resetPractice').onclick=()=>{if(G?.practice)startPractice(G.practice,G.practiceRetaliates,G.practiceSlow);};

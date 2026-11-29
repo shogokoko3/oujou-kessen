@@ -9,67 +9,67 @@
   // Landmarks are percentages of the visible sprite. A leg records hip, knee,
   // foot and width. Other parts record a pivot, an outer tip and width.
   const grounded = {
-    archer: [[40,65,30,83,17,98,7], [55,67,64,75,69,84,8], [49,43,90,23,17]],
-    arkprincess: [[45,76,38,86,30,98,8], [63,76,62,88,67,93,7], [60,39,94,7,14]],
-    beauty: [[53,71,50,83,35,98,9], [65,71,69,83,62,96,8], [68,35,99,2,10]],
+    archer: [[36,65,20,79,16,96,7], [51,61,62,71,64,83,8], [49,43,90,23,17]],
+    arkprincess: [[49,70,42,83,36,97,8], [65,67,60,77,66,87,7], [60,39,94,7,14]],
+    beauty: [[51,70,45,85,38,97,8], [67,63,64,77,58,91,8], [68,35,99,2,10]],
     blackunit: [[47,62,37,77,12,98,13], [59,63,74,62,61,80,14], [64,29,96,14,18]],
-    bomb: [[38,74,35,86,27,97,13], [60,75,68,82,74,93,12], [49,45,72,12,24]],
+    bomb: [[36,71,29,83,21,96,14], [68,68,74,74,82,82,11], [49,45,72,12,24]],
     brute: [[42,64,36,81,20,100,13], [60,66,74,74,75,88,13], [62,34,99,17,16]],
-    chained: [[50,68,42,84,25,98,10], [66,69,76,74,79,92,10], [64,25,98,3,12]],
-    chargemage: [[49,72,44,87,38,99,8], [60,68,60,80,66,90,7], [57,32,78,10,13]],
+    chained: [null, [63,57,68,68,78,86,8], [64,25,98,3,12]],
+    chargemage: [[42,67,32,82,29,96,8], [55,64,57,75,62,82,7], [57,32,90,7,13]],
     crimsonblade: [[46,65,41,81,30,99,9], [57,65,69,68,67,87,10], [56,37,98,8,10]],
-    crimsonqueen: [[50,69,44,85,38,95,8], [60,69,61,84,59,98,8], [66,27,95,5,13]],
-    demon: [[47,63,43,79,31,100,11], [60,65,73,70,75,83,10], [64,32,97,22,13]],
-    demonblade: [[45,66,38,81,28,99,10], [63,67,70,79,71,89,10], [63,44,95,12,13]],
-    earthgiant: [[43,66,40,82,27,99,16], [59,62,70,70,65,87,14], [61,27,93,15,21]],
-    flagmaiden: [[44,65,35,83,30,98,8], [58,64,61,81,68,91,9], [55,40,74,4,18]],
-    goblin: [[38,64,29,80,11,98,9], [56,62,69,68,70,80,10], [56,41,94,9,13]],
-    golem: [[38,66,32,80,25,97,13], [58,66,68,76,65,90,13], [61,27,96,12,16]],
-    gunner: [[45,71,33,86,25,99,10], [60,67,68,75,75,86,10], [59,41,91,10,17]],
+    crimsonqueen: [[62,59,57,76,53,98,7], [65,61,62,76,66,89,6], [66,27,95,5,13]],
+    demon: [[46,62,39,77,30,96,11], [61,60,72,65,80,75,10], [64,32,97,22,13]],
+    demonblade: [[45,66,38,81,28,99,10], [63,62,64,71,66,81,8], [63,44,95,12,13]],
+    earthgiant: [null, [54,53,65,65,73,79,13], [58,35,27,91,23]],
+    flagmaiden: [[40,64,35,82,34,97,7], [59,62,55,74,59,88,7], [55,50,68,4,15]],
+    goblin: [[35,62,22,78,13,95,9], [55,57,65,61,66,75,9], [56,41,94,9,13]],
+    golem: [[36,65,28,82,24,97,14], [62,58,65,72,73,82,14], [61,27,96,12,16]],
+    gunner: [[42,67,29,83,22,96,10], [58,56,64,68,69,77,10], [59,41,91,10,17]],
     harvestblade: [[49,67,42,83,34,100,9], [63,65,68,75,67,87,9], [65,40,96,7,15]],
-    interceptor: [[40,61,28,79,18,100,9], [56,62,65,55,70,72,9], [58,34,98,6,11]],
+    interceptor: [[38,60,28,77,20,97,8], [62,48,58,55,52,62,8], [58,34,98,6,11]],
     ironwall: [[38,66,28,81,15,98,12], [55,65,68,62,77,76,12], [53,41,88,10,18]],
     knight: [[46,66,38,82,26,99,9], [54,65,63,68,69,84,9], [52,40,96,9,13]],
-    mandrake: [[45,74,36,86,27,98,10], [61,73,69,86,80,95,10], [66,53,93,34,16]],
-    miasma: [[45,73,40,89,29,99,10], [58,72,61,89,69,99,9], [60,37,93,13,17]],
-    moonhunter: [[44,64,33,80,22,99,9], [61,65,69,71,68,87,9], [56,32,90,21,19]],
-    necro: [[45,73,40,90,33,98,8], [56,74,58,86,62,98,8], [62,38,94,16,17]],
-    nightqueen: [[45,70,35,86,22,99,9], [58,67,67,80,74,96,8], [62,38,90,12,17]],
+    mandrake: [[56,70,47,79,38,97,9], [66,69,76,73,88,91,8], [66,53,93,34,16]],
+    miasma: [[43,66,40,81,34,96,9], [35,66,24,76,13,89,8], [60,37,93,13,17]],
+    moonhunter: [[41,62,26,82,18,96,8], [55,53,61,70,62,83,8], [56,32,90,21,19]],
+    necro: [[44,71,39,86,34,97,8], [59,58,70,67,76,74,7], [62,38,94,16,17]],
+    nightqueen: [[47,65,37,83,29,97,8], [57,59,59,72,62,80,8], [62,38,90,12,17]],
     ninjamaster: [[42,61,34,83,28,100,8], [56,58,69,59,63,73,9], [61,36,98,7,11]],
     oneeye: [[42,67,35,88,24,100,9], [60,65,71,68,71,85,9], [64,33,92,12,19]],
     paladin: [[42,65,29,82,21,99,9], [58,68,69,78,77,92,9], [65,40,86,41,27]],
-    priestess: [[46,70,39,86,29,98,8], [54,70,59,89,65,99,7], [62,33,93,9,14]],
+    priestess: [[49,72,44,86,40,97,7], null, [62,33,93,9,14]],
     ranger: [[44,64,32,84,21,99,8], [58,66,67,72,71,88,8], [57,41,89,31,18]],
     redmech: [[32,64,30,81,33,98,13], [57,62,73,68,81,84,15], [53,29,92,9,20]],
     rideronfoot: [[41,68,32,83,23,100,9], [55,66,66,68,70,84,9], [54,34,96,10,13]],
-    shadow: [[43,63,34,83,27,99,9], [56,61,66,66,63,79,8], [56,36,97,7,11]],
+    shadow: [[35,62,21,75,10,97,8], [57,46,66,55,66,65,7], [56,36,97,7,11]],
     skel1: [[44,65,34,82,21,100,7], [55,66,63,75,66,84,7], [54,38,95,10,13]],
-    skel3: [[45,65,33,78,18,99,9], [54,63,63,72,71,87,8], [32,43,23,82,12]],
-    skeletons: [[49,71,36,85,27,99,6], [63,70,69,79,75,88,6], [60,48,92,14,12]],
+    skel3: [[32,58,28,69,13,94,8], [60,54,55,64,62,71,8], [32,43,23,82,12]],
+    skeletons: [[44,65,37,81,23,96,6], [55,63,78,70,76,85,6], [60,48,92,14,12]],
     sleeper: [[46,68,38,80,51,99,12], [60,66,75,75,89,93,11], [56,40,65,85,10]],
-    snowhealer: [[44,70,44,88,48,100,8], [60,68,61,87,68,96,8], [62,34,96,10,13]],
+    snowhealer: [[50,68,45,85,42,97,7], [65,67,66,83,64,90,6], [62,34,96,10,13]],
     sorcerer: [[42,70,34,86,23,99,9], [60,66,71,67,69,90,9], [54,47,94,10,16]],
-    spearimp: [[43,67,34,79,25,94,9], [55,62,66,66,58,82,8], [61,43,98,7,13]],
-    summoner: [[42,72,35,86,29,99,8], [52,74,59,88,64,98,8], [62,37,89,13,19]],
+    spearimp: [[37,61,21,77,13,94,8], [38,60,45,66,51,79,9], [61,43,98,7,13]],
+    summoner: [[45,71,38,85,34,97,8], null, [62,37,89,13,19]],
     tigers: [[41,66,26,85,18,98,9], [56,65,67,72,68,85,12], [57,37,95,11,15]],
     trident: [[45,63,41,86,35,99,9], [61,67,71,70,65,82,9], [58,39,96,6,15]],
-    twinblade: [[46,65,34,81,27,100,8], [59,63,76,69,80,80,8], [57,32,97,5,13]],
-    underking: [[41,70,35,88,34,99,10], [59,70,61,86,66,95,10], [64,33,97,9,16]],
-    valkyrie: [[44,68,28,85,17,99,9], [64,68,69,79,77,92,10], [57,39,81,58,20]],
+    twinblade: [[47,58,30,77,15,96,8], [59,53,76,54,83,66,8], [57,32,97,5,13]],
+    underking: [[42,68,35,83,28,98,9], [59,64,65,74,68,83,7], [64,33,97,9,16]],
+    valkyrie: [[42,61,27,77,14,96,9], [54,54,64,65,64,81,8], [52,35,99,2,11]],
     wargoddess: [[45,64,34,84,22,99,8], [59,62,69,69,73,83,9], [58,35,94,5,15]],
-    whiteunit: [[40,62,32,84,21,99,10], [58,62,70,66,78,81,11], [62,28,97,7,13]],
+    whiteunit: [[54,54,41,74,25,95,10], [57,51,73,57,85,68,11], [62,28,97,7,13]],
     wolves: [[42,63,29,82,20,98,13], [58,61,69,68,72,84,12], [64,34,98,48,15]],
   };
 
   // Rear leg, front leg, optional third leg, weapon or forward-facing head.
   const mounts = {
-    centaur: { legs:[[32,62,27,78,19,100,9],[52,65,55,80,61,91,9],[65,45,79,44,86,65,9]], action:[57,24,90,5,11] },
-    commander: { legs:[[48,65,49,81,45,98,10],[60,65,66,74,70,88,9]], action:[62,41,98,29,10] },
+    centaur: { legs:[[32,62,27,78,27,98,9],[62,55,87,55,79,72,9],[64,48,88,39,95,57,8]], action:[57,24,90,5,11] },
+    commander: { legs:[[48,65,49,81,45,98,10],[70,59,79,70,86,82,9]], action:[62,41,98,29,10] },
     firedrake: { legs:[[34,64,33,76,29,93,10],[62,65,65,81,65,99,11],[73,63,88,67,92,84,8]], action:[74,42,95,13,18], wings:[[53,36,21,11,24]], tails:[[32,58,8,68,13]] },
     pigpal: { legs:[[28,69,23,83,15,93,9],[48,73,50,89,57,99,9],[67,70,77,78,79,92,8]], action:[66,46,95,26,21] },
-    rider: { legs:[[29,59,27,80,16,95,9],[49,64,51,82,45,100,9],[69,58,85,58,82,76,9]], action:[50,36,99,4,12], tails:[[36,46,7,39,18]] },
-    shieldrider: { legs:[[26,63,21,79,16,94,9],[48,64,49,82,51,99,9],[69,59,84,62,87,78,10]], action:[58,38,93,22,16] },
-    whitemech: { legs:[[35,63,27,74,15,93,10],[54,63,58,76,54,96,9],[71,53,87,57,84,71,10]], action:[53,33,97,8,12] },
+    rider: { legs:[[31,66,23,83,19,98,9],[66,55,75,63,67,76,9],[34,69,31,83,38,92,7]], action:[50,36,99,4,12], tails:[[36,46,7,39,18]] },
+    shieldrider: { legs:[[35,62,26,80,24,98,9],[68,61,64,77,64,93,9],[81,57,93,61,84,74,8]], action:[58,38,93,22,16] },
+    whitemech: { legs:[[35,61,19,79,14,96,10],[65,52,90,55,73,73,10]], action:[53,33,97,8,12] },
   };
 
   const flyers = {
@@ -95,7 +95,7 @@
   };
 
   const hovering = {
-    bride: { action:[63,38,91,39,18], tails:[[53,64,17,88,22]] },
+    bride: { action:[63,38,91,39,18], tails:[[54,58,20,84,25],[43,24,10,30,15]] },
     deathmage: { action:[57,35,89,8,15], tails:[[48,59,17,86,19]] },
     demonform: { action:[62,47,97,14,14], tails:[[36,52,9,73,16]] },
     heavymech: { action:[70,40,97,23,18], tails:[[44,69,36,93,12]] },
@@ -112,16 +112,27 @@
     speartower:[60,42,76,8,15], wartower:[57,37,92,16,17], watch:[51,27,81,9,15],
     wolftower:[60,45,82,28,16],
   };
+  const trailingCloth={
+    arkprincess:[47,62,12,90,15], beauty:[43,63,14,91,14], chained:[48,63,25,89,13],
+    commander:[47,59,20,82,15], crimsonqueen:[45,63,27,91,15], demonblade:[43,61,13,86,13],
+    harvestblade:[46,60,17,86,11], mandrake:[54,39,24,17,17], miasma:[48,58,25,91,15], moonhunter:[45,59,19,78,11],
+    necro:[45,60,13,76,14], nightqueen:[46,58,20,91,11], priestess:[42,66,22,89,12], ranger:[41,59,13,82,12],
+    snowhealer:[37,54,18,76,14], sorcerer:[43,60,21,91,12], summoner:[40,64,15,92,12], underking:[43,61,20,91,14],
+  };
+  const secondaryWeapons={twinblade:[58,28,24,4,8]};
 
   // Trace broad silhouettes to their roots so the tip and trailing edge move together.
   const outlines = {
+    bride:{tails:[[[51,53],[63,61],[67,78],[64,94],[51,103],[18,103],[-2,87],[-2,68],[9,63],[14,54],[26,57],[38,59]],
+      [[44,19],[36,13],[29,15],[19,14],[15,20],[8,20],[-3,33],[-2,39],[7,32],[18,34],[29,38],[36,33],[43,29]]]},
     archer: { action:[[49,39],[63,32],[58,-2],[101,-2],[101,77],[77,78],[68,55],[49,48]] },
     ranger: { action:[[50,38],[64,30],[54,-2],[102,-2],[101,76],[77,74],[68,56],[50,51]] },
     moonhunter: { action:[[50,32],[67,26],[61,-2],[103,-2],[101,71],[79,73],[72,50],[51,45]] },
+    flagmaiden:{action:[[50,51],[54,45],[64,-2],[70,-2],[62,45],[68,55],[59,62],[51,61]]},
     knight: { action:[[44,39],[54,31],[88,-2],[102,-2],[102,13],[78,40],[68,51],[48,54]] },
     ironwall: { action:[[44,37],[57,22],[65,-2],[102,-2],[103,31],[78,47],[65,55],[47,54]] },
     skeletons: { action:[[57,50],[44,41],[9,30],[19,18],[61,1],[101,-2],[101,98],[81,87],[78,67],[58,62]] },
-    valkyrie: { action:[[-2,23],[38,27],[51,31],[65,34],[69,44],[56,54],[35,49],[-2,45]] },
+    valkyrie: { action:[[46,39],[51,29],[78,12],[99,-2],[104,4],[83,23],[70,36],[56,46]] },
     dragon: {
       wings:[[[56,36],[58,49],[44,63],[24,80],[-3,76],[-3,15],[30,12],[50,15]],
         [[59,40],[54,29],[60,18],[71,-2],[103,-2],[103,25],[77,32],[71,43]]],
@@ -171,30 +182,30 @@
   };
   // Reach and lift relative to the sprite, stance fraction, cadence, body rise, arm swing.
   const individualGaits = {
-    archer:[.09,.054,.64,.93,.011,.026], arkprincess:[.098,.063,.61,.96,.014,.041],
-    beauty:[.102,.080,.59,.95,.017,.066], blackunit:[.093,.047,.65,.86,.018,.039],
-    bomb:[.082,.064,.62,1.07,.024,.021], brute:[.116,.064,.65,.79,.029,.076],
+    archer:[.09,.054,.64,.93,.011,.026], arkprincess:[.114,.083,.63,.96,.014,.041],
+    beauty:[.121,.119,.66,.94,.017,.066], blackunit:[.093,.047,.65,.86,.018,.039],
+    bomb:[.100,.107,.71,.97,.029,.021], brute:[.116,.064,.65,.79,.029,.076],
     centaur:[.125,.087,.51,.94,.028,.038], chained:[.094,.057,.70,.83,.020,.061],
     chargemage:[.082,.041,.68,.98,.012,.021], commander:[.107,.062,.65,.98,.016,.044],
-    crimsonblade:[.111,.079,.56,1.04,.024,.097], crimsonqueen:[.084,.049,.65,.89,.013,.045],
+    crimsonblade:[.111,.079,.56,1.04,.024,.097], crimsonqueen:[.109,.082,.61,.95,.022,.058],
     demon:[.129,.100,.55,.88,.024,.064], demonblade:[.106,.073,.59,.96,.021,.084],
     earthgiant:[.102,.048,.75,.73,.034,.040], firedrake:[.107,.068,.64,.82,.025,.032],
-    flagmaiden:[.091,.053,.64,.98,.012,.030], goblin:[.146,.110,.47,1.23,.031,.139],
+    flagmaiden:[.091,.053,.64,.98,.012,.030], goblin:[.146,.134,.51,1.23,.031,.131],
     golem:[.092,.042,.73,.76,.028,.046], gunner:[.079,.049,.71,.88,.014,.020],
     harvestblade:[.112,.083,.61,.94,.018,.086], interceptor:[.133,.119,.48,1.19,.016,.102],
     ironwall:[.072,.033,.75,.81,.015,.023], knight:[.109,.071,.61,1,.019,.077],
-    mandrake:[.081,.067,.62,1.08,.017,.062], miasma:[.085,.038,.73,.78,.012,.034],
+    mandrake:[.113,.132,.60,1.10,.036,.082], miasma:[.085,.051,.73,.78,.018,.041],
     moonhunter:[.092,.061,.62,.90,.019,.022], necro:[.083,.049,.70,.87,.011,.045],
     nightqueen:[.100,.065,.62,.94,.017,.052], ninjamaster:[.128,.056,.48,1.11,.010,.068],
     oneeye:[.106,.073,.66,.81,.027,.073], paladin:[.092,.051,.67,.88,.014,.032],
-    pigpal:[.102,.109,.51,1.17,.038,.035], priestess:[.077,.040,.69,.95,.010,.039],
-    ranger:[.104,.069,.58,1.05,.016,.040], redmech:[.100,.048,.68,.80,.023,.031],
+    pigpal:[.102,.109,.51,1.17,.038,.035], priestess:[.089,.068,.69,.92,.012,.039],
+    ranger:[.116,.091,.62,1.05,.016,.040], redmech:[.100,.048,.68,.80,.023,.031],
     rider:[.142,.094,.52,1.12,.034,.026], rideronfoot:[.115,.067,.60,.97,.016,.063],
     shadow:[.117,.057,.54,1.15,.010,.075], shieldrider:[.116,.067,.63,.92,.021,.019],
     skel1:[.145,.107,.56,1.13,.014,.107], skel3:[.121,.080,.66,.95,.019,.082],
-    skeletons:[.136,.093,.59,1.22,.015,.113], sleeper:[.090,.041,.72,.78,.024,.039],
-    snowhealer:[.081,.052,.65,.94,.012,.034], sorcerer:[.087,.052,.63,.90,.016,.046],
-    spearimp:[.132,.092,.55,1.14,.023,.067], summoner:[.082,.044,.71,.84,.013,.036],
+    skeletons:[.140,.138,.62,1.22,.021,.098], sleeper:[.090,.041,.72,.78,.024,.039],
+    snowhealer:[.092,.076,.69,.94,.012,.034], sorcerer:[.087,.052,.63,.90,.016,.046],
+    spearimp:[.132,.092,.55,1.14,.023,.067], summoner:[.096,.066,.71,.84,.013,.036],
     tigers:[.131,.088,.51,1.13,.022,.103], trident:[.106,.059,.65,.93,.017,.054],
     twinblade:[.126,.084,.52,1.08,.019,.098], underking:[.091,.042,.74,.75,.024,.027],
     valkyrie:[.112,.070,.60,.99,.016,.073], wargoddess:[.109,.068,.59,.98,.014,.055],
@@ -206,6 +217,10 @@
     centaur:[0,.52,.20], commander:[0,.53], firedrake:[0,.54,.29], pigpal:[0,.24,.50],
     rider:[0,.24,.46], shieldrider:[0,.54,.24], whitemech:[0,.48,.27],
   };
+  const hoofWeight={centaur:.078,rider:.069,shieldrider:.046,pigpal:.046,firedrake:.022,whitemech:.055};
+  const stanceWeight={arkprincess:.043,beauty:.041,bomb:.067,earthgiant:.063,mandrake:.056,
+    necro:.033,priestess:.040,snowhealer:.044,summoner:.038};
+  const plantedSoles={arkprincess:.57,beauty:.63,bomb:.69,mandrake:.65,priestess:.58,snowhealer:.62};
   const clips = {
     swing: [-.35,.55,.035,.29], chop: [-.53,.62,.022,.35], jab: [-.10,.13,.105,.25],
     flick: [-.29,.34,.14,.25], thrust: [-.18,.24,.14,.29],
@@ -231,20 +246,31 @@
     throw:[.104,.43,.049,.32], gun:[-.116,.35,-.053,.43], cast:[.081,.44,.031,.39], breath:[.063,.56,.042,.48],
   };
   const recoveryByActor = {
-    archer:[-.042,.34,.017,.30], ranger:[-.085,.24,.015,.18], moonhunter:[-.033,.45,.025,.39],
-    knight:[.163,.34,.054,.29], valkyrie:[.22,.51,.038,.33], twinblade:[.136,.29,.032,.22],
+    archer:[.192,.66,.045,.32], ranger:[.151,.54,.037,.23], moonhunter:[.132,.57,.043,.39],
+    knight:[.163,.34,.054,.29], valkyrie:[.24,.54,.083,.33], twinblade:[.17,.42,.068,.32],
     spearimp:[.14,.36,.063,.23], skel1:[-.09,.22,.043,.17], skel3:[.107,.45,.066,.39],
-    skeletons:[-.095,.31,.043,.22], goblin:[-.108,.23,.057,.15], ironwall:[.029,.51,.027,.50],
+    skeletons:[-.119,.36,.057,.22], goblin:[-.108,.23,.057,.15], ironwall:[.029,.51,.027,.50],
     golem:[.058,.50,.074,.50], earthgiant:[.087,.57,.091,.55], gunner:[-.209,.43,-.095,.51],
-    cannon:[-.24,.48,0,0], redmech:[-.117,.33,-.044,.38], heavymech:[-.20,.46,-.063,.45],
+    cannon:[-.24,.48,0,0], redmech:[-.117,.33,-.044,.38], heavymech:[-.26,.64,-.135,.45],
     rider:[.089,.31,.065,.22], shieldrider:[.044,.42,.025,.36], whitemech:[-.066,.29,.046,.23],
     firedrake:[.069,.51,.035,.43], dragon:[.068,.50,.042,.38], dragonking:[.083,.65,.058,.50],
-    beamdrake:[-.074,.31,.027,.35], harpy:[-.066,.26,.059,.22], phoenix:[.092,.43,.044,.24],
+    beamdrake:[-.123,.39,.062,.31], harpy:[-.086,.32,.071,.22], phoenix:[.092,.43,.044,.24],
+    harpies:[-.073,.34,.065,.25], fairies:[.082,.44,.039,.18], bride:[.16,.57,.087,.34],
+    spirit:[.079,.43,.059,.24], demonform:[.163,.47,.062,.32], deathmage:[.104,.55,.061,.35],
+    lovegoddess:[.106,.58,.069,.39], siren:[.116,.57,.058,.41], songmaid:[.122,.57,.061,.46],
+    arkprincess:[.207,.70,.092,.42], beauty:[.151,.55,.079,.38], chargemage:[-.162,.51,-.088,.42],
+    commander:[.145,.53,.068,.42], crimsonqueen:[.147,.58,.071,.45], demon:[-.115,.46,.069,.29],
+    flagmaiden:[.164,.60,.064,.48], interceptor:[-.111,.34,.076,.29], miasma:[.208,.69,.083,.49],
+    necro:[.240,.76,.087,.44], nightqueen:[.155,.58,.069,.42], priestess:[.177,.64,.074,.44],
+    shadow:[-.124,.35,.063,.29], snowhealer:[.196,.67,.078,.45], sorcerer:[.154,.54,.065,.40],
+    summoner:[.211,.70,.089,.46], underking:[.119,.62,.079,.52],
+    watch:[.11,.62,0,0], mandratower:[.15,.59,0,0], speartower:[.14,.65,0,0],
+    wolftower:[.16,.55,0,0], wartower:[.15,.62,0,0],
     kraken:[.106,.61,.031,.46], mermaid:[-.069,.37,.027,.32], selkie:[.047,.46,.025,.39],
   };
   // Windup and contact angles relative to the action, then strike and recovery in seconds.
   const phrasing = {
-    archer:[1.00,.67,.041,.24], arkprincess:[1.14,.87,.097,.34], beamdrake:[.72,.66,.054,.26],
+    archer:[1.00,.67,.041,.33], arkprincess:[1.14,.87,.097,.48], beamdrake:[.72,.66,.054,.26],
     beauty:[.72,.90,.105,.37], blackunit:[.93,.63,.049,.26], blesstower:[.64,.63,.118,.40],
     bomb:[.72,.88,.097,.29], bride:[1.21,1.30,.106,.43], brute:[1.22,1.10,.107,.40],
     cannon:[1.08,.95,.045,.38], centaur:[.83,.98,.061,.28], chained:[1.27,.86,.071,.37],
@@ -253,40 +279,40 @@
     demonblade:[1.26,1.03,.085,.38], demonform:[.84,1.08,.063,.29], doomtower:[1.14,.74,.067,.44],
     dragon:[1.01,1.11,.088,.34], dragonking:[.92,.98,.112,.46], dragonrider:[1.16,1.08,.086,.35],
     earthgiant:[1.28,1.16,.126,.45], fairies:[.54,.75,.056,.22], firedrake:[.93,.90,.103,.39],
-    flagmaiden:[1.13,.86,.078,.33], goblin:[.68,.85,.042,.22], golem:[1.19,1.02,.111,.43],
+    flagmaiden:[1.13,.86,.078,.43], goblin:[.68,.85,.042,.22], golem:[1.19,1.02,.111,.43],
     gunner:[1.17,1.13,.043,.43], harpies:[.85,.87,.066,.25], harpy:[.91,1.04,.058,.24],
     harvestblade:[1.10,1.27,.086,.37], heavymech:[1.04,.90,.050,.48], hextower:[.65,.78,.091,.28],
     interceptor:[.88,1.13,.063,.31], ironwall:[.84,.72,.118,.43], knight:[1.12,1.11,.066,.31],
     kraken:[1.09,1.24,.074,.36], lovegoddess:[.80,.87,.110,.34], magtower:[.68,.58,.075,.33],
-    mandrake:[.85,1.01,.086,.34], mandratower:[.72,.91,.100,.35], mermaid:[.82,.80,.074,.28],
+    mandrake:[.85,1.01,.100,.34], mandratower:[.72,.91,.100,.35], mermaid:[.82,.80,.074,.28],
     mermtower:[.63,.74,.111,.40], miasma:[.95,.74,.103,.37], moonhunter:[1.24,.81,.055,.32],
-    necro:[1.11,.96,.088,.35], nightqueen:[1.16,.93,.094,.39], nightwitch:[.76,.83,.087,.29],
+    necro:[1.11,.96,.088,.47], nightqueen:[1.16,.93,.094,.39], nightwitch:[.76,.83,.087,.29],
     ninjamaster:[.73,1.18,.048,.27], oneeye:[1.10,1.20,.093,.33], paladin:[.91,.83,.090,.38],
     phoenix:[1.02,1.04,.084,.36], pigpal:[1.07,1.02,.090,.32], priestess:[.88,.82,.107,.34],
-    ranger:[.75,.61,.034,.21], redmech:[1.10,1.03,.073,.36], redtower:[.52,.55,.030,.21],
+    ranger:[.75,.61,.034,.29], redmech:[1.10,1.03,.073,.36], redtower:[.52,.55,.030,.21],
     rider:[1.13,1.20,.060,.31], rideronfoot:[1.05,1.09,.064,.30], scoutunit:[.33,.33,.029,.13],
     selkie:[.74,.84,.082,.32], shadow:[.80,1.01,.055,.25], shieldrider:[.92,.77,.078,.34],
     siren:[1.05,1.02,.084,.36], skel1:[.78,.88,.052,.25], skel3:[1.04,1.08,.073,.30],
     skeletons:[.73,.82,.047,.24], skeltower:[.72,.63,.110,.36], skyvalk:[1.13,1.24,.079,.38],
-    sleeper:[1.26,1.17,.116,.41], snowhealer:[.87,.75,.099,.33], songmaid:[.75,1.02,.098,.35],
+    sleeper:[1.26,1.17,.116,.41], snowhealer:[.87,.75,.099,.40], songmaid:[.75,1.02,.098,.35],
     sorcerer:[1.06,.83,.083,.33], soulchooser:[1.11,1.14,.077,.35], spearimp:[1.05,1.13,.058,.28],
     speartower:[.68,.67,.084,.32], spirit:[.62,.57,.063,.25], spiritgirl:[.76,.89,.061,.23],
-    summoner:[1.17,.90,.104,.40], tigers:[.81,1.09,.066,.30], trident:[1.03,1.17,.064,.35],
+    summoner:[1.17,.90,.104,.49], tigers:[.81,1.09,.066,.30], trident:[1.03,1.17,.064,.35],
     twinblade:[.88,1.19,.053,.34], underking:[1.30,1.10,.120,.46], valkyrie:[1.15,1.23,.079,.37],
     wargoddess:[1.08,1.08,.067,.33], wartower:[.56,.83,.109,.42], watch:[.59,.55,.035,.23],
     whitemech:[.84,.98,.061,.29], whiteunit:[.79,.88,.049,.27], wolftower:[.69,.83,.092,.36], wolves:[.87,1.17,.070,.28],
   };
   const flightRhythm = {
-    beamdrake:[7.2,.25], dragon:[8.4,.30], dragonking:[6.3,.24], dragonrider:[8.2,.26],
-    fairies:[17,.23], harpies:[11.4,.26], harpy:[12.2,.28], nightwitch:[7.7,.18],
+    beamdrake:[7.2,.28], dragon:[8.4,.30], dragonking:[5.9,.31], dragonrider:[8.2,.26],
+    fairies:[17,.28], harpies:[10.8,.32], harpy:[11.7,.33], nightwitch:[7.7,.18],
     phoenix:[8.8,.33], skyvalk:[9.2,.25], soulchooser:[6.9,.20],
   };
   const swimRhythm = {kraken:[5.3,.21],mermaid:[8.2,.28],selkie:[6.6,.23],siren:[6.2,.26],songmaid:[5.9,.24]};
   const hoverRhythm = {
-    bride:[4.7,.12,.020], deathmage:[5.1,.11,.026], demonform:[6.7,.17,.020], heavymech:[5.6,.045,.009],
-    lovegoddess:[4.9,.065,.023], scoutunit:[9.4,.05,.012], spirit:[7.2,.13,.029], spiritgirl:[7.8,.14,.025],
+    bride:[4.7,.18,.020,.052], deathmage:[5.1,.17,.022,.037], demonform:[6.7,.21,.020,.086], heavymech:[5.6,.043,.007,.019],
+    lovegoddess:[4.9,.13,.023,.048], scoutunit:[9.4,.05,.012,.025], spirit:[7.2,.20,.035,.058], spiritgirl:[7.8,.14,.025,.051],
   };
-  const leaps = {bomb:.10,bride:.10,goblin:.054,interceptor:.15,oneeye:.08,pigpal:.15,wolves:.12};
+  const leaps = {bomb:.15,bride:.065,goblin:.054,interceptor:.105,oneeye:.08,pigpal:.11,wolves:.10};
   const bowHands = {archer:[40,42,27,41,7],ranger:[45,44,32,43,7],moonhunter:[43,36,26,36,8]};
   const shotSockets = {
     archer:[86,34], ranger:[89,33], moonhunter:[93,24], spearimp:[96,7], wargoddess:[92,8],
@@ -297,7 +323,7 @@
 
   const rigs = new WeakMap();
   const actionStates = new WeakMap();
-  const relaxed = Object.freeze({rotation:0,reach:0,body:0,air:0,tilt:0,brace:0,stepLift:0});
+  const relaxed = Object.freeze({rotation:0,reach:0,body:0,air:0,tilt:0,brace:0,stepLift:0,rearBrace:0,rearLift:0});
   const point = (x, y) => ({x,y});
   const rotate = (v, angle) => point(v.x * Math.cos(angle) - v.y * Math.sin(angle), v.x * Math.sin(angle) + v.y * Math.cos(angle));
   const between = (a, b) => point(b.x-a.x,b.y-a.y);
@@ -331,10 +357,12 @@
     if(flyers[key])return {role:'flight',...flyers[key]};
     if(swimmers[key])return {role:'swim',...swimmers[key]};
     if(hovering[key])return {role:'hover',...hovering[key]};
-    if(mounts[key])return {role:'mount',...mounts[key]};
+    if(mounts[key])return {role:key==='commander'?'foot':'mount',...mounts[key]};
     const [near,far,action]=grounded[key]||[[42,66,35,83,26,98,9],[58,65,69,73,70,91,9],[58,41,92,12,14]];
     const footRole=heavyFeet.has(key)?'heavy':lightFeet.has(key)?'light':'foot';
-    return entity.isStruct?{role:'tower',action:[55,40,64,12,16]}:{role:footRole,legs:[near,far],action};
+    const legs=[near,far];
+    if(key==='redmech')legs.push([24,49,13,62,5,81,12]);
+    return entity.isStruct?{role:'tower',action:[55,40,64,12,16]}:{role:footRole,legs:legs.filter(Boolean),action};
   }
 
   function partPath(start, end, width, extra) {
@@ -417,16 +445,19 @@
       return cutPart(image,bodyContext,p,q,radius,polygon?.map(([x,y])=>local(x,y))||partPath(p,q,radius,extra*radius),overlap);
     };
     const single=([ax,ay,bx,by,w],extra,polygon,overlap)=>segment(local(ax,ay),local(bx,by),w,extra,polygon,overlap);
-    const legsRendered=legs.map(([hx,hy,kx,ky,fx,fy,w])=>{
+    const legsRendered=legs.map(([hx,hy,kx,ky,fx,fy,w],index)=>{
       const hip=local(hx,hy), knee=local(kx,ky), foot=local(fx,fy);
-      return {upper:segment(hip,knee,w,.42), lower:segment(knee,foot,w*.88,.61)};
+      return {upper:segment(hip,knee,w,.42), lower:segment(knee,foot,w*.88,.61),lead:legs.length===1||index!==0};
     });
     const result={
       body,bounds,role,legs:legsRendered,
       wings:wings.map((piece,i)=>single(piece,.65,mask?.wings?.[i],.83)),
       tails:tails.map((piece,i)=>single(piece,.61,mask?.tails?.[i])),
+      cloth:trailingCloth[entity.key]?single(trailingCloth[entity.key],.70,undefined,.81):null,
+      offhand:secondaryWeapons[entity.key]?single(secondaryWeapons[entity.key],1):null,
       action:single(action,1.2,mask?.action),
       drawHand:bowHands[entity.key]?single(bowHands[entity.key],.58):null,
+      banner:entity.key==='flagmaiden'?single([66,17,100,33,14],.8,[[66,9],[83,8],[102,17],[103,48],[81,45],[67,39]],.82):null,
     };
     removeLoosePixels(body,bodyContext);
     rigs.set(image,result);
@@ -481,7 +512,7 @@
     const contactTime=Math.min(strokeTime/Math.sqrt(PLAYBACK_RATE),duration*.6);
     const loadAngle=loaded*windupWeight, contactAngle=contact*strikeWeight;
     const contactReach=forward*strikeWeight, leap=leaps[entity.key]||0;
-    const contactBody=type==='chop'?.026:type==='gun'?.014:type==='arrow'?.002:-.012;
+    const contactBody=type==='chop'?.046:type==='gun'?.021:type==='arrow'?.007:entity.key==='mandrake'?.055:-.012;
     let recovery=relaxed;
     if(age>=0&&age<duration){
       const startRecovery=attack.prepared?0:contactTime;
@@ -491,27 +522,34 @@
       const follow=Math.sin(Math.PI*clamp(timeBack/followSpan,0,1))**2*followAngle;
       const second=travel==='double'?Math.sin(settle*TAU)*.12:0;
       const putFoot=clamp((timeBack-footSet)/(.90-footSet),0,1);
+      const putRear=clamp((timeBack-footSet-.16)/(.98-footSet-.16),0,1);
       const air=leap*(attack.prepared?1-smooth(Math.min(1,timeBack/.46)):Math.sin(Math.PI*age/duration));
+      const landing=leap*.54*Math.sin(Math.PI*clamp((timeBack-.32)/.42,0,1))**2;
+      const braceAfter=entity.key==='arkprincess'?Math.sin(Math.PI*clamp((timeBack-.32)/.62,0,1))**2:0;
       recovery={
-        rotation:(start.rotation+(contactAngle-start.rotation)*strike+second)*(1-settle)+follow,
+        rotation:(start.rotation+(contactAngle-start.rotation)*strike+second)*(1-settle)+follow-braceAfter*.115,
         reach:(start.reach+(contactReach-start.reach)*strike)*(1-settle)+Math.abs(follow)*(forward<0?-.21:.12),
-        body:(start.body+(contactBody-start.body)*strike)*(1-settle)+Math.abs(follow)*.095,air,
-        tilt:(start.tilt+(contactTilt-start.tilt)*strike)*(1-settle)+follow*.34,
+        body:(start.body+(contactBody-start.body)*strike)*(1-settle)+Math.abs(follow)*.095+landing+braceAfter*.039,air,
+        tilt:(start.tilt+(contactTilt-start.tilt)*strike)*(1-settle)+follow*.34+braceAfter*.052,
         brace:strike*(1-smooth(putFoot)),stepLift:strike*Math.sin(Math.PI*putFoot)**2,
+        rearBrace:strike*(1-smooth(putRear)),rearLift:strike*Math.sin(Math.PI*putRear)**2,
       };
     }
     if(!cue)return recovery;
     const swing=cue.duration?Math.min(.58,contactTime/cue.duration):0;
     const load=smooth(clamp(cue.progress/(1-swing),0,1));
     const strike=swing?smooth(clamp((cue.progress-1+swing)/swing,0,1)):0;
+    const compression=entity.key==='bomb'?.105:entity.key==='mandrake'?.087:.015;
     return {
       rotation:(recovery.rotation*(1-load)+loadAngle*load)*(1-strike)+contactAngle*strike,
       reach:(recovery.reach*(1-load)-.024*load)*(1-strike)+contactReach*strike,
-      body:(recovery.body*(1-load)+.015*load)*(1-strike)+contactBody*strike,
+      body:(recovery.body*(1-load)+compression*load)*(1-strike)+contactBody*strike,
       air:recovery.air*(1-load)+leap*strike,
       tilt:(recovery.tilt*(1-load)-contactTilt*.4*load)*(1-strike)+contactTilt*strike,
       brace:recovery.brace*(1-load)+load,
       stepLift:recovery.stepLift*(1-load),
+      rearBrace:recovery.rearBrace*(1-load)+load,
+      rearLift:recovery.rearLift*(1-load),
     };
   }
 
@@ -524,9 +562,10 @@
     if(pose===relaxed&&recent){
       const factor=Math.exp(-(time-previous.time)*22*PLAYBACK_RATE);
       const last=previous.pose;
-      if(Math.abs(last.rotation)+Math.abs(last.reach)+Math.abs(last.body)+last.brace>.002){
+      if(Math.abs(last.rotation)+Math.abs(last.reach)+Math.abs(last.body)+last.brace+last.rearBrace>.002){
         pose={rotation:last.rotation*factor,reach:last.reach*factor,body:last.body*factor,air:last.air*factor,
-          tilt:last.tilt*factor,brace:last.brace*factor,stepLift:last.stepLift*factor};
+          tilt:last.tilt*factor,brace:last.brace*factor,stepLift:last.stepLift*factor,
+          rearBrace:last.rearBrace*factor,rearLift:last.rearLift*factor};
       }
     }
     actionStates.set(entity,{attack,pose,start,time});
@@ -551,14 +590,19 @@
     const pace=moving*(1-clip.brace);
     const stance=clip.brace*(1-moving*.64);
     const beat=motionPhase(entity,time);
-    const legBody=gait?-gait[4]*Math.cos(stride*2-.45)*pace:0;
+    const cycle=(stride/TAU)%1;
+    const planted=gait?Math.sin(Math.PI*Math.min(1,cycle/gait[2]))**2*(stanceWeight[entity.key]??0):0;
+    const legBody=gait?(.034-gait[4]*Math.cos(stride*2-.45)+planted)*pace:0;
     const float=role==='flight'?-Math.cos(beat)*(.030+.012*moving)*(1-stance*.30):
       role==='hover'?-(hoverRhythm[entity.key]?.[2]??.023)*Math.cos(beat)*(1-stance*.23):0;
     const bodyY=bounds.height*(legBody+float+clip.body);
     const bodyX=role==='tower'?0:bounds.width*clip.reach*.43;
     const armSwing=gait?Math.sin(stride+.7)*pace*gait[5]:0;
     const drift=role==='swim'?Math.sin(beat+.5)*.07:0;
-    const tilt=role==='tower'?0:clip.tilt+(gait?Math.sin(stride+.5)*pace*gait[4]*1.7:moving*.045);
+    const driftLean=moving*(hoverRhythm[entity.key]?.[3]??.045);
+    const horsePitch=hoofWeight[entity.key]??0;
+    const walkingTilt=gait?(Math.sin(stride+.5)*gait[4]*1.7+horsePitch*.79+planted*1.22)*pace:driftLean;
+    const tilt=role==='tower'?0:clip.tilt+walkingTilt;
     return {gait,stride,pace,stance,beat,bodyX,bodyY,tilt,armAngle:clip.rotation+armSwing+drift,
       recoil:role==='tower'?clip.reach*bounds.width*.3:0};
   }
@@ -566,22 +610,36 @@
   function bodyPivot(bounds) {
     return point(bounds.left+bounds.width*.50,bounds.top+bounds.height*.64);
   }
+  function groundedY(entity,image,height) {
+    const floor=plantedSoles[entity.key];
+    if(floor===undefined||!image?.naturalHeight)return;
+    const {legs}=prepare(entity,image);
+    const sole=Math.max(...legs.map(leg=>leg.lower.end.y))*height/image.naturalHeight;
+    return clamp(entity.r*floor-sole,-height*.94,-height*.72);
+  }
 
-  function footOffset(entity,index,motion,clip,bounds) {
+  function footOffset(entity,leg,index,motion,clip,bounds,scale) {
     const {gait,stride,pace,stance}=motion;
     const [reach,lift,support]=gait;
-    const phase=hoofFalls[entity.key]?.[index]??index*.5;
+    const phase=hoofFalls[entity.key]?.[index]??(index===2?.26:index*.5);
     const cycle=(stride/TAU+phase)%1;
     const swing=clamp((cycle-support)/(1-support),0,1);
     // The sole moves backward at a steady rate while planted. The swing has a soft lift and landing.
     const sweep=1-2*Math.min(1,cycle/support)+2*smooth(swing);
     const facing=entity.motionState?.facing??0;
-    const spread=(.62+.38*Math.abs(Math.cos(facing)))*reach*bounds.width;
-    const lead=index!==0;
-    const step=clip.stepLift*(1-pace);
-    return point(spread*(sweep*pace+(lead?.45:-.20)*stance),
-      reach*bounds.width*Math.sin(facing)*sweep*pace*.26-
-      bounds.height*lift*(Math.sin(Math.PI*swing)**2*pace+step*(lead?.53:.11)));
+    const halfStance=Math.PI*support/(strideRate(entity)*scale);
+    const localHeadingX=Math.cos(facing)*(entity.motionState?.flip??1);
+    const strideX=clamp(halfStance*localHeadingX,-bounds.width*.18,bounds.width*.18);
+    const legSpan=length(between(leg.upper.start,leg.lower.end));
+    const strideY=clamp(halfStance*Math.sin(facing)*.80,-legSpan*.30,legSpan*.30);
+    const liftPhase=Math.sin(Math.PI*swing)**2;
+    const lead=leg.lead;
+    const reset=(lead?clip.stepLift:clip.rearLift)*(1-pace);
+    const brace=lead?stance:clip.rearBrace*(1-(entity.motionState?.pace||0)*.64);
+    const advance=reach*bounds.width;
+    const hoofPlant=lead?(hoofWeight[entity.key]??0)*(1-liftPhase)*pace:0;
+    return point(strideX*sweep*pace+advance*(liftPhase*pace*.22+(lead?.61:-.34)*brace),
+      strideY*sweep*pace+bounds.height*(hoofPlant-lift*(liftPhase*pace+reset*(lead?.80:.46))));
   }
 
   function releasePoint(entity,image,x,y,scale,time){
@@ -617,23 +675,35 @@
     }
     for(const [index,wing] of rig.wings.entries()){
       const side=wing.end.x>=wing.start.x?1:-1;
-      const feather=Math.sin(beat-index*.48)*amplitude*(1-stance*.43)-stance*amplitude*.46;
+      const stroke=Math.sin(beat-index*.48);
+      const brake=(clip.stepLift-index*.12)*stance;
+      const feather=amplitude*(stroke*(1-stance*.46)-stance*.42+brake*.72);
       drawPart(ctx,wing,side*feather);
+    }
+    if(rig.cloth){
+      const sway=Math.sin(stride-.66)*pace*.173-tilt*.85+(clip.rearLift-clip.stepLift)*.166;
+      drawPart(ctx,rig.cloth,sway);
     }
     for(let index=rig.legs.length-1;index>=0;index--){
       const leg=rig.legs[index];
       const foot=leg.lower.end;
-      const step=footOffset(entity,index,motion,clip,bounds);
+      const step=footOffset(entity,leg,index,motion,clip,bounds,scale);
       const local=rotate(between(pivot,point(foot.x+step.x-bodyX,foot.y+step.y-bodyY)),-tilt);
       drawLeg(ctx,leg,pivot.x+local.x-foot.x,pivot.y+local.y-foot.y);
     }
     ctx.drawImage(rig.body,0,0);
+    if(rig.offhand)drawPart(ctx,rig.offhand,-armAngle*.44+clip.rearLift*.26);
     drawPart(ctx,action,armAngle,recoil);
+    if(rig.banner){
+      ctx.save();ctx.translate(action.start.x,action.start.y);ctx.rotate(armAngle);ctx.translate(-action.start.x,-action.start.y);
+      drawPart(ctx,rig.banner,Math.sin(beat*1.1)*.042+clip.rearLift*.24-clip.stepLift*.091,recoil);
+      ctx.restore();
+    }
     if(rig.drawHand){
       drawPart(ctx,rig.drawHand,-clip.rotation*2.05,Math.min(0,clip.reach)*bounds.width*1.2);
     }
     ctx.restore();
   }
 
-  window.CombatAnimation=Object.freeze({paint,motionPhase,releasePoint,strideRate,recoveryDuration});
+  window.CombatAnimation=Object.freeze({paint,motionPhase,releasePoint,strideRate,recoveryDuration,groundedY});
 })();

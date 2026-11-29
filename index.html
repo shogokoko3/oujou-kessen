@@ -623,7 +623,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
     <footer class="cardDetailFooter"><button class="btn" id="tryCard" type="button">練習場で試す</button></footer>
   </dialog>
 </div>
-<script src="combat-animation.js?v=50"></script>
+<script src="combat-animation.js?v=51"></script>
 <script src="combat-body.js?v=47"></script>
 <script src="combat-ballistics.js?v=49"></script>
 <script src="combat-magic.js?v=49"></script>
@@ -1132,7 +1132,7 @@ function effectStyle(key,card,team){
     data.range>34?'thrust':'slash');
   const hue=motionHue[motion]??(team===0?191:14);
   const [prep,travel,contact]=attackChoreography[key]||['track','arrow','pin'];
-  const lead={gather:.28,draw:.22,brace:.2,raise:.18,focus:.19,track:.08,crouch:.15,pivot:.13,hover:.12,inhale:.24,coil:.21};
+  const lead={gather:.28,draw:.22,brace:.2,raise:.18,focus:.19,track:.08,crouch:.15,pivot:.13,hover:.12,inhale:.24,coil:.21,compress:.24};
   return {key,motion,prep,travel,contact,lead:(lead[prep]??.14)*ATTACK_WINDUP_SCALE,color:`hsl(${hue+seed%17-8} 89% 72%)`,angle:(seed%360)*Math.PI/180,
     marks:4+seed%5, swing:seed%2?1:-1};
 }
@@ -1374,12 +1374,12 @@ function updateEnt(e,dt){
       if(!reducedEffects)G.fx.push({x:e.x,y:e.y,t:0,max:.85,kind:'manaGain'});
     }
     e.manaT=e.manaGen;
-    supportPose(e,null,cardFx.blesstower[e.team]);
+    supportPose(e,null,cardFx.blesstower[e.team],true);
     strikeFx(cardFx.blesstower[e.team],e.x,e.y,22);
   }
   if(e.summon&&(e.sumT-=dt)<=0){
     const style=cardFx[e.key]?.[e.team];
-    if(style){supportPose(e,null,style);strikeFx(style,e.x,e.y+front(e.team)*22,26);}
+    if(style){supportPose(e,null,style,e.isStruct);strikeFx(style,e.x,e.y+front(e.team)*22,26);}
     for(let i=0;i<e.summon.n;i++){
       const child=spawnUnit(e.team,e.summon.key,e.x+(i-(e.summon.n-1)/2)*16,e.y+front(e.team)*22,e.lv,{spawnUntil:G.t+0.4});
       summonTrace(e.x,e.y,child,style);
@@ -1475,10 +1475,16 @@ function updateAuras(dt){
       for(const o of G.ents)if(o.alive&&o.team===s.team&&!o.isStruct&&dist(o,s)<=s.buffAura.r){
         o.auraDmg*=1+s.buffAura.v;boosted=true;
       }
-      if(boosted&&s.key==='wartower'&&!(s.auraPulseUntil>G.t)){
-        s.auraPulseUntil=G.t+2.2;
-        const style=cardFx[s.key][s.team];
-        supportPose(s,null,style);strikeFx(style,s.x,s.y,Math.min(49,s.buffAura.r));
+      if(s.key==='wartower'){
+        if(!boosted)s.auraWindupUntil=0;
+        else if(!(s.auraPulseUntil>G.t)){
+          if(!s.auraWindupUntil)s.auraWindupUntil=G.t+.32*ATTACK_WINDUP_SCALE;
+          else if(G.t>=s.auraWindupUntil){
+            s.auraWindupUntil=0;s.auraPulseUntil=G.t+2.2;
+            const style=cardFx[s.key][s.team];
+            supportPose(s,null,style,true);strikeFx(style,s.x,s.y,Math.min(49,s.buffAura.r));
+          }
+        }
       }
     }
   }
@@ -1922,21 +1928,31 @@ const structureSprites=Object.fromEntries([['core','keep-v2'],['tower','bastion-
 function spriteSize(e,image){
   const card=CARDS[e.key],group=card?.count||1;
   const height=e.isStruct?Math.max(53,e.r*3.15):
-    group>=8?Math.max(27,e.r*2.85):group>=3?Math.max(40,e.r*3.13):
+    group>=8?Math.max(31,e.r*2.85):group>=3?Math.max(40,e.r*3.13):
     Math.max(60,e.r*3.6);
   const aspect=image.naturalWidth/image.naturalHeight;
   const width=Math.min(e.air?Math.max(82,e.r*5.55):height*1.42,height*aspect);
   return [width,width/aspect];
 }
-function spriteBaseY(e,height){
-  return e.isStruct?-height*.83:e.air?-height*.68:e.water&&inRiver(e)?-height*.59:-height*.89;
+function waterBlend(e){
+  if(!e.water||e.isStruct)return 0;
+  if(reducedEffects)return Number(inRiver(e));
+  const [left,right]=BRIDGES;
+  const bridgeDepth=Math.min(Math.max(left[0]-e.x,e.x-left[1]),Math.max(right[0]-e.x,e.x-right[1]));
+  const depth=Math.min(bridgeDepth,RIVER-Math.abs(e.y-MID));
+  const progress=clamp((depth+6)/19,0,1);
+  return progress*progress*(3-2*progress);
+}
+function spriteBaseY(e,height,image){
+  const planted=!reducedEffects?window.CombatAnimation?.groundedY(e,image,height):undefined;
+  return planted??(e.isStruct?-height*.83:e.air?-height*.68:-height*(.89-waterBlend(e)*.30));
 }
 function spriteJumpLift(e){return e.jump&&inRiver(e)?8*(1-((e.y-MID)/RIVER)**2):0;}
 function projectileLaunchPoint(e,angle){
   const image=e.isStruct?structureSprites[e.kind]:battleSprite(e.key);
   if(!reducedEffects&&!e.isStruct&&image?.naturalWidth&&window.CombatAnimation){
     const [width,height]=spriteSize(e,image);
-    const socket=window.CombatAnimation.releasePoint(e,image,-width/2,spriteBaseY(e,height),width/image.naturalWidth,G.t);
+    const socket=window.CombatAnimation.releasePoint(e,image,-width/2,spriteBaseY(e,height,image),width/image.naturalWidth,G.t);
     return {x:e.x+e.attackPose.flip*socket.x,y:e.y+socket.y-spriteJumpLift(e)};
   }
   return {x:e.x+Math.cos(angle)*e.r*.42,y:e.y-e.r*(e.isStruct?.95:.65)};
@@ -2045,8 +2061,10 @@ function paintLocomotion(e,hasSprite){
   if(!state||!active||reducedEffects){ctx.restore();return;}
   const {facing,stride,pace}=state,beat=Math.sin(stride);
   ctx.rotate(facing);
-  if(e.water&&inRiver(e)){
+  const water=waterBlend(e);
+  if(water>.01){
     if(pace>.08){
+      ctx.globalAlpha*=water;
       ctx.strokeStyle='#b4f3edbd';ctx.lineWidth=1.5;
       for(const side of [-1,1]){
         ctx.beginPath();ctx.moveTo(-r-11,side*(2+(1+beat)*3));
@@ -2094,7 +2112,7 @@ function paintUnitSprite(e,image,cue){
   const shot=e.attackPose;
   const inRecovery=shot?.prepared&&!e.walkX&&!e.walkY&&G.t-shot.at<(window.CombatAnimation?.recoveryDuration(e)??.24);
   const flip=cue?attackFacing(e,cue.angle):inRecovery?shot.flip:e.motionState?.flip??(e.team===0?1:-1);
-  const y=spriteBaseY(e,height);
+  const y=spriteBaseY(e,height,image);
   const spawnLift=G.t<e.spawnUntil?Math.min(8,(e.spawnUntil-G.t)*12):0;
   const jumpLift=inactive?0:spriteJumpLift(e);
   ctx.save();
@@ -2107,10 +2125,10 @@ function paintUnitSprite(e,image,cue){
   }else ctx.drawImage(image,-width/2,y,width,height);
   ctx.restore();
 }
-function paintWaterline(e,color){
+function paintWaterline(e,color,water){
   const r=Math.max(9,e.r),y=e.y+r*.36;
   const wave=reducedEffects?0:Math.sin(G.t*6+e.id)*2;
-  ctx.save();ctx.globalAlpha=1;
+  ctx.save();ctx.globalAlpha=water;
   ctx.strokeStyle=color.rim;ctx.lineWidth=1.55;
   for(const side of [-1,1]){
     const x=e.x+side*r*.43;
@@ -2144,7 +2162,8 @@ function unitArt(e,frozen,image,cue){
       window.CombatBallistics?.paintEquipment?.(ctx,e,G.t);
       window.CombatMagic?.paintUnitEffect(ctx,e,G.t);
     }
-    if(submerged(e))paintWaterline(e,color);
+    const water=waterBlend(e);
+    if(water>.01)paintWaterline(e,color,water);
   }else{
     ctx.fillStyle=color.dark;unitEmblem(e,r*.7);ctx.fill();ctx.stroke();
   }
@@ -2248,9 +2267,9 @@ function attackReadiness(e){
   const target=e.aimTarget,style=attackStyle(e);
   if(!style||e.asleep||G.t<e.spawnUntil||G.t<e.stunUntil)return null;
   if(e.isStruct&&!e.dmg){
-    const until=e.manaGen?e.manaT:e.summon?e.sumT:e.auraPulseUntil-G.t;
+    const until=e.manaGen?e.manaT:e.summon?e.sumT:e.auraWindupUntil-G.t;
     const window=.32*ATTACK_WINDUP_SCALE;
-    if(until>0&&until<=window)return {style,angle:front(e.team)*Math.PI/2,progress:1-until/window};
+    if(until>0&&until<=window)return {style,angle:front(e.team)*Math.PI/2,progress:1-until/window,duration:window};
     return null;
   }
   if(!target?.alive||e.cd<=0)return null;
@@ -2636,7 +2655,7 @@ function draw(){
       continue;
     }
     const spawning=G.t<e.spawnUntil,sub=submerged(e);
-    ctx.globalAlpha=spawning?0.52:sub?0.68:e.cloneOf?0.58:1;
+    ctx.globalAlpha=spawning?.52:e.cloneOf?.58:1-waterBlend(e)*.32;
     const frozen=G.t<e.stunUntil&&e.stunKind==='ice';
     const cueKey=e.team+':'+e.key;
     const image=(!e.isStruct||e.kind==='building')?battleSprite(e.key):null;

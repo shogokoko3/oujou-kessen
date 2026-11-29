@@ -126,6 +126,18 @@
   z-index: 1;
 }
 .revealCard, .revealReserve { position: absolute; inset: 0; border-radius: 9px; }
+.revealAdvance {
+  position: absolute;
+  inset: -8px -5px;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+.revealAdvance[aria-disabled="true"] { cursor: default; }
+.revealAdvance:focus-visible { outline-offset: 2px; }
 .revealCard {
   transform-style: preserve-3d;
   animation: seal-rise var(--charge-time) cubic-bezier(.22,.65,.26,1) both;
@@ -241,6 +253,7 @@
 #revealRarity { color: rgb(var(--light)); font-size: 12px; font-weight: 750; letter-spacing: .05em; }
 #revealName { color: var(--paper); font-size: clamp(18px,5vw,23px); line-height: 1.15; overflow-wrap: anywhere; }
 #revealGain { color: #e1d4c5; font-size: 12px; }
+#revealHint { color: var(--paper); font-size: 12px; }
 .revealFooter { padding: 8px 12px 12px; background: #1b1d2c; }
 .revealFooter .btn { width: 100%; min-height: 44px; color: #221a20; background: linear-gradient(180deg,var(--paper),rgb(var(--light))); }
 

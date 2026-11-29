@@ -533,7 +533,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 </style>
 <link rel="stylesheet" href="menu-layout.css?v=49">
 <link rel="stylesheet" href="battle-ui.css?v=48">
-<link rel="stylesheet" href="summon-effects.css?v=54">
+<link rel="stylesheet" href="summon-effects.css?v=55">
 </head>
 <body>
 <div id="app">
@@ -3693,10 +3693,10 @@ function tabDeck(el){
   filterDeck();
 }
 const SUMMON_EFFECTS={
-  BR:{label:'ブロンズ',charge:520,turn:440,batchCharge:190,batchTurn:310,hold:350},
-  SR:{label:'シルバー',charge:680,turn:475,batchCharge:220,batchTurn:350,hold:350},
-  GR:{label:'ゴールド',charge:850,turn:530,batchCharge:285,batchTurn:410,hold:390},
-  LE:{label:'レジェンド',charge:1010,turn:600,batchCharge:365,batchTurn:500,hold:455},
+  BR:{label:'ブロンズ',charge:520,turn:440,batchCharge:190,batchTurn:310},
+  SR:{label:'シルバー',charge:680,turn:475,batchCharge:220,batchTurn:350},
+  GR:{label:'ゴールド',charge:850,turn:530,batchCharge:285,batchTurn:410},
+  LE:{label:'レジェンド',charge:1010,turn:600,batchCharge:365,batchTurn:500},
 };
 function summonReward(entry){return entry.isNew?'新規入手':`ソウル +${entry.souls}`;}
 function tabGacha(el){
@@ -3719,29 +3719,31 @@ function tabGacha(el){
   </div>
   <dialog id="summonReveal" aria-labelledby="summonRevealTitle">
     <header class="revealHeader"><h2 id="summonRevealTitle">カード召喚</h2><span id="revealCount"></span></header>
-    <div class="revealStage" aria-hidden="true">
-      <div class="revealHalo"><i></i><i></i></div>
-      <div class="revealBeam"></div>
-      <div class="revealSparks">${Array.from({length:14},(_,index)=>
+    <div class="revealStage">
+      <div class="revealHalo" aria-hidden="true"><i></i><i></i></div>
+      <div class="revealBeam" aria-hidden="true"></div>
+      <div class="revealSparks" aria-hidden="true">${Array.from({length:14},(_,index)=>
         `<i style="--angle:${index*360/14}deg;--distance:${42+index%4*12}px;--lag:${(index%5)*23}ms"></i>`).join('')}</div>
       <div class="revealStack">
-        <span class="revealReserve"></span><span class="revealReserve"></span>
-        <div class="revealCard">
+        <span class="revealReserve" aria-hidden="true"></span><span class="revealReserve" aria-hidden="true"></span>
+        <div class="revealCard" aria-hidden="true">
           <div class="revealBack"><i></i><i></i><i></i></div>
           <div class="revealFront" id="revealArt"></div>
         </div>
+        <button class="revealAdvance" id="revealAdvance" type="button" aria-label="次のカードをめくる" aria-disabled="true" hidden></button>
       </div>
     </div>
     <div class="revealReadout" aria-live="polite" aria-atomic="true">
       <p id="revealSealed">封印を解放中</p>
       <div id="revealReward" hidden>
         <span id="revealRarity"></span><strong id="revealName"></strong><span id="revealGain"></span>
+        <span id="revealHint" aria-hidden="true" hidden>カードをタップして次へ</span>
       </div>
     </div>
     <footer class="revealFooter"><button class="btn" type="button" id="revealResults" autofocus>結果を見る</button></footer>
   </dialog>`;
-  const dialog=$('summonReveal');
-  let revealTimer,previousButton;
+  const dialog=$('summonReveal'),advance=$('revealAdvance'),hint=$('revealHint'),results=$('revealResults');
+  let revealTimer,previousButton,revealIndex;
   function renderSummon(){
     setText('summonPity',`LE確定まで あと${PITY-P.pity}回`);
     $('summonProgress').style.width=`${P.pity/PITY*100}%`;
@@ -3767,8 +3769,14 @@ function tabGacha(el){
   function playReveal(cards,index){
     const entry=cards[index],card=CARDS[entry.k],effect=SUMMON_EFFECTS[card.rarity];
     const batch=cards.length>1;
-    const charge=batch?effect.batchCharge:effect.charge;
-    const turn=batch?effect.batchTurn:effect.turn;
+    const charge=reducedEffects?0:batch?effect.batchCharge:effect.charge;
+    const turn=reducedEffects?0:batch?effect.batchTurn:effect.turn;
+    revealIndex=index;
+    advance.setAttribute('aria-disabled','true');
+    hint.hidden=true;
+    const hasNext=index+1<cards.length;
+    if(!hasNext&&document.activeElement===advance)results.focus({preventScroll:true});
+    advance.hidden=!hasNext;
     dialog.dataset.rarity=card.rarity;
     dialog.dataset.phase='sealed';
     dialog.dataset.reserve=Math.min(2,cards.length-index-1);
@@ -3786,10 +3794,12 @@ function tabGacha(el){
       dialog.dataset.phase='revealed';
       $('revealSealed').hidden=true;
       $('revealReward').hidden=false;
-      if(index+1<cards.length){
+      if(hasNext){
         revealTimer=setTimeout(()=>{
-          if(dialog.isConnected&&dialog.open)playReveal(cards,index+1);
-        },turn+effect.hold);
+          if(!dialog.isConnected||!dialog.open)return;
+          advance.setAttribute('aria-disabled','false');
+          hint.hidden=false;
+        },turn);
       }
     },charge);
   }
@@ -3798,14 +3808,18 @@ function tabGacha(el){
     previousButton=button;
     lastPull=pull(count);
     renderSummon();
-    if(reducedEffects){showResults();return;}
+    if(reducedEffects&&count===1){showResults();return;}
     dialog.dataset.batch=count>1?'multi':'single';
     playReveal(lastPull,0);
     dialog.showModal();
+    if(count>1)advance.focus({preventScroll:true});
   }
   $('pull1').onclick=event=>summon(1,event.currentTarget);
   $('pull10').onclick=event=>summon(10,event.currentTarget);
-  $('revealResults').onclick=()=>dialog.close();
+  advance.onclick=()=>{
+    if(dialog.open&&!advance.hidden&&advance.getAttribute('aria-disabled')==='false')playReveal(lastPull,revealIndex+1);
+  };
+  results.onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>{
     clearTimeout(revealTimer);
     revealTimer=undefined;

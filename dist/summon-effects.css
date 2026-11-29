@@ -19,9 +19,9 @@
 #summonReveal::backdrop { background: #070910d9; }
 #summonReveal[open] { display: grid; }
 #summonReveal [hidden] { display: none; }
-#summonReveal[data-rarity="SR"] { --light: 160 213 248; --paper: #e4f7ff; --turn-time: 475ms; }
-#summonReveal[data-rarity="GR"] { --light: 255 199 99; --paper: #fff0ca; --turn-time: 530ms; }
-#summonReveal[data-rarity="LE"] { --light: 203 161 255; --paper: #f6eaff; --turn-time: 600ms; }
+#summonReveal[data-rarity="SR"] { --light: 160 213 248; --paper: #e4f7ff; }
+#summonReveal[data-rarity="GR"] { --light: 255 199 99; --paper: #fff0ca; }
+#summonReveal[data-rarity="LE"] { --light: 203 161 255; --paper: #f6eaff; }
 
 .revealHeader {
   display: flex;
@@ -148,6 +148,7 @@
   animation: seal-stack var(--charge-time) ease-out both;
 }
 [data-batch="multi"] .revealReserve + .revealReserve { --splay: 1; }
+[data-reserve="0"] .revealReserve, [data-reserve="1"] .revealReserve + .revealReserve { display: none; }
 .revealBack, .revealFront {
   position: absolute;
   inset: 0;
@@ -297,7 +298,7 @@
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .resultsRevealed [data-result-card] { animation: reveal-copy 310ms calc(var(--reveal-order) * 27ms) both; }
+  .resultsRevealed [data-result-card] { animation: reveal-copy 310ms both; }
 }
 @media (prefers-reduced-motion: reduce) {
   #summonReveal * { animation-duration: 1ms !important; animation-delay: 0ms !important; }

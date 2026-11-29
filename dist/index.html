@@ -533,7 +533,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 </style>
 <link rel="stylesheet" href="menu-layout.css?v=49">
 <link rel="stylesheet" href="battle-ui.css?v=48">
-<link rel="stylesheet" href="summon-effects.css?v=53">
+<link rel="stylesheet" href="summon-effects.css?v=54">
 </head>
 <body>
 <div id="app">
@@ -3693,8 +3693,10 @@ function tabDeck(el){
   filterDeck();
 }
 const SUMMON_EFFECTS={
-  BR:{label:'ブロンズ',charge:520}, SR:{label:'シルバー',charge:680},
-  GR:{label:'ゴールド',charge:850}, LE:{label:'レジェンド',charge:1010},
+  BR:{label:'ブロンズ',charge:520,turn:440,batchCharge:190,batchTurn:310,hold:350},
+  SR:{label:'シルバー',charge:680,turn:475,batchCharge:220,batchTurn:350,hold:350},
+  GR:{label:'ゴールド',charge:850,turn:530,batchCharge:285,batchTurn:410,hold:390},
+  LE:{label:'レジェンド',charge:1010,turn:600,batchCharge:365,batchTurn:500,hold:455},
 };
 function summonReward(entry){return entry.isNew?'新規入手':`ソウル +${entry.souls}`;}
 function tabGacha(el){
@@ -3751,16 +3753,45 @@ function tabGacha(el){
     const newCount=lastPull.filter(entry=>entry.isNew).length;
     const souls=lastPull.reduce((total,entry)=>total+(entry.souls||0),0);
     setText('pullStatus',`${lastPull.length}枚 · 新規 ${newCount}枚 · ソウル +${souls}`);
-    $('pullCards').innerHTML=`<div class="grid pullCards ${lastPull.length===1?'single':''}">${lastPull.map((o,index)=>{
+    $('pullCards').innerHTML=`<div class="grid pullCards ${lastPull.length===1?'single':''}">${lastPull.map(o=>{
       const c=CARDS[o.k];
-      return `<button type="button" class="cc b-${c.rarity}" data-result-card="${o.k}" style="--reveal-order:${index}">${cardMetrics(c.cost,P.cards[o.k].lv)}${cardPortrait(c)}<span class="nm">${c.name}</span><span class="meta"><b class="r-${c.rarity}">${c.rarity}</b> · ${summonReward(o)}</span></button>`;
+      return `<button type="button" class="cc b-${c.rarity}" data-result-card="${o.k}">${cardMetrics(c.cost,P.cards[o.k].lv)}${cardPortrait(c)}<span class="nm">${c.name}</span><span class="meta"><b class="r-${c.rarity}">${c.rarity}</b> · ${summonReward(o)}</span></button>`;
     }).join('')}</div>`;
   }
   function showResults(){
     if(!el.isConnected)return;
-    $('pullCards').firstElementChild?.classList.add('resultsRevealed');
+    $('pullCards').querySelector('.single')?.classList.add('resultsRevealed');
     $('pullOut').scrollIntoView({block:'start'});
     previousButton?.focus({preventScroll:true});
+  }
+  function playReveal(cards,index){
+    const entry=cards[index],card=CARDS[entry.k],effect=SUMMON_EFFECTS[card.rarity];
+    const batch=cards.length>1;
+    const charge=batch?effect.batchCharge:effect.charge;
+    const turn=batch?effect.batchTurn:effect.turn;
+    dialog.dataset.rarity=card.rarity;
+    dialog.dataset.phase='sealed';
+    dialog.dataset.reserve=Math.min(2,cards.length-index-1);
+    dialog.style.setProperty('--charge-time',`${charge}ms`);
+    dialog.style.setProperty('--turn-time',`${turn}ms`);
+    setText('revealCount',batch?`${index+1} / ${cards.length}枚`:'1枚');
+    $('revealArt').innerHTML=cardPortrait(card);
+    setText('revealRarity',`${card.rarity} · ${effect.label}`);
+    setText('revealName',card.name);
+    setText('revealGain',summonReward(entry));
+    $('revealSealed').hidden=false;
+    $('revealReward').hidden=true;
+    revealTimer=setTimeout(()=>{
+      if(!dialog.isConnected||!dialog.open)return;
+      dialog.dataset.phase='revealed';
+      $('revealSealed').hidden=true;
+      $('revealReward').hidden=false;
+      if(index+1<cards.length){
+        revealTimer=setTimeout(()=>{
+          if(dialog.isConnected&&dialog.open)playReveal(cards,index+1);
+        },turn+effect.hold);
+      }
+    },charge);
   }
   function summon(count,button){
     if(dialog.open||revealTimer!==undefined)return;
@@ -3768,29 +3799,9 @@ function tabGacha(el){
     lastPull=pull(count);
     renderSummon();
     if(reducedEffects){showResults();return;}
-    const featured=lastPull.reduce((best,entry)=>{
-      const rank=RARITIES.indexOf(CARDS[entry.k].rarity),bestRank=RARITIES.indexOf(CARDS[best.k].rarity);
-      return rank>bestRank||(rank===bestRank&&entry.isNew&&!best.isNew)?entry:best;
-    });
-    const card=CARDS[featured.k],effect=SUMMON_EFFECTS[card.rarity];
-    dialog.dataset.rarity=card.rarity;
     dialog.dataset.batch=count>1?'multi':'single';
-    dialog.dataset.phase='sealed';
-    dialog.style.setProperty('--charge-time',`${effect.charge}ms`);
-    setText('revealCount',`${count}枚`);
-    $('revealArt').innerHTML=cardPortrait(card);
-    setText('revealRarity',`${card.rarity} · ${effect.label}`);
-    setText('revealName',card.name);
-    setText('revealGain',summonReward(featured));
-    $('revealSealed').hidden=false;
-    $('revealReward').hidden=true;
+    playReveal(lastPull,0);
     dialog.showModal();
-    revealTimer=setTimeout(()=>{
-      if(!dialog.isConnected||!dialog.open)return;
-      dialog.dataset.phase='revealed';
-      $('revealSealed').hidden=true;
-      $('revealReward').hidden=false;
-    },effect.charge);
   }
   $('pull1').onclick=event=>summon(1,event.currentTarget);
   $('pull10').onclick=event=>summon(10,event.currentTarget);

@@ -166,16 +166,45 @@
   const heavyFeet = new Set(['blackunit','bomb','brute','earthgiant','golem','ironwall','oneeye','redmech','underking','whiteunit']);
   const lightFeet = new Set(['goblin','spearimp','skeletons','skel1','skel3','shadow','ninjamaster','interceptor']);
   const gaits = {
-    foot: { reach:.105, lift:.075, body:.018, support:.58 }, light: { reach:.125, lift:.10, body:.026, support:.50 },
-    heavy: { reach:.075, lift:.041, body:.013, support:.66 }, mount: { reach:.13, lift:.072, body:.022, support:.51 },
+    foot:[.105,.075,.58,1,.018,.09], light:[.125,.10,.52,1.12,.023,.12],
+    heavy:[.075,.041,.68,.84,.015,.045], mount:[.13,.072,.55,1,.024,.026],
   };
+  // Reach and lift relative to the sprite, stance fraction, cadence, body rise, arm swing.
   const individualGaits = {
-    goblin:{reach:.159,lift:.137,body:.032,support:.47},
-    spearimp:{reach:.148,lift:.115,body:.027,support:.53},
-    skeletons:{reach:.157,lift:.131,body:.019,support:.57},
-    skel1:{reach:.165,lift:.142,body:.021,support:.56},
-    skel3:{reach:.146,lift:.119,body:.018,support:.61},
-    wolves:{reach:.156,lift:.119,body:.025,support:.49},
+    archer:[.09,.054,.64,.93,.011,.026], arkprincess:[.098,.063,.61,.96,.014,.041],
+    beauty:[.102,.080,.59,.95,.017,.066], blackunit:[.093,.047,.65,.86,.018,.039],
+    bomb:[.082,.064,.62,1.07,.024,.021], brute:[.116,.064,.65,.79,.029,.076],
+    centaur:[.125,.087,.51,.94,.028,.038], chained:[.094,.057,.70,.83,.020,.061],
+    chargemage:[.082,.041,.68,.98,.012,.021], commander:[.107,.062,.65,.98,.016,.044],
+    crimsonblade:[.111,.079,.56,1.04,.024,.097], crimsonqueen:[.084,.049,.65,.89,.013,.045],
+    demon:[.129,.100,.55,.88,.024,.064], demonblade:[.106,.073,.59,.96,.021,.084],
+    earthgiant:[.102,.048,.75,.73,.034,.040], firedrake:[.107,.068,.64,.82,.025,.032],
+    flagmaiden:[.091,.053,.64,.98,.012,.030], goblin:[.146,.110,.47,1.23,.031,.139],
+    golem:[.092,.042,.73,.76,.028,.046], gunner:[.079,.049,.71,.88,.014,.020],
+    harvestblade:[.112,.083,.61,.94,.018,.086], interceptor:[.133,.119,.48,1.19,.016,.102],
+    ironwall:[.072,.033,.75,.81,.015,.023], knight:[.109,.071,.61,1,.019,.077],
+    mandrake:[.081,.067,.62,1.08,.017,.062], miasma:[.085,.038,.73,.78,.012,.034],
+    moonhunter:[.092,.061,.62,.90,.019,.022], necro:[.083,.049,.70,.87,.011,.045],
+    nightqueen:[.100,.065,.62,.94,.017,.052], ninjamaster:[.128,.056,.48,1.11,.010,.068],
+    oneeye:[.106,.073,.66,.81,.027,.073], paladin:[.092,.051,.67,.88,.014,.032],
+    pigpal:[.102,.109,.51,1.17,.038,.035], priestess:[.077,.040,.69,.95,.010,.039],
+    ranger:[.104,.069,.58,1.05,.016,.040], redmech:[.100,.048,.68,.80,.023,.031],
+    rider:[.142,.094,.52,1.12,.034,.026], rideronfoot:[.115,.067,.60,.97,.016,.063],
+    shadow:[.117,.057,.54,1.15,.010,.075], shieldrider:[.116,.067,.63,.92,.021,.019],
+    skel1:[.145,.107,.56,1.13,.014,.107], skel3:[.121,.080,.66,.95,.019,.082],
+    skeletons:[.136,.093,.59,1.22,.015,.113], sleeper:[.090,.041,.72,.78,.024,.039],
+    snowhealer:[.081,.052,.65,.94,.012,.034], sorcerer:[.087,.052,.63,.90,.016,.046],
+    spearimp:[.132,.092,.55,1.14,.023,.067], summoner:[.082,.044,.71,.84,.013,.036],
+    tigers:[.131,.088,.51,1.13,.022,.103], trident:[.106,.059,.65,.93,.017,.054],
+    twinblade:[.126,.084,.52,1.08,.019,.098], underking:[.091,.042,.74,.75,.024,.027],
+    valkyrie:[.112,.070,.60,.99,.016,.073], wargoddess:[.109,.068,.59,.98,.014,.055],
+    whitemech:[.123,.087,.58,1.05,.019,.029], whiteunit:[.097,.058,.66,.86,.017,.040],
+    wolves:[.138,.098,.48,1.16,.020,.104],
+  };
+  // A mount's legs touch down in a deliberate order. Trotting and bounding use different beats.
+  const hoofFalls = {
+    centaur:[0,.52,.20], commander:[0,.53], firedrake:[0,.54,.29], pigpal:[0,.24,.50],
+    rider:[0,.24,.46], shieldrider:[0,.54,.24], whitemech:[0,.48,.27],
   };
   const clips = {
     swing: [-.35,.55,.035,.29], chop: [-.53,.62,.022,.35], jab: [-.10,.13,.105,.25],
@@ -194,6 +223,24 @@
     heavymech:'gun', scoutunit:'gun', whiteunit:'gun', chargemage:'cast', sorcerer:'cast',
     dragon:'breath', firedrake:'breath', dragonking:'breath', beamdrake:'breath',
     goblin:'flick', skeletons:'thrust', skel1:'thrust', wolves:'flick',
+  };
+  // Follow-through, follow-through span, body tilt at contact, and when the lead foot resets.
+  const recoveries = {
+    swing:[.14,.38,.052,.31], chop:[.10,.47,.071,.46], jab:[-.074,.29,.047,.20],
+    flick:[-.065,.21,.034,.16], thrust:[-.066,.31,.055,.25], arrow:[-.060,.33,.021,.33],
+    throw:[.104,.43,.049,.32], gun:[-.116,.35,-.053,.43], cast:[.081,.44,.031,.39], breath:[.063,.56,.042,.48],
+  };
+  const recoveryByActor = {
+    archer:[-.042,.34,.017,.30], ranger:[-.085,.24,.015,.18], moonhunter:[-.033,.45,.025,.39],
+    knight:[.163,.34,.054,.29], valkyrie:[.22,.51,.038,.33], twinblade:[.136,.29,.032,.22],
+    spearimp:[.14,.36,.063,.23], skel1:[-.09,.22,.043,.17], skel3:[.107,.45,.066,.39],
+    skeletons:[-.095,.31,.043,.22], goblin:[-.108,.23,.057,.15], ironwall:[.029,.51,.027,.50],
+    golem:[.058,.50,.074,.50], earthgiant:[.087,.57,.091,.55], gunner:[-.209,.43,-.095,.51],
+    cannon:[-.24,.48,0,0], redmech:[-.117,.33,-.044,.38], heavymech:[-.20,.46,-.063,.45],
+    rider:[.089,.31,.065,.22], shieldrider:[.044,.42,.025,.36], whitemech:[-.066,.29,.046,.23],
+    firedrake:[.069,.51,.035,.43], dragon:[.068,.50,.042,.38], dragonking:[.083,.65,.058,.50],
+    beamdrake:[-.074,.31,.027,.35], harpy:[-.066,.26,.059,.22], phoenix:[.092,.43,.044,.24],
+    kraken:[.106,.61,.031,.46], mermaid:[-.069,.37,.027,.32], selkie:[.047,.46,.025,.39],
   };
   // Windup and contact angles relative to the action, then strike and recovery in seconds.
   const phrasing = {
@@ -235,6 +282,10 @@
     phoenix:[8.8,.33], skyvalk:[9.2,.25], soulchooser:[6.9,.20],
   };
   const swimRhythm = {kraken:[5.3,.21],mermaid:[8.2,.28],selkie:[6.6,.23],siren:[6.2,.26],songmaid:[5.9,.24]};
+  const hoverRhythm = {
+    bride:[4.7,.12,.020], deathmage:[5.1,.11,.026], demonform:[6.7,.17,.020], heavymech:[5.6,.045,.009],
+    lovegoddess:[4.9,.065,.023], scoutunit:[9.4,.05,.012], spirit:[7.2,.13,.029], spiritgirl:[7.8,.14,.025],
+  };
   const leaps = {bomb:.10,bride:.10,goblin:.054,interceptor:.15,oneeye:.08,pigpal:.15,wolves:.12};
   const bowHands = {archer:[40,42,27,41,7],ranger:[45,44,32,43,7],moonhunter:[43,36,26,36,8]};
   const shotSockets = {
@@ -246,7 +297,7 @@
 
   const rigs = new WeakMap();
   const actionStates = new WeakMap();
-  const relaxed = Object.freeze({rotation:0,reach:0,body:0,air:0});
+  const relaxed = Object.freeze({rotation:0,reach:0,body:0,air:0,tilt:0,brace:0,stepLift:0});
   const point = (x, y) => ({x,y});
   const rotate = (v, angle) => point(v.x * Math.cos(angle) - v.y * Math.sin(angle), v.x * Math.sin(angle) + v.y * Math.cos(angle));
   const between = (a, b) => point(b.x-a.x,b.y-a.y);
@@ -407,31 +458,46 @@
     drawPart(ctx,lower,turn(angle(shin),angle(ankle)),knee.x-thigh.x,knee.y-thigh.y);
   }
 
+  function actionType(entity,style) {
+    return attacksByActor[entity.key]||travelClips[style?.travel]||(entity.proj?'cast':'swing');
+  }
+
+  function recoveryDuration(entity,type=actionType(entity,entity.attackPose?.style)) {
+    const baseDuration=phrasing[entity.key]?.[3]??clips[type][3];
+    return Math.min(baseDuration/PLAYBACK_RATE,entity.atk>0?entity.atk*.94:Infinity);
+  }
+
   function actionClip(entity, cue, time, start) {
     const attack=entity.attackPose;
     const age=attack?time-attack.at:Infinity;
     const style=cue?.style??attack?.style;
     if(!style)return relaxed;
     const travel=style.travel;
-    const clip=attacksByActor[entity.key]||travelClips[travel]||(entity.proj?'cast':'swing');
-    const [loaded,contact,forward,defaultDuration]=clips[clip];
-    const [windupWeight,strikeWeight,strokeTime,baseDuration]=phrasing[entity.key]||[1,1,.074,defaultDuration];
-    // Give the return more time while keeping a quick strike close to the actual hit.
-    const duration=Math.min(baseDuration/PLAYBACK_RATE,entity.atk>0?entity.atk*.94:Infinity);
+    const type=actionType(entity,style);
+    const [loaded,contact,forward]=clips[type];
+    const [windupWeight,strikeWeight,strokeTime]=phrasing[entity.key]||[1,1,.074];
+    const [followAngle,followSpan,contactTilt,footSet]=recoveryByActor[entity.key]||recoveries[type];
+    const duration=recoveryDuration(entity,type);
     const contactTime=Math.min(strokeTime/Math.sqrt(PLAYBACK_RATE),duration*.6);
     const loadAngle=loaded*windupWeight, contactAngle=contact*strikeWeight;
     const contactReach=forward*strikeWeight, leap=leaps[entity.key]||0;
+    const contactBody=type==='chop'?.026:type==='gun'?.014:type==='arrow'?.002:-.012;
     let recovery=relaxed;
     if(age>=0&&age<duration){
       const startRecovery=attack.prepared?0:contactTime;
       const strike=attack.prepared?1:smooth(clamp(age/contactTime,0,1));
-      const settle=smooth(clamp((age-startRecovery)/(duration-startRecovery),0,1));
-      const second=travel==='double'?Math.sin(settle*TAU)*.16:0;
-      const air=leap*(attack.prepared?1-settle:Math.sin(Math.PI*age/duration));
+      const timeBack=clamp((age-startRecovery)/(duration-startRecovery),0,1);
+      const settle=smooth(timeBack);
+      const follow=Math.sin(Math.PI*clamp(timeBack/followSpan,0,1))**2*followAngle;
+      const second=travel==='double'?Math.sin(settle*TAU)*.12:0;
+      const putFoot=clamp((timeBack-footSet)/(.90-footSet),0,1);
+      const air=leap*(attack.prepared?1-smooth(Math.min(1,timeBack/.46)):Math.sin(Math.PI*age/duration));
       recovery={
-        rotation:(start.rotation+(contactAngle-start.rotation)*strike+second)*(1-settle),
-        reach:(start.reach+(contactReach-start.reach)*strike)*(1-settle),
-        body:(start.body+(-.012-start.body)*strike)*(1-settle),air,
+        rotation:(start.rotation+(contactAngle-start.rotation)*strike+second)*(1-settle)+follow,
+        reach:(start.reach+(contactReach-start.reach)*strike)*(1-settle)+Math.abs(follow)*(forward<0?-.21:.12),
+        body:(start.body+(contactBody-start.body)*strike)*(1-settle)+Math.abs(follow)*.095,air,
+        tilt:(start.tilt+(contactTilt-start.tilt)*strike)*(1-settle)+follow*.34,
+        brace:strike*(1-smooth(putFoot)),stepLift:strike*Math.sin(Math.PI*putFoot)**2,
       };
     }
     if(!cue)return recovery;
@@ -441,8 +507,11 @@
     return {
       rotation:(recovery.rotation*(1-load)+loadAngle*load)*(1-strike)+contactAngle*strike,
       reach:(recovery.reach*(1-load)-.024*load)*(1-strike)+contactReach*strike,
-      body:(recovery.body*(1-load)+.015*load)*(1-strike)-.012*strike,
+      body:(recovery.body*(1-load)+.015*load)*(1-strike)+contactBody*strike,
       air:recovery.air*(1-load)+leap*strike,
+      tilt:(recovery.tilt*(1-load)-contactTilt*.4*load)*(1-strike)+contactTilt*strike,
+      brace:recovery.brace*(1-load)+load,
+      stepLift:recovery.stepLift*(1-load),
     };
   }
 
@@ -455,8 +524,9 @@
     if(pose===relaxed&&recent){
       const factor=Math.exp(-(time-previous.time)*22*PLAYBACK_RATE);
       const last=previous.pose;
-      if(Math.abs(last.rotation)+Math.abs(last.reach)+Math.abs(last.body)>.002){
-        pose={rotation:last.rotation*factor,reach:last.reach*factor,body:last.body*factor,air:0};
+      if(Math.abs(last.rotation)+Math.abs(last.reach)+Math.abs(last.body)+last.brace>.002){
+        pose={rotation:last.rotation*factor,reach:last.reach*factor,body:last.body*factor,air:last.air*factor,
+          tilt:last.tilt*factor,brace:last.brace*factor,stepLift:last.stepLift*factor};
       }
     }
     actionStates.set(entity,{attack,pose,start,time});
@@ -464,66 +534,98 @@
   }
 
   function motionPhase(entity,time) {
-    const rhythm=flightRhythm[entity.key]||swimRhythm[entity.key];
+    const rhythm=flightRhythm[entity.key]||swimRhythm[entity.key]||hoverRhythm[entity.key];
     return time*(rhythm?.[0]??6)*PLAYBACK_RATE+entity.id*.69;
   }
 
-  function motionOffsets(rig,entity,time,cue,clip){
+  function strideRate(entity) {
+    const rate=entity.air?.17:entity.water?.27:entity.r>=15?.22:.4;
+    return rate*(individualGaits[entity.key]?.[3]??1);
+  }
+
+  function motionOffsets(rig,entity,time,clip){
     const {role,bounds}=rig;
     const gait=individualGaits[entity.key]||gaits[role];
     const stride=entity.motionState?.stride||0;
-    const planted=entity.attackPose?.prepared&&time-entity.attackPose.at<.09;
-    const pace=(entity.motionState?.pace||0)*(cue?1-smooth(cue.progress):planted?0:1);
+    const moving=entity.motionState?.pace||0;
+    const pace=moving*(1-clip.brace);
+    const stance=clip.brace*(1-moving*.64);
     const beat=motionPhase(entity,time);
-    const legBody=gait?-(Math.sin(stride)**2)*gait.body*pace:0;
-    const float=role==='flight'?-Math.cos(beat)*.036:role==='hover'?-.025*Math.cos(beat):0;
+    const legBody=gait?-gait[4]*Math.cos(stride*2-.45)*pace:0;
+    const float=role==='flight'?-Math.cos(beat)*(.030+.012*moving)*(1-stance*.30):
+      role==='hover'?-(hoverRhythm[entity.key]?.[2]??.023)*Math.cos(beat)*(1-stance*.23):0;
     const bodyY=bounds.height*(legBody+float+clip.body);
     const bodyX=role==='tower'?0:bounds.width*clip.reach*.43;
-    const armSwing=gait&&role!=='mount'?Math.sin(stride+.7)*pace*.10:0;
+    const armSwing=gait?Math.sin(stride+.7)*pace*gait[5]:0;
     const drift=role==='swim'?Math.sin(beat+.5)*.07:0;
-    return {gait,stride,pace,beat,bodyX,bodyY,armAngle:clip.rotation+armSwing+drift,
+    const tilt=role==='tower'?0:clip.tilt+(gait?Math.sin(stride+.5)*pace*gait[4]*1.7:moving*.045);
+    return {gait,stride,pace,stance,beat,bodyX,bodyY,tilt,armAngle:clip.rotation+armSwing+drift,
       recoil:role==='tower'?clip.reach*bounds.width*.3:0};
+  }
+
+  function bodyPivot(bounds) {
+    return point(bounds.left+bounds.width*.50,bounds.top+bounds.height*.64);
+  }
+
+  function footOffset(entity,index,motion,clip,bounds) {
+    const {gait,stride,pace,stance}=motion;
+    const [reach,lift,support]=gait;
+    const phase=hoofFalls[entity.key]?.[index]??index*.5;
+    const cycle=(stride/TAU+phase)%1;
+    const swing=clamp((cycle-support)/(1-support),0,1);
+    // The sole moves backward at a steady rate while planted. The swing has a soft lift and landing.
+    const sweep=1-2*Math.min(1,cycle/support)+2*smooth(swing);
+    const facing=entity.motionState?.facing??0;
+    const spread=(.62+.38*Math.abs(Math.cos(facing)))*reach*bounds.width;
+    const lead=index!==0;
+    const step=clip.stepLift*(1-pace);
+    return point(spread*(sweep*pace+(lead?.45:-.20)*stance),
+      reach*bounds.width*Math.sin(facing)*sweep*pace*.26-
+      bounds.height*lift*(Math.sin(Math.PI*swing)**2*pace+step*(lead?.53:.11)));
   }
 
   function releasePoint(entity,image,x,y,scale,time){
     const rig=prepare(entity,image), {bounds,action}=rig;
     const clip=actionClip(entity,null,time,relaxed);
-    const {bodyX,bodyY,armAngle,recoil}=motionOffsets(rig,entity,time,null,clip);
+    const {bodyX,bodyY,armAngle,recoil,tilt}=motionOffsets(rig,entity,time,clip);
     const coords=shotSockets[entity.key];
     const muzzle=coords?point(bounds.left+bounds.width*coords[0]/100,bounds.top+bounds.height*coords[1]/100):action.end;
     const offset=rotate(between(action.start,muzzle),armAngle);
-    return point(x+(bodyX+action.start.x+recoil+offset.x)*scale,
-      y+(bodyY-bounds.height*clip.air+action.start.y+offset.y)*scale);
+    const pivot=bodyPivot(bounds);
+    const tip=rotate(between(pivot,point(action.start.x+recoil+offset.x,action.start.y+offset.y)),tilt);
+    return point(x+(bodyX+pivot.x+tip.x)*scale,y+(bodyY-bounds.height*clip.air+pivot.y+tip.y)*scale);
   }
 
   function paint(ctx, entity, image, x, y, scale, time, cue) {
     const rig=prepare(entity,image), {role,bounds,action}=rig;
-    const amplitude=(flightRhythm[entity.key]||swimRhythm[entity.key])?.[1]??.14;
+    const amplitude=(flightRhythm[entity.key]||swimRhythm[entity.key]||hoverRhythm[entity.key])?.[1]??.14;
     const clip=actionPose(entity,cue,time);
-    const {gait,stride,pace,beat,bodyX,bodyY,armAngle,recoil}=motionOffsets(rig,entity,time,cue,clip);
-    if(gait&&pace<.006&&clip.rotation===0&&clip.air===0){
+    const motion=motionOffsets(rig,entity,time,clip);
+    const {gait,stride,pace,stance,beat,bodyX,bodyY,armAngle,recoil,tilt}=motion;
+    if(gait&&pace<.004&&clip===relaxed){
       ctx.drawImage(image,x,y,image.naturalWidth*scale,image.naturalHeight*scale);
       return;
     }
     ctx.save();
     ctx.translate(x+bodyX*scale,y+(bodyY-bounds.height*clip.air)*scale);
     ctx.scale(scale,scale);
+    const pivot=bodyPivot(bounds);
+    ctx.translate(pivot.x,pivot.y);ctx.rotate(tilt);ctx.translate(-pivot.x,-pivot.y);
     for(const [index,tail] of rig.tails.entries()){
-      const sweep=role==='swim'?amplitude:role==='mount'?.12:.13;
-      drawPart(ctx,tail,Math.sin((gait?stride:beat)-index*.85)*sweep*(gait ? .6+.4*pace : 1));
+      const sweep=role==='mount'?.12:amplitude;
+      drawPart(ctx,tail,Math.sin((gait?stride:beat)-index*.85)*sweep*(gait ? .16+.84*pace : 1)-tilt*.95);
     }
     for(const [index,wing] of rig.wings.entries()){
       const side=wing.end.x>=wing.start.x?1:-1;
-      drawPart(ctx,wing,side*Math.sin(beat-index*.48)*amplitude);
+      const feather=Math.sin(beat-index*.48)*amplitude*(1-stance*.43)-stance*amplitude*.46;
+      drawPart(ctx,wing,side*feather);
     }
-    for(const [index,leg] of rig.legs.entries()){
-      const offset=index===1?.5:index*.24;
-      const cycle=(stride/TAU+offset)%1;
-      const recovery=clamp((cycle-gait.support)/(1-gait.support),0,1);
-      const offsetX=1-2*smooth(Math.min(1,cycle/gait.support))+2*smooth(recovery);
-      const reach=offsetX*gait.reach*bounds.width*pace;
-      const lift=Math.sin(Math.PI*recovery)*gait.lift*bounds.height*pace;
-      drawLeg(ctx,leg,reach-bodyX,-lift-bodyY);
+    for(let index=rig.legs.length-1;index>=0;index--){
+      const leg=rig.legs[index];
+      const foot=leg.lower.end;
+      const step=footOffset(entity,index,motion,clip,bounds);
+      const local=rotate(between(pivot,point(foot.x+step.x-bodyX,foot.y+step.y-bodyY)),-tilt);
+      drawLeg(ctx,leg,pivot.x+local.x-foot.x,pivot.y+local.y-foot.y);
     }
     ctx.drawImage(rig.body,0,0);
     drawPart(ctx,action,armAngle,recoil);
@@ -533,5 +635,5 @@
     ctx.restore();
   }
 
-  window.CombatAnimation=Object.freeze({paint,motionPhase,releasePoint});
+  window.CombatAnimation=Object.freeze({paint,motionPhase,releasePoint,strideRate,recoveryDuration});
 })();

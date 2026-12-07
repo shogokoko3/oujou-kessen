@@ -2,6 +2,10 @@
 
 砦を壊して本陣を攻める、AIと1対1で遊べるリアルタイムカード対戦の試作です。『サーヴァント オブ スローンズ』の仕組みを参考に、カード名・絵・世界観を独自に制作しています。
 
+## Unity版
+
+[UnityプロジェクトとWindowsビルド手順](Unity-Battle-Prototype/README.md)を追加しました。Unity 6.3.29f1で開けます。タイトルからホームに進み、剣士・弓兵・鉄壁の巨兵を使ってAI対戦を遊べます。
+
 ## 遊び方
 
 - [スマホ用の公開版](https://oujou-kessen-mobile.shogokoko3.chatgpt.site/)をブラウザーで開くと遊べます。

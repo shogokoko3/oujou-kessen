@@ -1,0 +1,11 @@
+Library/
+Temp/
+Obj/
+Logs/
+UserSettings/
+Build/
+.vs/
+*.csproj
+*.sln
+unity-benchmark.json
+unity-comparison.png

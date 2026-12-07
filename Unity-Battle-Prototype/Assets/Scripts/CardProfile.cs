@@ -48,8 +48,18 @@ namespace Oujou.Comparison
         public DeckCard[] cards;
         public LordCard[] lords;
         public SpellFilm[] effects;
-        public static DeckLibrary Load() => JsonUtility.FromJson<DeckLibrary>(
-            Resources.Load<TextAsset>("Comparison/Deck/catalog").text);
+        public static DeckLibrary Load()
+        {
+            var library = JsonUtility.FromJson<DeckLibrary>(
+                Resources.Load<TextAsset>("Comparison/Deck/catalog").text);
+            foreach (var card in library.cards)
+            {
+                // JsonUtility can create an empty inline object for a missing field.
+                if (card.type == "spell") card.fighter = null;
+                else card.spell = null;
+            }
+            return library;
+        }
         public DeckCard Card(string key) => Array.Find(cards, c => c.key == key);
         public LordCard Lord(string key) => Array.Find(lords, c => c.key == key);
     }

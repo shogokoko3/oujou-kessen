@@ -433,11 +433,23 @@ namespace Oujou.Comparison
             ExecuteEvents.Execute(handCards[2].gameObject, pointer, ExecuteEvents.beginDragHandler);
             ExecuteEvents.Execute(handCards[2].gameObject, pointer, ExecuteEvents.endDragHandler);
             if (arena.ManualDeployments != 2) { Fail(folder, "Tap and drag deployment were not both registered"); yield break; }
+            int spawned = 0;
+            foreach (Arena.Actor actor in arena.Match.Actors)
+                if (actor.Team == 0 && !actor.Fort) spawned++;
+            if (spawned != 4) { Fail(folder, "Knight and three goblins did not appear on the board"); yield break; }
 
             yield return new WaitForSecondsRealtime(9f);
             if (arena.Match.Hits < 1) { Fail(folder, "No hits in the live AI match"); yield break; }
             int hits = arena.Match.Hits;
             yield return Capture(folder, "07-battle");
+            handCards[0].onClick.Invoke();
+            pointer.position = enemy;
+            ExecuteEvents.Execute(arenaBoard.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+            if (arena.ManualDeployments != 3 || arena.Match.Casts.Count != 1 || arena.Match.Casts[0].Key != "fireball")
+            {
+                Fail(folder, "The spell in the rotated hand did not cast on the enemy side");
+                yield break;
+            }
             pauseButton.onClick.Invoke();
             float elapsed = arena.Match.Elapsed;
             yield return new WaitForSecondsRealtime(.2f);

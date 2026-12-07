@@ -55,6 +55,23 @@ namespace Oujou.Comparison
             BuildWindows(GameSceneBuilder.ScenePath, "Build/UnityEdition/OujouKessen.exe", "Oujou Kessen");
         }
 
+        [MenuItem("王城決戦/スマホ試遊用Webビルド")]
+        public static void MobileWeb()
+        {
+            GameSceneBuilder.Ensure();
+            string target = Path.GetFullPath(Environment.GetEnvironmentVariable("OUJOU_WEB_OUTPUT") ?? "Build/MobileWeb");
+            PlayerSettings.companyName = "Oujou Kessen";
+            PlayerSettings.productName = "王城決戦";
+            PlayerSettings.WebGL.template = "PROJECT:PhonePreview";
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            BuildReport report = BuildPipeline.BuildPlayer(new[] { GameSceneBuilder.ScenePath }, target,
+                BuildTarget.WebGL, BuildOptions.None);
+            if (report.summary.result != BuildResult.Succeeded)
+                throw new InvalidOperationException("Unity Web build " + report.summary.result);
+            Debug.Log("Mobile Web build created at " + target);
+        }
+
         static void BuildWindows(string scene, string path, string product)
         {
             PlayerSettings.companyName = "Oujou Kessen";

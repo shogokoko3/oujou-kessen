@@ -12,7 +12,17 @@ namespace Oujou.Comparison
         public int tile, columns, height, walkFrames, attackFrames, perDirection;
         public float anchorX, anchorY, zoom, walkRate, windup, recovery;
         public float speed, hp, damage, range, cooldown, radius;
-        public bool projectile;
+        public int count;
+        public float splash, life, waterRange;
+        public bool projectile, hitsAir, air, water, building, buildingsOnly;
+
+        public FighterSpec AtLevel(int level)
+        {
+            var result = (FighterSpec)MemberwiseClone();
+            result.hp *= CardProfile.Scale(level);
+            result.damage *= CardProfile.Scale(level);
+            return result;
+        }
     }
 
     [Serializable]
@@ -21,7 +31,7 @@ namespace Oujou.Comparison
         public FighterSpec[] characters;
     }
 
-    public sealed class Arena
+    public sealed partial class Arena
     {
         public const float Width = 400, Height = 700, Mid = 350;
         public const float Step = 1f / 60f;
@@ -34,11 +44,16 @@ namespace Oujou.Comparison
             public float HP, Distance, Cooldown, AttackAge = -1, HitFlash;
             public float ApproachDistance = float.PositiveInfinity;
             public Vector2 HitDirection;
+            public Vector2 Knockback;
+            public float StunnedUntil, HasteUntil, Haste, WardUntil, Ward, Shield, Expiry;
+            public bool HasteAttack;
             public bool Walking, Core, Fort;
             public bool Alive => HP > 0;
+            public bool Building => Fort || Spec.building;
+            public bool Submerged => !Fort && Spec.water && Math.Abs(Position.Y - Mid) < 21;
             public float Radius => Fort ? (Core ? 22 : 17) : Spec.radius;
             public float MaxHP => Fort ? (Core ? 2112 : 1400) : Spec.hp;
-            public float Range => Fort ? 113 : Spec.range;
+            public float Range => Fort ? 113 : Submerged && Spec.waterRange > 0 ? Spec.waterRange : Spec.range;
             public Actor Target;
             public bool Released;
         }
@@ -49,6 +64,7 @@ namespace Oujou.Comparison
             public Vector2 Direction;
             public Actor Target;
             public float Damage;
+            public float Splash;
             public int SourceId;
             public float ReleasedAt;
         }
@@ -93,16 +109,28 @@ namespace Oujou.Comparison
         public bool Deploy(int team, int card, Vector2 p)
         {
             if (!CanDeploy(team, card, p)) return false;
-            var spec = deck[card];
-            actors.Add(new Actor { Id = ++nextId, Team = team, Card = card, Spec = spec, HP = spec.hp, Position = p,
-                Direction = team == 0 ? -Vector2.UnitY : Vector2.UnitY });
+            Spawn(deck[card], team, card, p);
             return true;
+        }
+
+        void Spawn(FighterSpec spec, int team, int card, Vector2 p)
+        {
+            int count = Math.Max(1, spec.count);
+            for (int i = 0; i < count; i++)
+            {
+                float spread = (i - (count - 1) * .5f) * (spec.radius + 2);
+                var position = new Vector2(Math.Clamp(p.X + spread, 15, Width - 15), p.Y + (i % 2) * 5);
+                actors.Add(new Actor { Id = ++nextId, Team = team, Card = card, Spec = spec, HP = spec.hp,
+                    Position = position, Direction = team == 0 ? -Vector2.UnitY : Vector2.UnitY,
+                    Expiry = spec.life > 0 ? Elapsed + spec.life : 0 });
+            }
         }
 
         public void Tick()
         {
             if (Winner >= 0) return;
             Elapsed += Step;
+            if (playerDeck != null) TickPlayerDeck();
             if (AutoAllies && Elapsed >= nextAlly)
             {
                 int index = allyWave++ % 3;
@@ -121,9 +149,16 @@ namespace Oujou.Comparison
             foreach (var actor in actors)
             {
                 if (!actor.Alive) continue;
+                if (actor.Expiry > 0 && Elapsed >= actor.Expiry)
+                {
+                    actor.HP = 0;
+                    continue;
+                }
                 actor.HitFlash = Math.Max(0, actor.HitFlash - Step);
-                actor.Cooldown = Math.Max(0, actor.Cooldown - Step);
                 actor.Walking = false;
+                ApplyKnockback(actor);
+                if (actor.StunnedUntil > Elapsed) continue;
+                actor.Cooldown = Math.Max(0, actor.Cooldown - Step * AttackSpeed(actor));
                 if (actor.AttackAge >= 0)
                 {
                     Attack(actor);
@@ -149,7 +184,7 @@ namespace Oujou.Comparison
                         actor.Released = false;
                     }
                 }
-                else if (!actor.Fort) Walk(actor, Waypoint(actor, focus));
+                else if (!actor.Building) Walk(actor, Waypoint(actor, focus));
             }
 
             for (int i = projectiles.Count - 1; i >= 0; i--)
@@ -158,7 +193,8 @@ namespace Oujou.Comparison
                 var delta = projectile.Target.Position - projectile.Position;
                 if (!projectile.Target.Alive || delta.LengthSquared() <= (620 * Step) * (620 * Step))
                 {
-                    if (projectile.Target.Alive) Hit(projectile.Target, projectile.Damage, projectile.Direction);
+                    if (projectile.Target.Alive && !projectile.Target.Submerged)
+                        HitAttack(projectile.Target, projectile.Damage, projectile.Direction, projectile.Splash, true);
                     projectiles.RemoveAt(i);
                     continue;
                 }
@@ -168,6 +204,7 @@ namespace Oujou.Comparison
 
             var finished = actors.FirstOrDefault(a => a.Core && !a.Alive);
             if (finished != null) Winner = 1 - finished.Team;
+            if (playerDeck != null && Winner < 0) CheckTimeLimit();
             actors.RemoveAll(a => !a.Alive && !a.Fort);
         }
 
@@ -178,6 +215,9 @@ namespace Oujou.Comparison
             foreach (var candidate in actors)
             {
                 if (!candidate.Alive || candidate.Team == actor.Team) continue;
+                if (candidate.Submerged) continue;
+                if (!actor.Fort && (actor.Spec.buildingsOnly && !candidate.Building ||
+                    !candidate.Fort && candidate.Spec.air && !actor.Spec.hitsAir)) continue;
                 float distance = Vector2.Distance(actor.Position, candidate.Position);
                 if (actor.Fort && (candidate.Fort || distance > Reach(actor, candidate))) continue;
                 if (distance >= best) continue;
@@ -190,17 +230,18 @@ namespace Oujou.Comparison
 
         void Attack(Actor actor)
         {
-            actor.AttackAge += Step;
+            actor.AttackAge += Step * AttackSpeed(actor);
             float windup = actor.Fort ? .16f : actor.Spec.windup;
             if (!actor.Released && actor.AttackAge >= windup)
             {
                 var target = actor.Target;
-                if (target != null && target.Alive && Vector2.Distance(actor.Position, target.Position) <= Reach(actor, target) + 8)
+                if (target != null && target.Alive && !target.Submerged &&
+                    Vector2.Distance(actor.Position, target.Position) <= Reach(actor, target) + 8)
                 {
                     float damage = actor.Fort ? 60 : actor.Spec.damage;
                     if (actor.Fort || actor.Spec.projectile)
-                        projectiles.Add(new Projectile { Position = actor.Position + 7 * actor.Aim, Direction = actor.Aim, Target = target, Damage = damage, SourceId = actor.Id, ReleasedAt = Elapsed });
-                    else Hit(target, damage, actor.Aim);
+                        projectiles.Add(new Projectile { Position = actor.Position + 7 * actor.Aim, Direction = actor.Aim, Target = target, Damage = damage, SourceId = actor.Id, ReleasedAt = Elapsed, Splash = actor.Fort ? 0 : actor.Spec.splash });
+                    else HitAttack(target, damage, actor.Aim, actor.Spec.splash, actor.Spec.hitsAir);
                 }
                 actor.Released = true;
                 actor.Cooldown = actor.Fort ? .9f : actor.Spec.cooldown;
@@ -211,16 +252,24 @@ namespace Oujou.Comparison
 
         static float Reach(Actor actor, Actor target) => actor.Range + target.Radius + actor.Radius * .3f;
 
-        void Hit(Actor target, float damage, Vector2 direction)
+        void Hit(Actor target, float damage, Vector2 direction, bool animate = true)
         {
+            if (target.WardUntil > Elapsed) damage *= 1 - target.Ward;
+            float absorbed = Math.Min(target.Shield, damage);
+            target.Shield -= absorbed;
+            damage -= absorbed;
             target.HP = Math.Max(0, target.HP - damage);
-            target.HitFlash = .095f;
-            target.HitDirection = direction;
-            Hits++;
+            if (animate)
+            {
+                target.HitFlash = .095f;
+                target.HitDirection = direction;
+                Hits++;
+            }
         }
 
         static Vector2 Waypoint(Actor actor, Actor target)
         {
+            if (actor.Spec.air || actor.Spec.water) return target.Position;
             var position = actor.Position;
             bool inRiver = Math.Abs(position.Y - Mid) < 23;
             bool acrossRiver = (position.Y - Mid) * (target.Position.Y - Mid) < 0;
@@ -237,11 +286,12 @@ namespace Oujou.Comparison
         void Walk(Actor actor, Vector2 waypoint)
         {
             Vector2 delta = waypoint - actor.Position;
-            float distance = Math.Min(delta.Length(), actor.Spec.speed * Step);
+            float distance = Math.Min(delta.Length(), actor.Spec.speed * Step * MovementSpeed(actor));
             if (distance < .01f) return;
             var direction = Unit(delta, actor.Direction);
             var next = actor.Position + direction * distance;
-            if (Math.Abs(next.Y - Mid) < 21 && Math.Abs(next.X - 100) > 23 && Math.Abs(next.X - 300) > 23) return;
+            if (!actor.Spec.air && !actor.Spec.water && Math.Abs(next.Y - Mid) < 21 &&
+                Math.Abs(next.X - 100) > 23 && Math.Abs(next.X - 300) > 23) return;
             actor.Position = next;
             actor.Direction = direction;
             actor.Walking = true;

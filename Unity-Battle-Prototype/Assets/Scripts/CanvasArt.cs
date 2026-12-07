@@ -11,7 +11,7 @@ namespace Oujou.Comparison
         void OnEnable() => Render();
         void OnRectTransformDimensionsChange() => Render();
 
-        void Render()
+        public void Render()
         {
             if (!image || !image.texture) return;
             Rect rect = image.rectTransform.rect;

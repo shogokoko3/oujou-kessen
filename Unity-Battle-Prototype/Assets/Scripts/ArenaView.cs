@@ -13,6 +13,9 @@ namespace Oujou.Comparison
         const float PixelsPerUnit = 100;
         readonly Dictionary<int, SpriteRenderer> figures = new Dictionary<int, SpriteRenderer>();
         readonly Dictionary<int, BoneFighter> rigs = new Dictionary<int, BoneFighter>();
+        readonly Dictionary<string, Sprite[]> additionalPoses = new Dictionary<string, Sprite[]>();
+        readonly Dictionary<string, Sprite[]> spellFrames = new Dictionary<string, Sprite[]>();
+        readonly Dictionary<Arena.Cast, SpriteRenderer> spellFigures = new Dictionary<Arena.Cast, SpriteRenderer>();
         readonly Dictionary<int, Vector3> releaseTips = new Dictionary<int, Vector3>();
         readonly Dictionary<int, float> releaseAngles = new Dictionary<int, float>();
         readonly List<SpriteRenderer> arrows = new List<SpriteRenderer>();
@@ -20,6 +23,8 @@ namespace Oujou.Comparison
         readonly float[] frameTimes = new float[240];
         readonly float[] sortedTimes = new float[240];
         FighterSpec[] cards;
+        DeckLibrary campaignLibrary;
+        CardProfile campaignProfile;
         Sprite[][][] poses;
         RigArtwork[] rigArtwork;
         Material stringMaterial;
@@ -79,14 +84,26 @@ namespace Oujou.Comparison
             Layout();
         }
 
+        public void BeginCampaign(DeckLibrary library, CardProfile profile)
+        {
+            campaignLibrary = library;
+            campaignProfile = profile;
+            BeginManualMatch();
+        }
+
         public void SetPaused(bool value) => paused = value;
 
-        public void SelectCard(int card) => picked = card >= 0 && card < cards.Length ? card : -1;
+        public void SelectCard(int card)
+        {
+            int choices = campaignProfile == null ? cards.Length : Arena.HandSize + 1;
+            picked = card >= 0 && card < choices ? card : -1;
+        }
 
         public bool TryDeploy(int card, Vector2 screenPoint)
         {
             if (arena == null || (nativeBoard && paused) || !TryFieldPoint(screenPoint, out var position)) return false;
-            if (!arena.Deploy(0, card, position)) return false;
+            bool deployed = campaignProfile == null ? arena.Deploy(0, card, position) : arena.Play(card, position);
+            if (!deployed) return false;
             arena.AutoAllies = false;
             picked = -1;
             ManualDeployments++;
@@ -94,7 +111,8 @@ namespace Oujou.Comparison
         }
 
         public bool IsDeploymentPoint(int card, Vector2 screenPoint) =>
-            !paused && arena != null && TryFieldPoint(screenPoint, out var position) && arena.CanDeploy(0, card, position);
+            !paused && arena != null && TryFieldPoint(screenPoint, out var position) &&
+            (campaignProfile == null ? arena.CanDeploy(0, card, position) : arena.CanPlay(card, position));
 
         bool TryFieldPoint(Vector2 screenPoint, out P position)
         {
@@ -115,9 +133,11 @@ namespace Oujou.Comparison
 
         void Awake()
         {
-            Screen.orientation = ScreenOrientation.Portrait;
+            if (Application.platform != RuntimePlatform.WebGLPlayer)
+                Screen.orientation = ScreenOrientation.Portrait;
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 0;
+#if !UNITY_WEBGL || UNITY_EDITOR
             var args = Environment.GetCommandLineArgs();
             automation = Array.IndexOf(args, "--comparison-automation") >= 0;
             int review = Array.IndexOf(args, "--ik-review");
@@ -136,10 +156,35 @@ namespace Oujou.Comparison
                     reviewPixels = new Texture2D(448, 448, TextureFormat.RGB24, false);
                 }
             }
+#endif
             began = Time.realtimeSinceStartup;
             cards = JsonUtility.FromJson<FighterCatalog>(Need<TextAsset>("characters").text).characters;
             rigArtwork = Array.ConvertAll(cards, card => new RigArtwork(card.key));
             stringMaterial = new Material(Shader.Find("Sprites/Default"));
+            if (!nativeBoard) LoadComparisonArt();
+            keep = Whole("keep", new Vector2(.5f, .24f));
+            bastion = Whole("bastion", new Vector2(.5f, .19f));
+            arrow = Whole("arrow", new Vector2(.9f, .5f));
+            footprintShadow = Whole("footprint-shadow", new Vector2(.5f, .5f));
+
+            if (!fieldCamera)
+            {
+                fieldCamera = new GameObject("盤面カメラ").AddComponent<Camera>();
+                fieldCamera.transform.SetParent(transform, false);
+            }
+            fieldCamera.orthographic = true;
+            fieldCamera.orthographicSize = Arena.Height / PixelsPerUnit / 2;
+            fieldCamera.clearFlags = CameraClearFlags.SolidColor;
+            fieldCamera.backgroundColor = Ink;
+            fieldCamera.transform.position = new Vector3(2, 3.5f, -10);
+            Place("地形", Whole("board", new Vector2(.5f, .5f)), new P(200, 350), -20, 400, 700);
+            if (!nativeBoard)
+                font = Font.CreateDynamicFontFromOSFont(new[] { "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans CJK JP", "Arial" }, 18);
+            ResetMatch();
+        }
+
+        void LoadComparisonArt()
+        {
             portraits = new Texture2D[cards.Length];
             poses = new Sprite[2][][];
             for (int variant = 0; variant < 2; variant++)
@@ -162,25 +207,6 @@ namespace Oujou.Comparison
                     portraits[card] = Need<Texture2D>("Cards/" + info.key);
                 }
             }
-            keep = Whole("keep", new Vector2(.5f, .24f));
-            bastion = Whole("bastion", new Vector2(.5f, .19f));
-            arrow = Whole("arrow", new Vector2(.9f, .5f));
-            footprintShadow = Whole("footprint-shadow", new Vector2(.5f, .5f));
-
-            if (!fieldCamera)
-            {
-                fieldCamera = new GameObject("盤面カメラ").AddComponent<Camera>();
-                fieldCamera.transform.SetParent(transform, false);
-            }
-            fieldCamera.orthographic = true;
-            fieldCamera.orthographicSize = Arena.Height / PixelsPerUnit / 2;
-            fieldCamera.clearFlags = CameraClearFlags.SolidColor;
-            fieldCamera.backgroundColor = Ink;
-            fieldCamera.transform.position = new Vector3(2, 3.5f, -10);
-            Place("地形", Whole("board", new Vector2(.5f, .5f)), new P(200, 350), -20, 400, 700);
-            if (!nativeBoard)
-                font = Font.CreateDynamicFontFromOSFont(new[] { "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans CJK JP", "Arial" }, 18);
-            ResetMatch();
         }
 
         Sprite Whole(string name, Vector2 pivot)
@@ -199,7 +225,7 @@ namespace Oujou.Comparison
             renderer.sprite = sprite;
             renderer.sortingOrder = order;
             renderer.transform.position = World(p);
-            renderer.transform.localScale = new Vector3(w / sprite.rect.width, h / sprite.rect.height, 1);
+            if (sprite) renderer.transform.localScale = new Vector3(w / sprite.rect.width, h / sprite.rect.height, 1);
             return renderer;
         }
 
@@ -208,12 +234,15 @@ namespace Oujou.Comparison
             foreach (var figure in figures.Values) Destroy(figure.gameObject);
             foreach (var rig in rigs.Values) Destroy(rig.Root);
             foreach (var item in arrows) Destroy(item.gameObject);
+            foreach (var effect in spellFigures.Values) Destroy(effect.gameObject);
+            spellFigures.Clear();
             figures.Clear();
             rigs.Clear();
             releaseTips.Clear();
             releaseAngles.Clear();
             arrows.Clear();
-            arena = new Arena(cards);
+            arena = campaignProfile == null ? new Arena(cards) :
+                new Arena(cards, campaignProfile.BattleCards(), campaignProfile.Level, campaignProfile.ActiveLord);
             accumulator = 0;
             picked = -1;
             ManualDeployments = 0;
@@ -289,9 +318,11 @@ namespace Oujou.Comparison
             foreach (var actor in arena.Actors)
             {
                 if (actor.Fort) continue;
+                int rigIndex = Array.FindIndex(cards, spec => spec.key == actor.Spec.key);
+                if (rigIndex < 0) continue;
                 if (!rigs.TryGetValue(actor.Id, out var rig))
                 {
-                    rig = new BoneFighter(actor.Card, rigArtwork[actor.Card], arrow, footprintShadow, stringMaterial);
+                    rig = new BoneFighter(rigIndex, rigArtwork[rigIndex], arrow, footprintShadow, stringMaterial);
                     rig.Root.transform.SetParent(transform, false);
                     rigs.Add(actor.Id, rig);
                 }
@@ -303,22 +334,28 @@ namespace Oujou.Comparison
         {
             foreach (var actor in arena.Actors)
             {
+                bool rigged = !actor.Fort && Array.Exists(cards, spec => spec.key == actor.Spec.key);
+                rigs.TryGetValue(actor.Id, out var rig);
+                var extra = !actor.Fort && !rigged ? GetAdditionalPoses(actor.Spec) : null;
                 if (!figures.TryGetValue(actor.Id, out var figure))
                 {
                     figure = actor.Fort
                         ? Place(actor.Core ? "本陣" : "砦", actor.Core ? keep : bastion, actor.Position, 0,
                             actor.Core ? 90 : 61, actor.Core ? 73 : 58)
-                        : Place(actor.Spec.name, poses[1][actor.Card][0], actor.Position, 0,
+                        : Place(actor.Spec.name, extra != null ? extra[0] : nativeBoard ? null : poses[1][actor.Card][0], actor.Position, 0,
                             actor.Spec.tile, actor.Spec.tile);
                     figures.Add(actor.Id, figure);
                 }
-                figure.enabled = actor.Alive && (actor.Fort || mode < 2);
+                figure.enabled = actor.Alive && (actor.Fort || !rigged || mode < 2);
                 figure.transform.position = World(actor.Position);
                 figure.sortingOrder = 10 + (int)actor.Position.Y;
                 figure.color = actor.HitFlash > 0 ? Color.white : actor.Team == 1 ? new Color(1f, .77f, .72f) : Color.white;
                 if (actor.Fort) continue;
-                rigs[actor.Id].Show(mode == 2, figure.color);
-                if (mode == 2) continue;
+                if (rigged)
+                {
+                    rig?.Show(mode == 2, figure.color);
+                    if (mode == 2) continue;
+                }
                 var spec = actor.Spec;
                 P direction = actor.AttackAge >= 0 ? actor.Aim : actor.Direction;
                 int group = Mathf.Abs(direction.Y) < .32f ? 0 : direction.Y > 0 ? 1 : 2;
@@ -334,7 +371,7 @@ namespace Oujou.Comparison
                     float phase = Mathf.Repeat(actor.Distance * spec.walkRate / (2 * Mathf.PI), 1);
                     frame = 1 + Mathf.Min(spec.walkFrames - 1, (int)(phase * spec.walkFrames));
                 }
-                figure.sprite = poses[mode][actor.Card][group * spec.perDirection + frame];
+                figure.sprite = (extra ?? poses[mode][actor.Card])[group * spec.perDirection + frame];
             }
 
             expired.Clear();
@@ -387,6 +424,69 @@ namespace Oujou.Comparison
                 sprite.transform.rotation = Quaternion.Euler(0, 0, angle);
             }
             for (int i = arena.Projectiles.Count; i < arrows.Count; i++) arrows[i].enabled = false;
+            if (campaignLibrary != null) DrawSpells();
+        }
+
+        Sprite[] GetAdditionalPoses(FighterSpec spec)
+        {
+            if (additionalPoses.TryGetValue(spec.key, out var posesForCard)) return posesForCard;
+            var atlas = Need<Texture2D>("Deck/Arena/" + spec.key);
+            posesForCard = new Sprite[spec.perDirection * 3];
+            for (int frame = 0; frame < posesForCard.Length; frame++)
+            {
+                var part = new Rect((frame % spec.columns) * spec.tile, atlas.height - (frame / spec.columns + 1) * spec.tile, spec.tile, spec.tile);
+                posesForCard[frame] = Sprite.Create(atlas, part, new Vector2(spec.anchorX, spec.anchorY),
+                    PixelsPerUnit * spec.zoom, 0, SpriteMeshType.FullRect);
+            }
+            additionalPoses.Add(spec.key, posesForCard);
+            return posesForCard;
+        }
+
+        void DrawSpells()
+        {
+            foreach (var entry in spellFigures) entry.Value.enabled = false;
+            foreach (var cast in arena.Casts)
+            {
+                if (!spellFigures.TryGetValue(cast, out var view))
+                {
+                    view = new GameObject(cast.Key).AddComponent<SpriteRenderer>();
+                    view.transform.SetParent(transform, false);
+                    view.transform.position = World(cast.Position);
+                    view.sortingOrder = 760;
+                    spellFigures.Add(cast, view);
+                }
+                var film = Array.Find(campaignLibrary.effects, item => item.key == cast.Key);
+                if (film == null) continue;
+                var frames = GetSpellFrames(film);
+                float age = arena.Elapsed - cast.ResolveAt;
+                float time = age / film.duration;
+                float phase = film.loop && age >= 0 ? Mathf.Repeat(time, 1) : Mathf.Clamp01(time);
+                view.enabled = age >= 0 && (film.loop && age < cast.Spell.duration || time <= 1);
+                view.sprite = frames[Mathf.Min(frames.Length - 1, (int)(phase * frames.Length))];
+            }
+            var inactive = new List<Arena.Cast>();
+            foreach (var entry in spellFigures)
+                if (arena.Elapsed >= entry.Key.Until) inactive.Add(entry.Key);
+            foreach (var key in inactive)
+            {
+                Destroy(spellFigures[key].gameObject);
+                spellFigures.Remove(key);
+            }
+        }
+
+        Sprite[] GetSpellFrames(SpellFilm film)
+        {
+            if (spellFrames.TryGetValue(film.key, out var frames)) return frames;
+            var atlas = Need<Texture2D>("Deck/Spells/" + film.key);
+            frames = new Sprite[film.count];
+            for (int i = 0; i < frames.Length; i++)
+            {
+                var rect = new Rect(i % film.cols * film.tile, atlas.height - (i / film.cols + 1) * film.tile, film.tile, film.tile);
+                frames[i] = Sprite.Create(atlas, rect, new Vector2(.5f, film.anchorY), PixelsPerUnit * film.tile / film.view,
+                    0, SpriteMeshType.FullRect);
+            }
+            spellFrames.Add(film.key, frames);
+            return frames;
         }
 
         IEnumerator CaptureReviewFrame()

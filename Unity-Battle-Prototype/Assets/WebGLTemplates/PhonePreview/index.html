@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#09101b">
+<title>王城決戦</title>
+<style>
+html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#09101b;color:#f6eddb;font-family:system-ui,sans-serif}
+#player{position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+canvas{display:block;width:100%;height:100%;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:20px;text-align:center;background:#09101b}
+#loading[hidden]{display:none}
+h1{margin:0;font-size:27px;font-family:serif}
+progress{width:min(66vw,240px);height:9px;accent-color:#dcb575}
+#status{font-size:15px}
+</style>
+</head>
+<body>
+<main id="player">
+  <canvas id="game" aria-label="王城決戦" tabindex="-1"></canvas>
+  <div id="loading" role="status" aria-live="polite">
+    <h1>王城決戦</h1>
+    <progress id="progress" max="1" value="0"></progress>
+    <span id="status">ゲームを読み込み中</span>
+  </div>
+</main>
+<script>
+const canvas = document.querySelector("#game");
+const loading = document.querySelector("#loading");
+const progress = document.querySelector("#progress");
+const status = document.querySelector("#status");
+const build = "Build/";
+const config = {
+  dataUrl: build + {{{ JSON.stringify(DATA_FILENAME) }}},
+  frameworkUrl: build + {{{ JSON.stringify(FRAMEWORK_FILENAME) }}},
+  codeUrl: build + {{{ JSON.stringify(CODE_FILENAME) }}},
+  streamingAssetsUrl: "StreamingAssets",
+  companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+  productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+  productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+  devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5)
+};
+function fail(error) {
+  console.error(error);
+  progress.hidden = true;
+  status.textContent = "読み込みに失敗しました。ページを再読み込みしてください。";
+}
+const loader = document.createElement("script");
+loader.src = build + {{{ JSON.stringify(LOADER_FILENAME) }}};
+loader.onload = () => {
+  createUnityInstance(canvas, config, (value) => { progress.value = value; }).then(() => {
+    loading.hidden = true;
+  }).catch(fail);
+};
+loader.onerror = fail;
+document.body.appendChild(loader);
+</script>
+</body>
+</html>

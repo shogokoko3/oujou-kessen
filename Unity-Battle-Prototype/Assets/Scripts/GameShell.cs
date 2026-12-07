@@ -26,15 +26,22 @@ namespace Oujou.Comparison
         readonly Dictionary<int, HealthBar> health = new Dictionary<int, HealthBar>();
         readonly List<int> expired = new List<int>();
         readonly Vector3[] boardCorners = new Vector3[4];
-        FighterSpec[] cards;
-        Texture2D[] cardArt;
+        DeckLibrary library;
+        CardProfile profile;
+        ProgressionMenu lobby;
+        MenuWidgets.CardTile[] battleTiles;
+        DeckCard lordTile;
+        readonly DeckCard[] visibleHand = new DeckCard[Arena.HandSize + 1];
+        RawImage nextArt;
+        Text nextName, manaAmount;
+        Image manaFill;
+        DeckCard visibleNext;
         Font uiFont, titleFont;
         Coroutine countdown;
         Rect lastSafe = new Rect(-1, -1, 0, 0);
         Vector2Int lastSize;
         bool entering;
         float titleAge;
-        int previewIndex;
 
         sealed class HealthBar
         {
@@ -45,30 +52,35 @@ namespace Oujou.Comparison
 
         void Awake()
         {
-            if (Application.isMobilePlatform) Screen.orientation = ScreenOrientation.Portrait;
+            if (Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer)
+                Screen.orientation = ScreenOrientation.Portrait;
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 0;
-            cards = JsonUtility.FromJson<FighterCatalog>(
-                Resources.Load<TextAsset>("Comparison/characters").text).characters;
-            cardArt = Array.ConvertAll(cards, card => Resources.Load<Texture2D>("Comparison/Cards/" + card.key));
+#if (UNITY_WEBGL || UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+            uiFont = Resources.Load<Font>("Comparison/Fonts/OujouSansJP");
+            titleFont = Resources.Load<Font>("Comparison/Fonts/OujouSerifJP");
+#else
             uiFont = Font.CreateDynamicFontFromOSFont(new[]
                 { "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans CJK JP", "sans-serif" }, 18);
             titleFont = Font.CreateDynamicFontFromOSFont(new[]
                 { "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "serif" }, 26);
+#endif
             foreach (var label in GetComponentsInChildren<Text>(true))
                 label.font = label.gameObject.name == "王城決戦" && titleFont ? titleFont : uiFont;
 
             startButton.onClick.AddListener(StartGame);
-            playButton.onClick.AddListener(OpenBattle);
             pauseButton.onClick.AddListener(TogglePause);
             homeButton.onClick.AddListener(ShowHome);
             rematchButton.onClick.AddListener(OpenBattle);
-            for (int i = 0; i < cards.Length; i++)
-            {
-                int index = i;
-                previewCards[i].onClick.AddListener(() => Preview(index));
-                handCards[i].onClick.AddListener(() => Select(index));
-            }
+            library = DeckLibrary.Load();
+            string key = "oujou.unity.collection.v1";
+#if !UNITY_WEBGL || UNITY_EDITOR
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--unity-smoke") >= 0)
+                key += ".smoke." + Guid.NewGuid().ToString("N");
+#endif
+            profile = new CardProfile(library, key);
+            lobby = ProgressionMenu.OpenOn(this, safeFrame, library, profile, uiFont, titleFont);
+            BuildBattleHand();
             FitSafeFrame();
         }
 
@@ -76,9 +88,11 @@ namespace Oujou.Comparison
         {
             EventSystem.current.SetSelectedGameObject(startButton.gameObject);
 
+#if !UNITY_WEBGL || UNITY_EDITOR
             var args = Environment.GetCommandLineArgs();
             int smoke = Array.IndexOf(args, "--unity-smoke");
             if (smoke >= 0 && smoke + 1 < args.Length) StartCoroutine(VerifyFlow(args[smoke + 1]));
+#endif
         }
 
         void Update()
@@ -158,30 +172,67 @@ namespace Oujou.Comparison
             battleWorld.SetActive(false);
             battleScreen.SetActive(false);
             titleScreen.SetActive(false);
-            homeScreen.SetActive(true);
-            Preview(previewIndex);
-            EventSystem.current.SetSelectedGameObject(playButton.gameObject);
+            homeScreen.SetActive(false);
+            lobby.Show(ProgressionMenu.Page.Home);
+            EventSystem.current.SetSelectedGameObject(lobby.PlayButton.gameObject);
         }
 
-        void Preview(int index)
+        void BuildBattleHand()
         {
-            previewIndex = index;
-            var card = cards[index];
-            detailName.text = card.name;
-            detailStats.text = $"HP {card.hp:0}       攻撃 {card.damage:0}       射程 {card.range:0}";
-            for (int i = 0; i < previewCards.Length; i++)
-                previewCards[i].image.color = i == index ? Selected : Frame;
+            foreach (Button legacy in handCards) legacy.gameObject.SetActive(false);
+            var root = battleScreen.transform;
+            handCards = new Button[Arena.HandSize + 1];
+            battleTiles = new MenuWidgets.CardTile[handCards.Length];
+            for (int i = 0; i < handCards.Length; i++)
+            {
+                int index = i;
+                float x = .033f + .19f * i;
+                var tile = MenuWidgets.CardTile.Create(uiFont, root, "手札 " + (i + 1), x, .071f, x + .174f, .193f, false);
+                battleTiles[i] = tile;
+                handCards[i] = tile.button;
+                tile.button.onClick.AddListener(() => Select(index));
+                var drag = tile.button.gameObject.AddComponent<CardPlacementInput>();
+                drag.shell = this;
+                drag.card = i;
+            }
+            battleHint.rectTransform.anchorMin = new Vector2(.04f, .193f);
+            battleHint.rectTransform.anchorMax = new Vector2(.96f, .22f);
+            battleHint.fontSize = 11;
+            battleHint.raycastTarget = false;
+            var next = MenuWidgets.Box(root, "次のカード", .033f, .013f, .366f, .058f, MenuWidgets.Slab).transform;
+            MenuWidgets.Label(uiFont, next, "次", .03f, 0, .22f, 1, 12, MenuWidgets.Muted);
+            nextArt = MenuWidgets.Art(next, "次のカードのイラスト", .235f, .07f, .485f, .93f, null);
+            nextName = MenuWidgets.Label(uiFont, next, "", .50f, 0, .99f, 1, 12, MenuWidgets.Ivory);
+            var mana = MenuWidgets.Box(root, "マナ残量", .384f, .013f, .967f, .058f, MenuWidgets.Line).transform;
+            var track = MenuWidgets.Box(mana, "マナの背景", 0, 0, 1, 1, new Color32(25, 19, 45, 255));
+            MenuWidgets.Inset(track.rectTransform, 2);
+            manaFill = MenuWidgets.Box(track.transform, "現在のマナ", 0, 0, 0, 1, new Color32(117, 72, 195, 255));
+            for (int i = 1; i < 10; i++)
+            {
+                float x = i * .1f;
+                MenuWidgets.Box(track.transform, "目盛", x, 0, x + .004f, 1, new Color32(27, 17, 46, 172));
+            }
+            manaAmount = MenuWidgets.Label(uiFont, mana, "", 0, 0, 1, 1, 21, MenuWidgets.Ivory, bold: true);
+            countdownPanel.transform.SetAsLastSibling();
+            resultPanel.transform.SetAsLastSibling();
         }
 
-        void OpenBattle()
+        public void OpenBattle()
         {
             if (countdown != null) StopCoroutine(countdown);
             titleScreen.SetActive(false);
             homeScreen.SetActive(false);
+            lobby.Hide();
             battleScreen.SetActive(true);
             battleWorld.SetActive(true);
             resultPanel.SetActive(false);
-            arena.BeginManualMatch();
+            arena.BeginCampaign(library, profile);
+            lordTile = new DeckCard
+            {
+                key = profile.ActiveLord.card, name = "ロード", cost = profile.ActiveLord.cost, rarity = "GR"
+            };
+            Array.Clear(visibleHand, 0, visibleHand.Length);
+            visibleNext = null;
             arena.SetPaused(true);
             pauseButton.interactable = false;
             countdown = StartCoroutine(CountIn());
@@ -217,7 +268,7 @@ namespace Oujou.Comparison
         {
             if (countdown != null || arena.IsPaused || arena.Match.Winner >= 0) return;
             arena.SelectCard(card);
-            dragCard.texture = cardArt[card];
+            dragCard.texture = lobby.Portrait(HandCard(card));
             dragCard.gameObject.SetActive(true);
             UpdateDrag(position);
         }
@@ -242,23 +293,51 @@ namespace Oujou.Comparison
             if (arena.SelectedCard >= 0) arena.TryDeploy(arena.SelectedCard, screenPoint);
         }
 
-        static readonly Color32 Frame = new Color32(68, 80, 99, 255);
-        static readonly Color32 Selected = new Color32(209, 172, 110, 255);
+        DeckCard HandCard(int slot) => slot == Arena.HandSize ? lordTile : arena.Match.InHand(slot);
 
         void RefreshBattle()
         {
             var match = arena.Match;
             if (match == null) return;
-            int seconds = (int)match.Elapsed;
-            matchClock.text = $"{seconds / 60:00}:{seconds % 60:00}";
+            int seconds = match.TimeRemaining;
+            string clock = $"{seconds / 60:00}:{seconds % 60:00}";
+            if (matchClock.text != clock) matchClock.text = clock;
             pauseLabel.text = arena.IsPaused && countdown == null ? "再開" : "一時停止";
-            string hint = arena.SelectedCard >= 0 ? cards[arena.SelectedCard].name + "を自陣に配置" : "カードを自陣にドラッグ、またはタップで配置";
+            string hint = "カードをドラッグして配置";
+            if (arena.SelectedCard >= 0)
+            {
+                var card = HandCard(arena.SelectedCard);
+                hint = arena.SelectedCard == Arena.HandSize ? profile.ActiveLord.ability + "の発動場所を選択"
+                    : card.name + (card.spell == null ? "を自陣に配置" : "の発動場所を選択");
+            }
             battleHint.text = countdown != null ? "対戦準備中" : arena.IsPaused ? "一時停止中" : hint;
-            for (int i = 0; i < handCards.Length; i++)
-                handCards[i].image.color = i == arena.SelectedCard ? Selected : Frame;
+            for (int i = 0; i < battleTiles.Length; i++)
+            {
+                var card = HandCard(i);
+                var tile = battleTiles[i];
+                bool leader = i == Arena.HandSize;
+                if (visibleHand[i] != card)
+                {
+                    tile.Set(card, lobby.Portrait(card), leader ? 0 : profile.Level(card));
+                    visibleHand[i] = card;
+                }
+                tile.button.image.color = i == arena.SelectedCard ? MenuWidgets.Mint : MenuWidgets.Tier(card.rarity);
+                float fill = Mathf.Clamp01(match.Mana / Mathf.Max(1, card.cost));
+                if (leader) fill = Mathf.Min(fill, 1 - match.LordRemaining / 30);
+                tile.Readiness(fill);
+            }
+            if (visibleNext != match.NextCard)
+            {
+                visibleNext = match.NextCard;
+                nextArt.texture = lobby.Portrait(visibleNext);
+                nextArt.GetComponent<CanvasArt>().Render();
+                nextName.text = visibleNext.name;
+            }
+            manaFill.rectTransform.anchorMax = new Vector2(match.Mana / 10, 1);
+            manaAmount.text = $"マナ  {Mathf.FloorToInt(match.Mana)} / 10";
             UpdateHealth(match);
             if (match.Winner < 0 || resultPanel.activeSelf) return;
-            resultText.text = match.Winner == 0 ? "勝利" : "敗北";
+            resultText.text = match.Winner == 0 ? "勝利" : match.Winner == 2 ? "引き分け" : "敗北";
             resultPanel.SetActive(true);
             EventSystem.current.SetSelectedGameObject(rematchButton.gameObject);
         }
@@ -315,14 +394,27 @@ namespace Oujou.Comparison
             yield return Capture(folder, "01-title");
             startButton.onClick.Invoke();
             yield return new WaitForSecondsRealtime(.95f);
-            if (!homeScreen.activeSelf) { Fail(folder, "Title did not reach Home"); yield break; }
-            previewCards[1].onClick.Invoke();
-            if (detailName.text != cards[1].name) { Fail(folder, "Card details did not update"); yield break; }
+            if (!lobby.Visible) { Fail(folder, "Title did not reach Home"); yield break; }
             yield return Capture(folder, "02-home");
-            playButton.onClick.Invoke();
+            lobby.Show(ProgressionMenu.Page.Deck);
+            yield return Capture(folder, "03-deck");
+            lobby.Show(ProgressionMenu.Page.Gacha);
+            lobby.BeginSummon(10);
+            yield return new WaitForSecondsRealtime(4.4f);
+            lobby.ShowAllResults();
+            yield return Capture(folder, "04-summon");
+            if (!VerifyProgression())
+            {
+                Fail(folder, "Deck replacement, collection growth or save verification failed");
+                yield break;
+            }
+            lobby.Show(ProgressionMenu.Page.Growth);
+            yield return Capture(folder, "05-growth");
+            lobby.Show(ProgressionMenu.Page.Home);
+            lobby.PlayButton.onClick.Invoke();
             yield return new WaitForSecondsRealtime(.2f);
             if (!countdownPanel.activeSelf) { Fail(folder, "Match countdown missing"); yield break; }
-            yield return Capture(folder, "03-countdown");
+            yield return Capture(folder, "06-countdown");
             yield return new WaitForSecondsRealtime(3.0f);
 
             var pointer = new PointerEventData(EventSystem.current);
@@ -338,24 +430,53 @@ namespace Oujou.Comparison
             pointer.position = ally;
             ExecuteEvents.Execute(arenaBoard.gameObject, pointer, ExecuteEvents.pointerClickHandler);
             pointer.position = allyRight;
-            ExecuteEvents.Execute(handCards[1].gameObject, pointer, ExecuteEvents.beginDragHandler);
-            ExecuteEvents.Execute(handCards[1].gameObject, pointer, ExecuteEvents.endDragHandler);
+            ExecuteEvents.Execute(handCards[2].gameObject, pointer, ExecuteEvents.beginDragHandler);
+            ExecuteEvents.Execute(handCards[2].gameObject, pointer, ExecuteEvents.endDragHandler);
             if (arena.ManualDeployments != 2) { Fail(folder, "Tap and drag deployment were not both registered"); yield break; }
 
             yield return new WaitForSecondsRealtime(9f);
             if (arena.Match.Hits < 1) { Fail(folder, "No hits in the live AI match"); yield break; }
             int hits = arena.Match.Hits;
-            yield return Capture(folder, "04-battle");
+            yield return Capture(folder, "07-battle");
             pauseButton.onClick.Invoke();
             float elapsed = arena.Match.Elapsed;
             yield return new WaitForSecondsRealtime(.2f);
             if (arena.Match.Elapsed != elapsed) { Fail(folder, "Pause did not stop the match"); yield break; }
             pauseButton.onClick.Invoke();
             homeButton.onClick.Invoke();
-            if (!homeScreen.activeSelf || battleWorld.activeSelf) { Fail(folder, "Battle did not return to Home"); yield break; }
+            if (!lobby.Visible || battleWorld.activeSelf) { Fail(folder, "Battle did not return to Home"); yield break; }
             File.WriteAllText(Path.Combine(folder, "result.json"),
-                $"{{\"title\":true,\"home\":true,\"countdown\":true,\"tap\":true,\"drag\":true,\"enemySideRejected\":true,\"hits\":{hits},\"pause\":true,\"returnToHome\":true,\"width\":{Screen.width},\"height\":{Screen.height}}}");
+                $"{{\"title\":true,\"home\":true,\"countdown\":true,\"tap\":true,\"drag\":true,\"enemySideRejected\":true,\"hits\":{hits},\"pause\":true,\"returnToHome\":true,\"deckSave\":true,\"growthSave\":true,\"width\":{Screen.width},\"height\":{Screen.height}}}");
             Application.Quit(0);
+        }
+
+        bool VerifyProgression()
+        {
+            string key = "oujou.unity.progression-check." + Guid.NewGuid().ToString("N");
+            var saved = new CardProfile(library, key);
+            saved.SetDeck(2);
+            saved.SetLord(library.lords[3].key);
+            UnityEngine.Random.State random = UnityEngine.Random.state;
+            UnityEngine.Random.InitState(840);
+            DeckCard added = null;
+            DeckCard upgraded = null;
+            for (int cycle = 0; cycle < 10 && (added == null || upgraded == null); cycle++)
+            {
+                foreach (DrawResult result in saved.Draw(10, cycle % 3))
+                {
+                    if (result.unlocked && added == null && saved.Replace(1, result.card.key)) added = result.card;
+                    if (upgraded == null && saved.Upgrade(result.card)) upgraded = result.card;
+                }
+            }
+            UnityEngine.Random.state = random;
+            var reopened = new CardProfile(library, key);
+            bool passed = added != null && upgraded != null && reopened.DeckIndex == 2 &&
+                reopened.Active.cards[1] == added.key && reopened.BattleCards()[7].key == library.lords[3].card &&
+                reopened.Level(upgraded) == saved.Level(upgraded) && reopened.Pity == saved.Pity;
+            reopened.SetDeck(0);
+            passed &= reopened.Active.cards[1] == "archer";
+            PlayerPrefs.DeleteKey(key);
+            return passed;
         }
 
         static IEnumerator Capture(string folder, string name)
@@ -376,8 +497,10 @@ namespace Oujou.Comparison
         void OnApplicationQuit()
         {
             foreach (var label in GetComponentsInChildren<Text>(true)) label.font = null;
+#if !(UNITY_WEBGL || UNITY_ANDROID || UNITY_IOS) || UNITY_EDITOR
             if (uiFont) DestroyImmediate(uiFont);
             if (titleFont) DestroyImmediate(titleFont);
+#endif
         }
     }
 }

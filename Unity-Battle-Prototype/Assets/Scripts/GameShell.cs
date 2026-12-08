@@ -510,9 +510,12 @@ namespace Oujou.Comparison
                 }
             }
             UnityEngine.Random.state = random;
+            string first = saved.Active.cards[0];
+            bool swapped = saved.Swap(0, 1) && !saved.Swap(0, 0) && !saved.Swap(0, CardProfile.DeckSize);
             var reopened = new CardProfile(library, key);
-            bool passed = added != null && upgraded != null && reopened.DeckIndex == 2 &&
-                reopened.Active.cards[1] == added.key && reopened.BattleCards()[7].key == library.lords[3].card &&
+            bool passed = swapped && added != null && upgraded != null && reopened.DeckIndex == 2 &&
+                reopened.Active.cards[0] == added.key && reopened.Active.cards[1] == first &&
+                reopened.BattleCards()[7].key == library.lords[3].card &&
                 reopened.Level(upgraded) == saved.Level(upgraded) && reopened.Pity == saved.Pity;
             reopened.SetDeck(0);
             passed &= reopened.Active.cards[1] == "archer";

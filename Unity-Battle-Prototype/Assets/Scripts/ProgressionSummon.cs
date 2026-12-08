@@ -22,7 +22,7 @@ namespace Oujou.Comparison
         RectTransform[] seals;
         bool[] revealed;
         Text summary, retryCopy;
-        Button resultAction;
+        Button resultAction, resultBack;
         int flipsRunning;
         bool allShown;
 
@@ -50,6 +50,7 @@ namespace Oujou.Comparison
             Action(font, page, "提供割合", .75f, .218f, .951f, .275f, Line, Ivory, 13, RatesDialog);
             Action(font, page, "1回召喚", .049f, .128f, .371f, .209f, Line, Ivory, 20, () => BeginSummon(1));
             Action(font, page, "10連召喚", .386f, .128f, .951f, .209f, Gold, Ink, 23, () => BeginSummon(10));
+            Label(font, page, "無料で召喚できます", .049f, .097f, .951f, .124f, 13, Muted).verticalOverflow = VerticalWrapMode.Overflow;
         }
 
         void RatesDialog()
@@ -69,7 +70,7 @@ namespace Oujou.Comparison
             bool fromResults = results && results.gameObject.activeInHierarchy;
             DismissResults();
             draws = profile.Draw(count, gate);
-            Vector2 source = fromResults ? new Vector2(.71f, .075f) :
+            Vector2 source = fromResults ? new Vector2(.775f, .074f) :
                 count == 1 ? new Vector2(.21f, .169f) : new Vector2(.668f, .169f);
             summon = StartCoroutine(AnimateGate(source));
         }
@@ -214,13 +215,13 @@ namespace Oujou.Comparison
             results = board.rectTransform;
             var swipe = results.gameObject.AddComponent<GachaSwipeInput>();
             swipe.menu = this;
-            featured = Rect(results, "最上位の召喚", .042f, .688f, .958f, .95f);
+            featured = Rect(results, "最上位の召喚", .042f, .727f, .958f, .96f);
             if (!all)
             {
                 Label(titleFont, featured, "封印を解く", .045f, .657f, .95f, .974f, 27, Ivory, TextAnchor.MiddleLeft, true);
                 Box(results, "結果欄の下地", 0, 0, 1, .09f, Ink);
             }
-            var status = Box(results, "解放状況", .041f, .553f, .959f, .613f, new Color32(9, 19, 32, 221));
+            var status = Box(results, "解放状況", .041f, .618f, .959f, .705f, new Color32(9, 19, 32, 221));
             summary = Label(font, status.transform, "", 0, 0, 1, 1, 16, Ivory);
 
             rewardCards = new CardTile[draws.Length];
@@ -233,8 +234,8 @@ namespace Oujou.Comparison
                 int col = i % 5, row = i / 5;
                 float x = draws.Length == 1 ? .267f : .041f + col * .185f;
                 float width = draws.Length == 1 ? .466f : .177f;
-                float y = draws.Length == 1 ? .191f : .350f - row * .195f;
-                float height = draws.Length == 1 ? .334f : .182f;
+                float y = draws.Length == 1 ? .182f : .371f - row * .226f;
+                float height = draws.Length == 1 ? .409f : .213f;
                 var tile = CardTile.Create(font, results, draws[i].card.name, x, y, x + width, y + height);
                 tile.Set(draws[i].card, Portrait(draws[i].card), 0, ResultCaption(i));
                 tile.level.transform.parent.gameObject.SetActive(true);
@@ -260,11 +261,11 @@ namespace Oujou.Comparison
                 tile.button.onClick.AddListener(() =>
                 {
                     if (revealed[index] && !seals[index].GetComponent<Image>().raycastTarget)
-                        Detail(draws[index].card, false, false);
+                        Detail(draws[index].card, false);
                 });
                 if (!all) StartCoroutine(ReleaseCard((RectTransform)tile.button.transform, GateCenter - new Vector2(x + width * .5f, y + height * .5f), i));
             }
-            Action(font, results, "ガチャへ戻る", .044f, .035f, .455f, .115f, Line, Ivory, 16, () => Show(Page.Gacha));
+            resultBack = Action(font, results, "ガチャへ戻る", .044f, .028f, .455f, .116f, Line, Ivory, 16, () => Show(Page.Gacha));
             resultAction = Action(font, results, "結果を見る", .473f, .035f, .956f, .115f, Gold, Ink, 18,
                 () => { if (allShown) BeginSummon(draws.Length); else ShowAllResults(); });
             retryCopy = resultAction.GetComponentInChildren<Text>();
@@ -371,6 +372,21 @@ namespace Oujou.Comparison
                 : $"{open} / {draws.Length} 枚解放　タップ・スワイプ";
             if (open != draws.Length || flipsRunning > 0 || allShown) return;
             allShown = true;
+            summary.transform.parent.gameObject.SetActive(false);
+            ResultTotal("新規", draws.Count(draw => draw.unlocked) + " 枚", .042f, .328f, Mint);
+            ResultTotal("昇格", draws.Count(draw => draw.promoted) + " 枚", .345f, .632f, new Color32(216, 172, 240, 255));
+            ResultTotal("ソウル", "+" + draws.Sum(draw => draw.souls), .65f, .958f, Gold);
+            ((RectTransform)resultBack.transform).anchorMax = new Vector2(.292f, .116f);
+            resultBack.GetComponentInChildren<Text>().text = "ガチャへ";
+            ((RectTransform)resultAction.transform).anchorMin = new Vector2(.574f, .035f);
+            Action(font, results, "育成へ", .306f, .03f, .558f, .116f, Line, Ivory, 16, () =>
+            {
+                growthFocus = draws.Select(draw => draw.card).Distinct().OrderByDescending(ReadyToUpgrade)
+                    .ThenByDescending(card => profile.Owned(card.key).souls).First().key;
+                upgradeableOnly = false;
+                growthNotice = null;
+                Show(Page.Growth);
+            });
             retryCopy.text = draws.Length == 10 ? "もう一度 10連" : "もう一度 1回";
             Clear(featured);
             var strongest = draws.OrderByDescending(d => d.card.Tier).First().card;
@@ -381,6 +397,14 @@ namespace Oujou.Comparison
             Label(titleFont, frame.transform, "召喚結果", .055f, .149f, .94f, .429f, 28, Ivory, TextAnchor.MiddleLeft, true);
             Label(font, frame.transform, strongest.rarity + "   " + strongest.name, .055f, .044f, .94f, .182f,
                 18, Tier(strongest.rarity), TextAnchor.MiddleLeft, true);
+        }
+
+        void ResultTotal(string title, string value, float x0, float x1, Color color)
+        {
+            var frame = Box(results, title, x0, .618f, x1, .705f, Slab);
+            Box(frame.transform, "集計の縁", .02f, .952f, .98f, 1, color);
+            Label(font, frame.transform, title, .05f, .552f, .95f, .979f, 14, Muted).verticalOverflow = VerticalWrapMode.Overflow;
+            Label(font, frame.transform, value, .04f, .039f, .96f, .61f, 21, color, bold: true).verticalOverflow = VerticalWrapMode.Overflow;
         }
     }
 

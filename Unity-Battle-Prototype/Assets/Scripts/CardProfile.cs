@@ -179,6 +179,15 @@ namespace Oujou.Comparison
             return true;
         }
 
+        public bool Swap(int first, int second)
+        {
+            if (first < 0 || first >= DeckSize || second < 0 || second >= DeckSize || first == second) return false;
+            var cards = Active.cards;
+            (cards[first], cards[second]) = (cards[second], cards[first]);
+            Save();
+            return true;
+        }
+
         public bool Upgrade(DeckCard card)
         {
             var owned = Owned(card.key);

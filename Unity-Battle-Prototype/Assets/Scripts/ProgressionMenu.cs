@@ -17,13 +17,16 @@ namespace Oujou.Comparison
         Font font, titleFont;
         RectTransform container, page, dialog;
         ScrollRect listScroll;
-        int slot, sort, gate;
-        bool ownedOnly;
+        int slot, sort, gate, typeFilter;
+        bool ownedOnly, upgradeableOnly;
+        string growthFocus;
         string deckNotice;
         string growthNotice;
         Page current;
         static readonly string[] SortOptions = { "編成中を優先", "マナが少ない順", "レア度が高い順", "レベルが高い順" };
         static readonly string[] SortLabels = { "編成順", "マナ順", "レア度順", "レベル順" };
+        static readonly string[] CardTypes = { "", "unit", "spell", "building" };
+        static readonly string[] TypeLabels = { "全種類", "使い魔", "スペル", "タワー" };
         public bool Visible => gameObject.activeSelf;
         public Button PlayButton { get; private set; }
 
@@ -90,38 +93,70 @@ namespace Oujou.Comparison
                 case Page.Growth: BuildGrowth(scroll); break;
             }
 
-            var nav = Box(container, "固定ナビゲーション", 0, 0, 1, .09f, Slab).rectTransform;
+            BuildNavigation();
+        }
+
+        void BuildNavigation()
+        {
+            var nav = Box(container, "固定ナビゲーション", 0, 0, 1, .094f, Ink).rectTransform;
+            Box(nav, "ナビゲーション上端", .018f, .96f, .982f, 1, Line);
             string[] labels = { "ホーム", "デッキ", "ガチャ", "育成" };
+            string[] icons = { "home", "deck", "gacha", "growth" };
             for (int i = 0; i < labels.Length; i++)
             {
                 Page destination = (Page)i;
-                float x = .014f + i * .243f;
+                float x = .018f + i * .241f;
                 bool selected = current == destination;
-                Action(font, nav, labels[i], x, .074f, x + .238f, .925f, selected ? Gold : Slab,
-                    selected ? Ink : Ivory, 16, () => Show(destination));
+                var tab = Button(nav, labels[i], x, .055f, x + .237f, .943f, selected ? new Color32(50, 44, 42, 255) : Slab);
+                if (selected) Box(tab.transform, "選択中", .14f, .937f, .86f, 1, Gold);
+                var iconBox = Rect(tab.transform, "アイコン", .25f, .406f, .75f, .94f);
+                var icon = Art(iconBox, labels[i], 0, 0, 1, 1, LoadArt("Navigation/" + icons[i]), false);
+                var square = icon.gameObject.AddComponent<AspectRatioFitter>();
+                square.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                square.aspectRatio = 1;
+                icon.color = selected ? Gold : Muted;
+                var label = Label(font, tab.transform, labels[i], .025f, .05f, .975f, .45f, 15, selected ? Gold : Ivory, bold: selected);
+                label.verticalOverflow = VerticalWrapMode.Overflow;
+                tab.onClick.AddListener(() => { if (current != destination) Show(destination); });
             }
         }
 
         void BuildHome()
         {
-            var hero = Box(page, "王城の外観", .047f, .487f, .953f, .893f, Gold).rectTransform;
+            var hero = Box(page, "王城の外観", .047f, .487f, .953f, .899f, Gold).rectTransform;
             var view = Art(hero, "王城", 0, 0, 1, 1, LoadArt("citadel"));
             Inset(view.rectTransform, 1.4f);
             Art(hero, "明暗", 0, 0, 1, 1, Resources.Load<Texture2D>("Comparison/Shell/shade"), false);
-            Label(titleFont, hero, "AI対戦", .048f, .214f, .81f, .449f, 37, Ivory, TextAnchor.MiddleLeft, true);
-            Label(font, hero, "敵の本陣を落とす", .056f, .088f, .87f, .233f, 16, Ivory, TextAnchor.MiddleLeft);
-            var loadout = Box(page, "出撃デッキ", .047f, .244f, .953f, .454f, Slab).rectTransform;
+            Label(font, hero, "敵の本陣を落とす", .056f, .271f, .944f, .41f, 16, Ivory, TextAnchor.MiddleLeft);
+            PlayButton = Action(font, hero, "AIと対戦する", .052f, .056f, .948f, .26f, Gold, Ink, 22, shell.OpenBattle);
+
+            var loadout = Box(page, "出撃デッキ", .047f, .297f, .953f, .468f, Slab).rectTransform;
             Label(font, loadout, "デッキ " + (profile.DeckIndex + 1) + " ・ " + profile.ActiveLord.name,
-                .045f, .57f, .76f, .943f, 17, Ivory, TextAnchor.MiddleLeft, true);
+                .044f, .561f, .75f, .98f, 17, Ivory, TextAnchor.MiddleLeft, true);
             var cards = profile.BattleCards();
             for (int i = 0; i < cards.Length; i++)
             {
                 float x = .046f + i * .114f;
-                var frame = Box(loadout, cards[i].name, x, .12f, x + .105f, .568f, Tier(cards[i].rarity)).rectTransform;
+                var frame = Box(loadout, cards[i].name, x, .095f, x + .105f, .54f, Tier(cards[i].rarity)).rectTransform;
                 Inset(Art(frame, cards[i].name, 0, 0, 1, 1, Portrait(cards[i])).rectTransform, 1.2f);
             }
-            Action(font, loadout, "編成", .758f, .61f, .96f, .925f, Line, Ivory, 14, () => Show(Page.Deck));
-            PlayButton = Action(font, page, "AIと対戦する", .047f, .121f, .953f, .211f, Gold, Ink, 23, shell.OpenBattle);
+            Action(font, loadout, "編成", .758f, .574f, .96f, .957f, Line, Ivory, 15, () => Show(Page.Deck));
+
+            int ready = library.cards.Count(card => !card.Dedicated && profile.Owns(card.key) && ReadyToUpgrade(card));
+            HomeShortcut("ガチャ", "無料で召喚", "Gates/royal", .047f, .491f, Page.Gacha);
+            HomeShortcut("カード育成", ready > 0 ? $"強化可能 {ready} 枚" : "ソウルを確認", "Cards/ironwall", .509f, .953f, Page.Growth);
+        }
+
+        void HomeShortcut(string title, string status, string art, float left, float right, Page target)
+        {
+            var shortcut = Button(page, title, left, .114f, right, .278f, Line);
+            var portrait = Art(shortcut.transform, title, 0, 0, 1, 1, LoadArt(art));
+            Inset(portrait.rectTransform, 1.2f);
+            Art(shortcut.transform, "陰影", 0, 0, 1, 1, Resources.Load<Texture2D>("Comparison/Shell/shade"), false);
+            Box(shortcut.transform, "情報欄", .012f, .021f, .988f, .59f, new Color32(12, 22, 34, 195));
+            Label(font, shortcut.transform, title, .066f, .308f, .943f, .615f, 18, Ivory, TextAnchor.MiddleLeft, true);
+            Label(font, shortcut.transform, status, .066f, .075f, .943f, .32f, 14, Gold, TextAnchor.MiddleLeft);
+            shortcut.onClick.AddListener(() => Show(target));
         }
 
         void BuildDeck(float scroll)
@@ -133,9 +168,9 @@ namespace Oujou.Comparison
                 Action(font, page, "デッキ " + (i + 1), x, .830f, x + .294f, .905f, profile.DeckIndex == i ? Gold : Slab,
                     profile.DeckIndex == i ? Ink : Ivory, 15, () => { profile.SetDeck(index); slot = 0; deckNotice = null; BuildPage(); });
             }
-            var fixedDeck = Box(page, "固定の編成欄", .047f, .592f, .953f, .823f, Slab).rectTransform;
+            var fixedDeck = Box(page, "固定の編成欄", .037f, .591f, .963f, .823f, Slab).rectTransform;
             var lord = profile.ActiveLord;
-            var left = Button(fixedDeck, lord.name, .025f, .068f, .224f, .941f, Gold);
+            var left = Button(fixedDeck, lord.name, .016f, .055f, .189f, .945f, Gold);
             var leftFace = Box(left.transform, "ロードの情報", 0, 0, 1, 1, Ink);
             Inset(leftFace.rectTransform, 2);
             Art(leftFace.transform, lord.name, 0, .275f, 1, 1, Portrait(library.Card(lord.card)));
@@ -150,8 +185,8 @@ namespace Oujou.Comparison
                 int index = i;
                 int col = i % 4;
                 bool upper = i < 4;
-                float x = .243f + col * .184f, y = upper ? .514f : .068f;
-                var tile = CardTile.Create(font, fixedDeck, cards[i].name, x, y, x + .176f, y + .420f, i == 7);
+                float x = .205f + col * .194f, y = upper ? .511f : .055f;
+                var tile = CardTile.Create(font, fixedDeck, cards[i].name, x, y, x + .186f, y + .434f, i == 7);
                 tile.Set(cards[i], Portrait(cards[i]), profile.Level(cards[i]), i == 7 ? "専用" : "");
                 tile.meter.transform.parent.gameObject.SetActive(false);
                 if (i == slot)
@@ -161,7 +196,7 @@ namespace Oujou.Comparison
                 }
                 tile.button.onClick.AddListener(() =>
                 {
-                    if (index == CardProfile.DeckSize) Detail(cards[index], false, false);
+                    if (index == CardProfile.DeckSize) Detail(cards[index], false);
                     else
                     {
                         slot = index;
@@ -172,15 +207,19 @@ namespace Oujou.Comparison
             }
 
             var selectedCard = cards[slot];
-            Label(font, page, deckNotice ?? $"入替先 {slot + 1}　{selectedCard.name}　平均マナ {cards.Average(card => card.cost):0.0}",
-                .048f, .553f, .952f, .591f, 14, Mint, TextAnchor.MiddleLeft, true);
-            Label(font, page, "カード一覧", .048f, .485f, .304f, .552f, 17, Ivory, TextAnchor.MiddleLeft, true);
-            Action(font, page, ownedOnly ? "所持のみ" : "全カード", .315f, .485f, .559f, .552f,
-                ownedOnly ? Gold : Slab, ownedOnly ? Ink : Ivory, 14,
-                () => { ownedOnly = !ownedOnly; BuildPage(); });
-            Action(font, page, "並べ替え  " + SortLabels[sort], .577f, .485f, .952f, .552f, Line, Ivory, 15, SortDialog);
+            var selected = Box(page, "選択中の入れ替え先", .037f, .538f, .963f, .583f, new Color32(16, 42, 52, 255));
+            Label(font, selected.transform, deckNotice ?? $"入替先 {slot + 1}　{selectedCard.name}",
+                .022f, 0, .723f, 1, 15, Mint, TextAnchor.MiddleLeft, true).verticalOverflow = VerticalWrapMode.Overflow;
+            Label(font, selected.transform, $"平均 {cards.Average(card => card.cost):0.0}",
+                .742f, 0, .979f, 1, 13, Muted, TextAnchor.MiddleRight).verticalOverflow = VerticalWrapMode.Overflow;
+            Label(font, page, "カード一覧", .049f, .457f, .303f, .532f, 17, Ivory, TextAnchor.MiddleLeft, true);
+            bool filtered = ownedOnly || typeFilter > 0;
+            string filter = typeFilter > 0 ? TypeLabels[typeFilter] + (ownedOnly ? "・所持" : "") : ownedOnly ? "所持のみ" : "絞り込み";
+            Action(font, page, filter, .312f, .462f, .57f, .531f, filtered ? Gold : Slab, filtered ? Ink : Ivory, 14, FilterDialog);
+            Action(font, page, "並べ替え  " + SortLabels[sort], .583f, .462f, .952f, .531f, Line, Ivory, 14, SortDialog);
 
-            var eligible = library.cards.Where(c => !c.Dedicated && (!ownedOnly || profile.Owns(c.key)));
+            var eligible = library.cards.Where(c => !c.Dedicated && (!ownedOnly || profile.Owns(c.key)) &&
+                (typeFilter == 0 || c.type == CardTypes[typeFilter]));
             eligible = sort switch
             {
                 1 => eligible.OrderBy(c => c.cost),
@@ -189,7 +228,28 @@ namespace Oujou.Comparison
                 _ => eligible.OrderByDescending(c => Array.IndexOf(profile.Active.cards, c.key) >= 0)
                     .ThenByDescending(c => profile.Owns(c.key))
             };
-            BuildGallery(eligible.ToArray(), .105f, .474f, scroll, false);
+            BuildGallery(eligible.ToArray(), .105f, .450f, scroll, false);
+        }
+
+        void FilterDialog()
+        {
+            var body = Dialog("カードの絞り込み");
+            Label(font, body, "カードの絞り込み", .05f, .861f, .71f, .976f, 23, Ivory, TextAnchor.MiddleLeft, true);
+            Label(font, body, "所持状況", .05f, .710f, .94f, .815f, 16, Gold, TextAnchor.MiddleLeft);
+            Action(font, body, "すべて", .05f, .568f, .487f, .710f, !ownedOnly ? Gold : Line,
+                !ownedOnly ? Ink : Ivory, 17, () => { ownedOnly = false; BuildPage(); FilterDialog(); });
+            Action(font, body, "所持のみ", .511f, .568f, .95f, .710f, ownedOnly ? Gold : Line,
+                ownedOnly ? Ink : Ivory, 17, () => { ownedOnly = true; BuildPage(); FilterDialog(); });
+            Label(font, body, "カードの種類", .05f, .430f, .94f, .535f, 16, Gold, TextAnchor.MiddleLeft);
+            for (int index = 0; index < TypeLabels.Length; index++)
+            {
+                int choice = index;
+                float x = index % 2 == 0 ? .05f : .511f;
+                float y = index < 2 ? .28f : .107f;
+                bool selected = typeFilter == index;
+                Action(font, body, TypeLabels[index], x, y, x + .437f, y + .145f, selected ? Gold : Line,
+                    selected ? Ink : Ivory, 16, () => { typeFilter = choice; BuildPage(); });
+            }
         }
 
         void SortDialog()
@@ -209,11 +269,60 @@ namespace Oujou.Comparison
         {
             var owned = library.cards.Where(c => !c.Dedicated && profile.Owns(c.key));
             var eligible = owned.OrderByDescending(ReadyToUpgrade).ThenByDescending(c => profile.Level(c)).ToArray();
-            Label(font, page, growthNotice ?? $"強化可能 {eligible.Count(ReadyToUpgrade)} 枚",
-                .048f, .847f, .94f, .905f, 18, Gold, TextAnchor.MiddleLeft, true);
-            Label(font, page, "重複召喚でソウルを獲得", .048f, .795f, .689f, .848f, 15, Muted, TextAnchor.MiddleLeft);
-            Action(font, page, "ガチャへ", .70f, .789f, .952f, .855f, Line, Ivory, 15, () => Show(Page.Gacha));
-            BuildGallery(eligible, .105f, .777f, scroll, true);
+            int ready = eligible.Count(ReadyToUpgrade);
+            var shown = upgradeableOnly ? eligible.Where(ReadyToUpgrade).ToArray() : eligible;
+            var focused = eligible.FirstOrDefault(card => card.key == growthFocus) ?? shown.FirstOrDefault();
+            growthFocus = focused?.key;
+            Label(font, page, growthNotice ?? $"強化可能 {ready} 枚",
+                .048f, .845f, .69f, .904f, 17, Gold, TextAnchor.MiddleLeft, true);
+            Action(font, page, "ガチャへ", .712f, .837f, .952f, .904f, Line, Ivory, 15, () => Show(Page.Gacha));
+            Action(font, page, $"すべて {eligible.Length}", .048f, .758f, .489f, .829f, !upgradeableOnly ? Gold : Slab,
+                !upgradeableOnly ? Ink : Ivory, 15, () => { upgradeableOnly = false; growthNotice = null; BuildPage(); });
+            Action(font, page, $"強化可能 {ready}", .509f, .758f, .952f, .829f, upgradeableOnly ? Gold : Slab,
+                upgradeableOnly ? Ink : Ivory, 15, () =>
+                {
+                    upgradeableOnly = true;
+                    growthFocus = eligible.FirstOrDefault(ReadyToUpgrade)?.key;
+                    growthNotice = null;
+                    BuildPage();
+                });
+            if (shown.Length > 0) BuildGallery(shown, .385f, .747f, scroll, true);
+            else
+            {
+                var empty = Box(page, "強化対象なし", .047f, .417f, .953f, .741f, Slab);
+                Label(font, empty.transform, "強化できるカードがありません", .055f, .51f, .945f, .86f, 18, Ivory);
+                Label(font, empty.transform, "召喚で同じカードを引くとソウルを獲得します", .065f, .201f, .935f, .52f, 15, Muted);
+            }
+            if (focused != null) BuildUpgradePanel(focused);
+        }
+
+        void BuildUpgradePanel(DeckCard card)
+        {
+            bool ready = ReadyToUpgrade(card);
+            int level = profile.Level(card);
+            bool capped = level >= CardProfile.MaxLevel;
+            int souls = profile.Owned(card.key).souls, need = profile.Needed(card);
+            var outer = Box(page, "選択カードの強化", .047f, .108f, .953f, .372f, ready ? Gold : Line);
+            var frame = Box(outer.transform, "カード育成プレビュー", 0, 0, 1, 1, Slab);
+            Inset(frame.rectTransform, 1.6f);
+            Art(frame.transform, card.name, .038f, .337f, .275f, .943f, Portrait(card));
+            Label(font, frame.transform, card.name, .308f, .729f, .965f, .956f, 20, Ivory, TextAnchor.MiddleLeft, true);
+            Label(font, frame.transform, capped ? "最大レベル" : $"Lv{level} → Lv{level + 1}", .308f, .535f, .646f, .744f,
+                16, ready ? Gold : Muted, TextAnchor.MiddleLeft);
+            Label(font, frame.transform, capped ? "" : $"ソウル {souls} / {need}", .621f, .535f, .967f, .744f,
+                14, ready ? Mint : Ivory, TextAnchor.MiddleRight);
+            if (!capped)
+                Label(font, frame.transform, UpgradePreview(card, level).Replace("　攻撃 ", "\n攻撃 "), .308f, .302f, .96f, .55f,
+                    15, Ivory, TextAnchor.MiddleLeft).verticalOverflow = VerticalWrapMode.Overflow;
+            Action(font, frame.transform, "詳細", .038f, .041f, .277f, .29f, Line, Ivory, 16, () => Detail(card, false));
+            var primary = Action(font, frame.transform, ready ? "強化する" : capped ? "最大レベル" : $"あと {need - souls} ソウル",
+                .305f, .041f, .965f, .29f, ready ? Gold : Ink, ready ? Ink : Muted, 18, () =>
+                {
+                    if (!profile.Upgrade(card)) return;
+                    growthNotice = card.name + "が Lv" + profile.Level(card) + " に上昇";
+                    BuildPage(ScrollValue());
+                });
+            primary.interactable = ready;
         }
 
         bool ReadyToUpgrade(DeckCard card) => profile.Level(card) < CardProfile.MaxLevel &&
@@ -222,6 +331,11 @@ namespace Oujou.Comparison
         void BuildGallery(DeckCard[] cards, float bottom, float top, float scroll, bool growth)
         {
             var view = Box(page, "スクロールするカード一覧", .047f, bottom, .953f, top, Ink);
+            if (cards.Length == 0)
+            {
+                Label(font, view.transform, "条件に合うカードがありません", 0, .35f, 1, .66f, 16, Muted);
+                return;
+            }
             view.raycastTarget = true;
             view.gameObject.AddComponent<RectMask2D>();
             var content = Rect(view.transform, "カード4列", 0, 1, 1, 1);
@@ -269,7 +383,18 @@ namespace Oujou.Comparison
                 }
                 if (inDeck && !growth) tile.button.image.color = Mint;
                 if (!owned) tile.art.color = new Color(.46f, .46f, .55f);
-                tile.button.onClick.AddListener(() => Detail(card, !growth, growth));
+                if (growth && growthFocus == card.key)
+                {
+                    tile.button.image.color = Mint;
+                    Box(tile.button.transform, "選択中", .04f, .946f, .96f, 1, Mint);
+                }
+                tile.button.onClick.AddListener(() =>
+                {
+                    if (!growth) { Detail(card, true); return; }
+                    growthFocus = card.key;
+                    growthNotice = null;
+                    BuildPage(ScrollValue());
+                });
             }
             Canvas.ForceUpdateCanvases();
             listScroll.verticalNormalizedPosition = Mathf.Clamp01(scroll);
@@ -328,7 +453,7 @@ namespace Oujou.Comparison
             }
         }
 
-        void Detail(DeckCard card, bool replacing, bool growth)
+        void Detail(DeckCard card, bool replacing)
         {
             bool owned = profile.Owns(card.key) || card.Dedicated;
             var frame = Dialog(card.name);
@@ -351,42 +476,24 @@ namespace Oujou.Comparison
             Label(font, frame, "効果", .052f, .387f, .948f, .462f, 16, Gold, TextAnchor.MiddleLeft, true);
             string effect = card.spell != null && card.spell.ward > 0 ?
                 $"範囲内の味方の被ダメージを {card.spell.buffDuration:0} 秒間減らす。" : card.desc;
-            Label(font, frame, effect, .052f, growth ? .266f : .230f, .948f, .389f, 17, Ivory, TextAnchor.UpperLeft);
+            Label(font, frame, effect, .052f, .23f, .948f, .389f, 17, Ivory, TextAnchor.UpperLeft);
             if (replacing)
             {
-                bool equipped = Array.IndexOf(profile.Active.cards, card.key) >= 0;
+                int source = Array.IndexOf(profile.Active.cards, card.key);
+                bool currentSlot = source == slot;
                 var activeCard = library.Card(profile.Active.cards[slot]);
-                Label(font, frame, equipped ? "このデッキに編成済み" : owned ? $"入替先 {slot + 1}　{activeCard.name}" :
+                Label(font, frame, currentSlot ? "選択中の枠に編成済み" : owned ? $"入替先 {slot + 1}　{activeCard.name}" :
                     "召喚で入手できます", .053f, .160f, .947f, .226f, 14, Muted, TextAnchor.MiddleLeft);
-                string label = equipped ? "編成中" : owned ? "このカードに入れ替える" : "ガチャへ";
-                var action = Action(font, frame, label, .053f, .049f, .947f, .155f, equipped ? Ink : Gold, equipped ? Muted : Ink, 17, () =>
+                string label = currentSlot ? "編成中" : owned ? source >= 0 ? $"枠 {source + 1} と {slot + 1} を入れ替える" :
+                    "このカードに入れ替える" : "ガチャへ";
+                var action = Action(font, frame, label, .053f, .049f, .947f, .155f, currentSlot ? Ink : Gold, currentSlot ? Muted : Ink, 17, () =>
                 {
                     if (!owned) { Show(Page.Gacha); return; }
-                    if (!profile.Replace(slot, card.key)) return;
-                    deckNotice = card.name + "を枠 " + (slot + 1) + " に編成しました";
+                    if (!(source >= 0 ? profile.Swap(source, slot) : profile.Replace(slot, card.key))) return;
+                    deckNotice = $"枠 {slot + 1}　{card.name} に変更";
                     BuildPage(ScrollValue());
                 });
-                action.interactable = !equipped;
-            }
-            if (growth)
-            {
-                int souls = profile.Owned(card.key).souls, need = profile.Needed(card);
-                bool ready = souls >= need && level < CardProfile.MaxLevel;
-                string next = level == CardProfile.MaxLevel ? "最大レベル" :
-                    ready ? $"Lv{level} → Lv{level + 1}　ソウル {souls} / {need}" : $"あと {need - souls} ソウル　{souls} / {need}";
-                if (level < CardProfile.MaxLevel)
-                    Label(font, frame, UpgradePreview(card, level), .052f, .213f, .947f, .265f, 14, Ivory, TextAnchor.MiddleLeft);
-                Label(font, frame, next, .052f, .160f, .947f, .220f, 15, ready ? Mint : Muted, TextAnchor.MiddleLeft);
-                var action = Action(font, frame, ready ? "強化する" : level == CardProfile.MaxLevel ? "最大レベル" : "ソウルが不足",
-                    .053f, .049f, .947f, .155f, ready ? Gold : Ink, ready ? Ink : Muted, 17,
-                    () =>
-                    {
-                        if (!profile.Upgrade(card)) return;
-                        growthNotice = card.name + "が Lv" + profile.Level(card) + " に上昇";
-                        BuildPage(ScrollValue());
-                        Detail(card, false, true);
-                    });
-                action.interactable = ready;
+                action.interactable = !currentSlot;
             }
         }
 

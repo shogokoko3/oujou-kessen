@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -12,6 +13,10 @@ namespace Oujou.Comparison
         Image deploymentBorder;
         RawImage ringArt;
         Text leaveHeading, allyForts, enemyForts, resultReason, alliedResult, enemyResult;
+        Text resultClock, alliedCore, enemyCore;
+        Image resultFrame;
+        RawImage resultArt;
+        CanvasGroup resultEntrance;
         Text earlyMatchGuide;
         Button resumeButton;
         float hintUntil;
@@ -70,23 +75,28 @@ namespace Oujou.Comparison
             var mask = Box(root, "対戦結果", 0, 0, 1, 1, new Color(0, 0, 0, .77f));
             mask.raycastTarget = true;
             resultPanel = mask.gameObject;
-            var frame = Box(mask.transform, "決着の額縁", .052f, .211f, .948f, .792f, Gold).rectTransform;
+            resultFrame = Box(mask.transform, "決着の額縁", .045f, .171f, .955f, .845f, Gold);
+            var frame = resultFrame.rectTransform;
+            resultEntrance = frame.gameObject.AddComponent<CanvasGroup>();
             var face = Box(frame, "戦績", 0, 0, 1, 1, Slab);
             Inset(face.rectTransform, 2);
-            Art(face.transform, "王城", 0, .455f, 1, 1, Resources.Load<Texture2D>("Comparison/Deck/citadel"));
-            Art(face.transform, "陰影", 0, .45f, 1, 1, Resources.Load<Texture2D>("Comparison/Shell/shade"), false);
-            Label(uiFont, face.transform, "対戦結果", .04f, .90f, .96f, .984f, 16, Ivory);
-            resultText = Label(titleFont, face.transform, "", .06f, .656f, .94f, .875f, 52, Gold, bold: true);
-            resultReason = Label(uiFont, face.transform, "", .06f, .540f, .94f, .650f, 18, Ivory);
-            Label(uiFont, face.transform, "落とした拠点", .05f, .438f, .95f, .539f, 14, Muted);
-            var allies = Box(face.transform, "あなたの戦績", .054f, .236f, .483f, .436f, new Color32(19, 52, 64, 255));
-            var enemies = Box(face.transform, "AI守備隊の戦績", .517f, .236f, .946f, .436f, new Color32(64, 30, 30, 255));
-            Label(uiFont, allies.transform, "あなた", 0, .525f, 1, .98f, 15, Mint);
-            Label(uiFont, enemies.transform, "AI守備隊", 0, .525f, 1, .98f, 15, Copper);
-            alliedResult = Label(uiFont, allies.transform, "", 0, .012f, 1, .595f, 25, Ivory);
-            enemyResult = Label(uiFont, enemies.transform, "", 0, .012f, 1, .595f, 25, Ivory);
-            Action(uiFont, face.transform, "ホームへ", .054f, .064f, .483f, .195f, Line, Ivory, 17, ShowHome);
-            rematchButton = Action(uiFont, face.transform, "もう一度", .517f, .064f, .946f, .195f, Gold, Ink, 18, OpenBattle);
+            resultArt = Art(face.transform, "決着のイラスト", 0, .487f, 1, 1, null);
+            Art(face.transform, "陰影", 0, .482f, 1, 1, Resources.Load<Texture2D>("Comparison/Shell/shade"), false);
+            Box(face.transform, "結果の文字背景", 0, .487f, 1, .686f, new Color32(8, 15, 26, 176));
+            resultText = Label(titleFont, face.transform, "", .055f, .617f, .938f, .815f, 51, Gold, TextAnchor.MiddleLeft, true);
+            resultReason = Label(uiFont, face.transform, "", .06f, .518f, .94f, .617f, 17, Ivory, TextAnchor.MiddleLeft);
+            Label(uiFont, face.transform, "落とした拠点", .054f, .427f, .56f, .484f, 15, Muted, TextAnchor.MiddleLeft);
+            resultClock = Label(uiFont, face.transform, "", .58f, .427f, .946f, .484f, 14, Muted, TextAnchor.MiddleRight);
+            var allies = Box(face.transform, "あなたの戦績", .054f, .184f, .483f, .42f, new Color32(19, 52, 64, 255));
+            var enemies = Box(face.transform, "AI守備隊の戦績", .517f, .184f, .946f, .42f, new Color32(64, 30, 30, 255));
+            Label(uiFont, allies.transform, "あなた", 0, .64f, 1, .971f, 16, Mint);
+            Label(uiFont, enemies.transform, "AI守備隊", 0, .64f, 1, .971f, 16, Copper);
+            alliedResult = Label(uiFont, allies.transform, "", 0, .224f, 1, .663f, 28, Ivory);
+            enemyResult = Label(uiFont, enemies.transform, "", 0, .224f, 1, .663f, 28, Ivory);
+            alliedCore = Label(uiFont, allies.transform, "", 0, .026f, 1, .248f, 13, Muted);
+            enemyCore = Label(uiFont, enemies.transform, "", 0, .026f, 1, .248f, 13, Muted);
+            Action(uiFont, face.transform, "ホームへ", .054f, .039f, .483f, .153f, Line, Ivory, 17, ShowHome);
+            rematchButton = Action(uiFont, face.transform, "もう一度", .517f, .039f, .946f, .153f, Gold, Ink, 18, OpenBattle);
             resultPanel.SetActive(false);
 
             var pauseMask = Box(root, "中断の確認", 0, 0, 1, 1, new Color(0, 0, 0, .76f));
@@ -139,23 +149,49 @@ namespace Oujou.Comparison
             bool won = match.Winner == 0, draw = match.Winner == 2;
             resultText.text = won ? "勝利" : draw ? "引き分け" : "敗北";
             resultText.color = won ? Gold : draw ? Ivory : Copper;
+            resultFrame.color = won ? Gold : draw ? Line : Copper;
+            resultArt.texture = Resources.Load<Texture2D>("Comparison/" + (won ? "Shell/home" : draw ? "Deck/Gates/royal" : "Deck/Gates/ember"));
+            resultArt.GetComponent<CanvasArt>().Render();
             bool coreDestroyed = false;
-            foreach (Arena.Actor actor in match.Actors) if (actor.Core && !actor.Alive) coreDestroyed = true;
-            resultReason.text = coreDestroyed ? (won ? "敵の本陣を落としました" : "自陣の本陣が陥落しました") :
-                (draw ? "延長戦を終えて同点" : "時間切れ　拠点の戦績で決着");
-            int us = 0, them = 0;
+            int us = 0, them = 0, ourCore = 0, theirCore = 0;
             foreach (Arena.Actor actor in match.Actors)
             {
+                if (actor.Core)
+                {
+                    coreDestroyed |= !actor.Alive;
+                    int hp = Mathf.CeilToInt(100 * actor.HP / actor.MaxHP);
+                    if (actor.Team == 0) ourCore = hp;
+                    else theirCore = hp;
+                }
                 if (!actor.Fort || actor.Alive) continue;
                 if (actor.Team == 1) us++;
                 else them++;
             }
+            resultReason.text = coreDestroyed ? (won ? "敵の本陣を落としました" : "自陣の本陣が陥落しました") :
+                (draw ? "延長戦を終えて同点" : "時間切れ　拠点の戦績で決着");
+            int seconds = Mathf.FloorToInt(match.Elapsed);
+            resultClock.text = $"対戦時間 {seconds / 60}:{seconds % 60:00}";
             alliedResult.text = us.ToString();
             enemyResult.text = them.ToString();
+            alliedCore.text = $"本陣HP {ourCore}%";
+            enemyCore.text = $"本陣HP {theirCore}%";
             resultPanel.transform.SetAsLastSibling();
             resultPanel.SetActive(true);
+            StartCoroutine(RevealResult());
         }
 
+        IEnumerator RevealResult()
+        {
+            for (float age = 0; age < .27f && resultPanel.activeInHierarchy; age += Time.unscaledDeltaTime)
+            {
+                float p = Mathf.SmoothStep(0, 1, age / .27f);
+                resultEntrance.alpha = p;
+                resultFrame.rectTransform.anchoredPosition = Vector2.down * (16 * (1 - p));
+                yield return null;
+            }
+            resultEntrance.alpha = 1;
+            resultFrame.rectTransform.anchoredPosition = Vector2.zero;
+        }
         void RefreshBattleFeedback(Arena match)
         {
             float gutter = Mathf.Clamp((safeFrame.rect.width - arenaBoard.rect.width) * .5f - 5, 0, 32);

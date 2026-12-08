@@ -34,6 +34,7 @@ namespace Oujou.Comparison
     public sealed partial class Arena
     {
         public const float Width = 400, Height = 700, Mid = 350;
+        public const float PlacementInset = 19, EndInset = 22, RiverInset = 28;
         public const float Step = 1f / 60f;
 
         public sealed class Actor
@@ -103,8 +104,8 @@ namespace Oujou.Comparison
 
         public bool CanDeploy(int team, int card, Vector2 p) =>
             team is 0 or 1 && card >= 0 && card < deck.Length && Winner < 0 &&
-            p.X >= 19 && p.X <= Width - 19 && p.Y >= 22 && p.Y <= Height - 22 &&
-            (team == 0 ? p.Y >= Mid + 28 : p.Y <= Mid - 28);
+            p.X >= PlacementInset && p.X <= Width - PlacementInset && p.Y >= EndInset && p.Y <= Height - EndInset &&
+            (team == 0 ? p.Y >= Mid + RiverInset : p.Y <= Mid - RiverInset);
 
         public bool Deploy(int team, int card, Vector2 p)
         {

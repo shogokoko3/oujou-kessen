@@ -56,7 +56,8 @@ namespace Oujou.Comparison
             if (slot == HandSize) return LordRemaining <= 0 && Mana >= lord.cost;
             var card = InHand(slot);
             if (Mana < card.cost) return false;
-            return card.spell != null || p.Y >= Mid + 28 && p.Y <= Height - 22 && p.X >= 19 && p.X <= Width - 19;
+            return card.spell != null || p.Y >= Mid + RiverInset && p.Y <= Height - EndInset &&
+                p.X >= PlacementInset && p.X <= Width - PlacementInset;
         }
 
         public bool Play(int slot, Vector2 p)
@@ -135,12 +136,12 @@ namespace Oujou.Comparison
                 {
                     if (spell.haste > 0)
                     {
-                        actor.Haste = spell.haste;
+                        actor.Haste = spell.haste * cast.Scale;
                         actor.HasteAttack = spell.hasteAttack;
                         actor.HasteUntil = Elapsed + spell.buffDuration;
                     }
-                    if (spell.ward > 0) { actor.Ward = spell.ward; actor.WardUntil = Elapsed + spell.buffDuration; }
-                    if (spell.shield > 0) actor.Shield = Math.Max(actor.Shield, actor.MaxHP * spell.shield);
+                    if (spell.ward > 0) { actor.Ward = Math.Min(.88f, spell.ward * cast.Scale); actor.WardUntil = Elapsed + spell.buffDuration; }
+                    if (spell.shield > 0) actor.Shield = Math.Max(actor.Shield, actor.MaxHP * spell.shield * cast.Scale);
                     continue;
                 }
                 if (actor.Submerged && !hitsWater || cast.Key == "flamepillar" && !actor.Fort && actor.Spec.air) continue;

@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace Oujou.Comparison
 {
-    public sealed class GameShell : MonoBehaviour
+    public sealed partial class GameShell : MonoBehaviour
     {
         public RectTransform safeFrame, arenaBoard;
         public GameObject titleScreen, homeScreen, battleScreen, battleWorld;
@@ -70,8 +70,7 @@ namespace Oujou.Comparison
 
             startButton.onClick.AddListener(StartGame);
             pauseButton.onClick.AddListener(TogglePause);
-            homeButton.onClick.AddListener(ShowHome);
-            rematchButton.onClick.AddListener(OpenBattle);
+            homeButton.onClick.AddListener(RequestLeave);
             library = DeckLibrary.Load();
             string key = "oujou.unity.collection.v1";
 #if !UNITY_WEBGL || UNITY_EDITOR
@@ -213,6 +212,7 @@ namespace Oujou.Comparison
                 MenuWidgets.Box(track.transform, "目盛", x, 0, x + .004f, 1, new Color32(27, 17, 46, 172));
             }
             manaAmount = MenuWidgets.Label(uiFont, mana, "", 0, 0, 1, 1, 21, MenuWidgets.Ivory, bold: true);
+            BuildBattleFeedback(root);
             countdownPanel.transform.SetAsLastSibling();
             resultPanel.transform.SetAsLastSibling();
         }
@@ -233,6 +233,7 @@ namespace Oujou.Comparison
             };
             Array.Clear(visibleHand, 0, visibleHand.Length);
             visibleNext = null;
+            ClearBattleFeedback();
             arena.SetPaused(true);
             pauseButton.interactable = false;
             countdown = StartCoroutine(CountIn());
@@ -244,29 +245,33 @@ namespace Oujou.Comparison
             countdownPanel.SetActive(true);
             for (int seconds = 3; seconds > 0; seconds--)
             {
-                countdownText.text = $"AI守備隊\n{seconds}";
+                countdownText.text = seconds.ToString();
                 yield return new WaitForSecondsRealtime(1f);
             }
             countdownPanel.SetActive(false);
             pauseButton.interactable = true;
-            arena.SetPaused(false);
+            arena.SetPaused(leaveOverlay.gameObject.activeSelf);
             countdown = null;
         }
 
         void TogglePause()
         {
-            if (countdown == null && arena.Match.Winner < 0) arena.SetPaused(!arena.IsPaused);
+            if (countdown != null || arena.Match.Winner >= 0) return;
+            if (arena.IsPaused) ResumeMatch();
+            else ShowPause(false);
         }
 
         public void Select(int card)
         {
             if (countdown != null || arena.IsPaused || arena.Match.Winner >= 0) return;
+            hintUntil = 0;
             arena.SelectCard(arena.SelectedCard == card ? -1 : card);
         }
 
         public void SelectForDrag(int card, Vector2 position)
         {
             if (countdown != null || arena.IsPaused || arena.Match.Winner >= 0) return;
+            hintUntil = 0;
             arena.SelectCard(card);
             dragCard.texture = lobby.Portrait(HandCard(card));
             dragCard.gameObject.SetActive(true);
@@ -276,21 +281,30 @@ namespace Oujou.Comparison
         public void UpdateDrag(Vector2 pointer)
         {
             if (!dragCard.gameObject.activeSelf) return;
-            dragCard.rectTransform.position = pointer + Vector2.up * 36;
+            dragCard.rectTransform.position = pointer + Vector2.up * 46;
             bool valid = arena.IsDeploymentPoint(arena.SelectedCard, pointer);
-            dragCard.color = valid ? new Color(1, 1, 1, .88f) : new Color(1, .60f, .55f, .60f);
+            dragCard.color = valid ? new Color(1, 1, 1, .72f) : new Color(1, .60f, .55f, .55f);
+            GuidePointer(pointer, valid);
         }
 
         public void EndDrag(Vector2 pointer)
         {
             bool dragging = dragCard.gameObject.activeSelf;
             dragCard.gameObject.SetActive(false);
+            targetRing.gameObject.SetActive(false);
             if (dragging) PlaceAt(pointer);
         }
 
         public void PlaceAt(Vector2 screenPoint)
         {
-            if (arena.SelectedCard >= 0) arena.TryDeploy(arena.SelectedCard, screenPoint);
+            if (arena.SelectedCard < 0 || arena.IsPaused) return;
+            string problem = BlockingReason(arena.Match, arena.SelectedCard);
+            bool spell = SelectedSpell() != null;
+            if (arena.TryDeploy(arena.SelectedCard, screenPoint))
+                ShowPlacementHint(spell ? "発動しました" : "出撃しました", MenuWidgets.Mint, .65f);
+            else if (problem != null) ShowPlacementHint(problem, MenuWidgets.Copper, 1.4f);
+            else ShowPlacementHint(SelectedSpell() == null ? "自陣の色がついた範囲に配置" :
+                "盤面内に発動場所を指定", MenuWidgets.Copper, 1.4f);
         }
 
         DeckCard HandCard(int slot) => slot == Arena.HandSize ? lordTile : arena.Match.InHand(slot);
@@ -303,14 +317,19 @@ namespace Oujou.Comparison
             string clock = $"{seconds / 60:00}:{seconds % 60:00}";
             if (matchClock.text != clock) matchClock.text = clock;
             pauseLabel.text = arena.IsPaused && countdown == null ? "再開" : "一時停止";
-            string hint = "カードをドラッグして配置";
+            string hint = "手札をタップ、またはドラッグ";
             if (arena.SelectedCard >= 0)
             {
                 var card = HandCard(arena.SelectedCard);
-                hint = arena.SelectedCard == Arena.HandSize ? profile.ActiveLord.ability + "の発動場所を選択"
-                    : card.name + (card.spell == null ? "を自陣に配置" : "の発動場所を選択");
+                string problem = BlockingReason(match, arena.SelectedCard);
+                hint = problem ?? (arena.SelectedCard == Arena.HandSize ? profile.ActiveLord.ability + "の発動場所を選択"
+                    : card.name + (card.spell == null ? "を自陣に配置" : "の発動場所を選択"));
+                battleHint.color = problem == null ? MenuWidgets.Mint : MenuWidgets.Copper;
             }
+            else battleHint.color = MenuWidgets.Ivory;
+            if (Time.unscaledTime < hintUntil) { hint = placementHint; battleHint.color = placementTint; }
             battleHint.text = countdown != null ? "対戦準備中" : arena.IsPaused ? "一時停止中" : hint;
+            RefreshBattleFeedback(match);
             for (int i = 0; i < battleTiles.Length; i++)
             {
                 var card = HandCard(i);
@@ -321,9 +340,10 @@ namespace Oujou.Comparison
                     tile.Set(card, lobby.Portrait(card), leader ? 0 : profile.Level(card));
                     visibleHand[i] = card;
                 }
-                tile.button.image.color = i == arena.SelectedCard ? MenuWidgets.Mint : MenuWidgets.Tier(card.rarity);
                 float fill = Mathf.Clamp01(match.Mana / Mathf.Max(1, card.cost));
                 if (leader) fill = Mathf.Min(fill, 1 - match.LordRemaining / 30);
+                Color readyColor = fill >= 1 ? MenuWidgets.Tier(card.rarity) : MenuWidgets.Line;
+                tile.button.image.color = i == arena.SelectedCard ? (fill >= 1 ? MenuWidgets.Mint : MenuWidgets.Copper) : readyColor;
                 tile.Readiness(fill);
             }
             if (visibleNext != match.NextCard)
@@ -337,14 +357,14 @@ namespace Oujou.Comparison
             manaAmount.text = $"マナ  {Mathf.FloorToInt(match.Mana)} / 10";
             UpdateHealth(match);
             if (match.Winner < 0 || resultPanel.activeSelf) return;
-            resultText.text = match.Winner == 0 ? "勝利" : match.Winner == 2 ? "引き分け" : "敗北";
-            resultPanel.SetActive(true);
+            PresentResult(match);
             EventSystem.current.SetSelectedGameObject(rematchButton.gameObject);
         }
 
         void UpdateHealth(Arena match)
         {
             foreach (var bar in health.Values) bar.Seen = false;
+            occupiedHealth.Clear();
             foreach (var actor in match.Actors)
             {
                 if (!actor.Alive) continue;
@@ -356,7 +376,8 @@ namespace Oujou.Comparison
                 bar.Seen = true;
                 Vector2 anchor = new Vector2(actor.Position.X / Arena.Width, 1 - actor.Position.Y / Arena.Height);
                 bar.root.anchorMin = bar.root.anchorMax = anchor;
-                bar.root.anchoredPosition = new Vector2(0, -5);
+                float lift = HealthOffset(anchor, actor.Fort);
+                bar.root.anchoredPosition = new Vector2(0, -6 + lift);
                 bar.fill.rectTransform.anchorMax = new Vector2(actor.HP / actor.MaxHP, 1);
             }
             expired.Clear();
@@ -372,13 +393,13 @@ namespace Oujou.Comparison
         {
             var root = new GameObject("HP", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
             root.SetParent(arenaBoard, false);
-            root.sizeDelta = actor.Fort ? new Vector2(31, 4) : new Vector2(14, 3);
+            root.sizeDelta = actor.Core ? new Vector2(40, 6.5f) : actor.Fort ? new Vector2(32, 6) : new Vector2(19, 5);
             var backdrop = root.GetComponent<Image>();
             backdrop.color = new Color32(7, 12, 20, 240);
             backdrop.raycastTarget = false;
             var fill = new GameObject("残りHP", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
             fill.transform.SetParent(root, false);
-            fill.color = actor.Team == 0 ? new Color32(104, 219, 221, 255) : new Color32(239, 123, 104, 255);
+            fill.color = actor.Team == 0 ? MenuWidgets.Mint : MenuWidgets.Copper;
             fill.raycastTarget = false;
             fill.rectTransform.anchorMin = Vector2.zero;
             fill.rectTransform.anchorMax = Vector2.one;
@@ -403,7 +424,7 @@ namespace Oujou.Comparison
             yield return new WaitForSecondsRealtime(4.4f);
             lobby.ShowAllResults();
             yield return Capture(folder, "04-summon");
-            if (!VerifyProgression())
+            if (!VerifyProgression() || !VerifySupportScaling())
             {
                 Fail(folder, "Deck replacement, collection growth or save verification failed");
                 yield break;
@@ -454,8 +475,10 @@ namespace Oujou.Comparison
             float elapsed = arena.Match.Elapsed;
             yield return new WaitForSecondsRealtime(.2f);
             if (arena.Match.Elapsed != elapsed) { Fail(folder, "Pause did not stop the match"); yield break; }
-            pauseButton.onClick.Invoke();
+            ResumeMatch();
             homeButton.onClick.Invoke();
+            if (!leaveOverlay || !leaveOverlay.gameObject.activeSelf) { Fail(folder, "Exit confirmation missing"); yield break; }
+            ShowHome();
             if (!lobby.Visible || battleWorld.activeSelf) { Fail(folder, "Battle did not return to Home"); yield break; }
             File.WriteAllText(Path.Combine(folder, "result.json"),
                 $"{{\"title\":true,\"home\":true,\"countdown\":true,\"tap\":true,\"drag\":true,\"enemySideRejected\":true,\"hits\":{hits},\"pause\":true,\"returnToHome\":true,\"deckSave\":true,\"growthSave\":true,\"width\":{Screen.width},\"height\":{Screen.height}}}");
@@ -489,6 +512,28 @@ namespace Oujou.Comparison
             passed &= reopened.Active.cards[1] == "archer";
             PlayerPrefs.DeleteKey(key);
             return passed;
+        }
+
+        bool VerifySupportScaling()
+        {
+            var opponents = JsonUtility.FromJson<FighterCatalog>(Resources.Load<TextAsset>("Comparison/characters").text).characters;
+            var lineup = profile.BattleCards();
+            lineup[1] = library.Card("knight");
+            var spot = new System.Numerics.Vector2(190, 470);
+            foreach (string key in new[] { "ward", "gust" })
+            {
+                lineup[0] = library.Card(key);
+                var basic = new Arena(opponents, lineup, _ => 5, profile.ActiveLord);
+                var upgraded = new Arena(opponents, lineup, _ => 6, profile.ActiveLord);
+                if (!basic.Play(1, spot) || !basic.Play(0, spot) || !upgraded.Play(1, spot) || !upgraded.Play(0, spot))
+                    return false;
+                basic.Tick();
+                upgraded.Tick();
+                var before = basic.Actors[6];
+                var after = upgraded.Actors[6];
+                if (key == "ward" ? after.Ward <= before.Ward : after.Haste <= before.Haste) return false;
+            }
+            return true;
         }
 
         static IEnumerator Capture(string folder, string name)

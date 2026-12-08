@@ -324,6 +324,7 @@ namespace Oujou.Comparison
                 {
                     rig = new BoneFighter(rigIndex, rigArtwork[rigIndex], arrow, footprintShadow, stringMaterial);
                     rig.Root.transform.SetParent(transform, false);
+                    if (nativeBoard) rig.SetViewScale(1.20f);
                     rigs.Add(actor.Id, rig);
                 }
                 rig.Advance(actor);
@@ -345,11 +346,13 @@ namespace Oujou.Comparison
                         : Place(actor.Spec.name, extra != null ? extra[0] : nativeBoard ? null : poses[1][actor.Card][0], actor.Position, 0,
                             actor.Spec.tile, actor.Spec.tile);
                     figures.Add(actor.Id, figure);
+                    if (nativeBoard && !actor.Fort && !rigged) figure.transform.localScale *= 1.15f;
                 }
                 figure.enabled = actor.Alive && (actor.Fort || !rigged || mode < 2);
                 figure.transform.position = World(actor.Position);
                 figure.sortingOrder = 10 + (int)actor.Position.Y;
-                figure.color = actor.HitFlash > 0 ? Color.white : actor.Team == 1 ? new Color(1f, .77f, .72f) : Color.white;
+                figure.color = actor.HitFlash > 0 ? Color.white : actor.Team == 1 ? new Color(1f, .74f, .65f) :
+                    nativeBoard ? new Color(.83f, .94f, 1f) : Color.white;
                 if (actor.Fort) continue;
                 if (rigged)
                 {

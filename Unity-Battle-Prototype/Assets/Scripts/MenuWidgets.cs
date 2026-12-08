@@ -13,7 +13,9 @@ namespace Oujou.Comparison
         public static readonly Color Muted = new Color32(194, 209, 226, 255);
         public static readonly Color Gold = new Color32(219, 179, 114, 255);
         public static readonly Color Mint = new Color32(104, 220, 216, 255);
+        public static readonly Color Copper = new Color32(244, 149, 125, 255);
         static readonly Dictionary<string, Texture2D> roles = new Dictionary<string, Texture2D>();
+        static Sprite buttonSurface;
 
         public static Color Tier(string rarity) => rarity switch
         {
@@ -89,9 +91,33 @@ namespace Oujou.Comparison
             Color surface, Color ink, int size, UnityEngine.Events.UnityAction action)
         {
             var button = Button(parent, name, x0, y0, x1, y1, surface);
+            button.image.sprite = ButtonSurface();
+            button.image.type = Image.Type.Sliced;
             Label(font, button.transform, name, .015f, .03f, .985f, .97f, size, ink, bold: true);
             button.onClick.AddListener(action);
             return button;
+        }
+
+        static Sprite ButtonSurface()
+        {
+            if (buttonSurface) return buttonSurface;
+            const int size = 28, border = 8;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    var corner = new Vector2(Mathf.Abs(x + .5f - size / 2f), Mathf.Abs(y + .5f - size / 2f));
+                    float edge = border - Vector2.Max(corner - Vector2.one * (size / 2f - border), Vector2.zero).magnitude;
+                    float metal = edge < 1.5f ? 1 : Mathf.Lerp(.77f, .98f, y / (size - 1f));
+                    pixels[y * size + x] = new Color(metal, metal, metal, Mathf.Clamp01(edge + .35f));
+                }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            buttonSurface = Sprite.Create(texture, new UnityEngine.Rect(0, 0, size, size), new Vector2(.5f, .5f),
+                100, 0, SpriteMeshType.FullRect, Vector4.one * border);
+            return buttonSurface;
         }
 
         public static void Inset(RectTransform rect, float gap)
@@ -124,19 +150,24 @@ namespace Oujou.Comparison
                 result.button = Button(parent, title, x0, y0, x1, y1, Line);
                 var body = Box(result.button.transform, "カード面", 0, 0, 1, 1, Slab);
                 Inset(body.rectTransform, 2);
-                result.art = Art(body.transform, "カードイラスト", 0, info ? .37f : .23f, 1, 1, null);
-                result.name = Label(font, body.transform, "", .025f, info ? .169f : .02f, .975f,
-                    info ? .361f : .24f, info ? 13 : 14, Ivory, bold: true);
+                result.art = Art(body.transform, "カードイラスト", 0, info ? .39f : .25f, 1, 1, null);
+                result.name = Label(font, body.transform, "", .025f, info ? .147f : .025f, .975f,
+                    info ? .392f : .251f, info ? 15 : 14, Ivory, bold: true);
+                result.name.verticalOverflow = VerticalWrapMode.Overflow;
                 var manaBadge = Box(body.transform, "マナ枠", .04f, .71f, .36f, .965f, new Color32(51, 36, 93, 244));
-                result.mana = Label(font, manaBadge.transform, "", 0, 0, 1, 1, 20, Ivory, bold: true);
+                result.mana = Label(font, manaBadge.transform, "", 0, 0, 1, 1, 18, Ivory, bold: true);
+                // A short deck slot can be shorter than the font's full line box.
+                result.mana.resizeTextForBestFit = false;
+                result.mana.verticalOverflow = VerticalWrapMode.Overflow;
+                result.mana.horizontalOverflow = HorizontalWrapMode.Overflow;
                 var levelBadge = Box(body.transform, "レベル枠", .57f, .735f, .96f, .954f, new Color32(9, 18, 32, 223));
                 result.level = Label(font, levelBadge.transform, "", 0, 0, 1, 1, 12, Ivory, bold: true);
-                result.role = Label(font, body.transform, "", .06f, .025f, .94f, .169f, 11, Muted);
+                result.role = Label(font, body.transform, "", .06f, .019f, .94f, .147f, 11, Muted);
                 result.role.verticalOverflow = VerticalWrapMode.Overflow;
                 result.role.gameObject.SetActive(info);
                 result.roleIcon = Art(body.transform, "役割アイコン", .20f, .036f, .37f, .163f, null, false);
                 result.roleIcon.gameObject.SetActive(false);
-                var baseMeter = Box(body.transform, "使用可能まで", .04f, .283f, .96f, .318f, new Color32(21, 18, 32, 225));
+                var baseMeter = Box(body.transform, "使用可能まで", .04f, .251f, .96f, .314f, new Color32(21, 18, 32, 245));
                 result.meter = Box(baseMeter.transform, "使用可能マナ", 0, 0, 1, 1, new Color32(150, 106, 238, 246));
                 baseMeter.gameObject.SetActive(!info);
                 return result;
@@ -162,7 +193,7 @@ namespace Oujou.Comparison
                 }
                 roleIcon.texture = icon;
                 roleIcon.gameObject.SetActive(icon != null);
-                role.rectTransform.anchorMin = new Vector2(icon ? .37f : .06f, .025f);
+                role.rectTransform.anchorMin = new Vector2(icon ? .37f : .06f, .019f);
                 button.image.color = Tier(card.rarity);
             }
 
@@ -170,6 +201,8 @@ namespace Oujou.Comparison
             {
                 meter.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(fill), 1);
                 meter.color = fill >= 1 ? Mint : new Color32(150, 106, 238, 246);
+                art.color = fill >= 1 ? Color.white : new Color(.58f, .60f, .68f, 1);
+                name.color = fill >= 1 ? Ivory : Muted;
             }
         }
     }

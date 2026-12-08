@@ -119,6 +119,7 @@ namespace Oujou.Comparison
         }
 
         readonly int card;
+        float viewScale = 1;
         readonly Transform mirror, hips, chest, weapon, cloth;
         readonly Transform[] boots = new Transform[2];
         readonly SpriteRenderer[] contactShadows = new SpriteRenderer[2];
@@ -268,6 +269,12 @@ namespace Oujou.Comparison
 
         Vector2 FacingSpace(Vector2 v) => new Vector2(v.x * side, v.y);
 
+        public void SetViewScale(float scale)
+        {
+            viewScale = scale;
+            Root.transform.localScale = Vector3.one * scale;
+        }
+
         float ProjectAim(Arena.Actor actor, float minWidth, float depthScale)
         {
             var facing = actor.AttackAge >= 0 ? actor.Aim : actor.Direction;
@@ -324,7 +331,7 @@ namespace Oujou.Comparison
             float commitment = Smooth(swingFoot.Progress / .27f) * (1 - Smooth((swingFoot.Progress - .77f) / .23f));
             Vector2 loadPoint = Vector2.Lerp(centre, support.Ground, commitment * (card == 2 ? .58f : .46f));
             loadPoint = Vector2.Lerp(loadPoint, landedFoot.Ground, loading * (card == 2 ? .61f : .53f));
-            Vector2 weightTarget = FacingSpace(loadPoint - position) - (restFeet[0] + restFeet[1]) / 2;
+            Vector2 weightTarget = FacingSpace(loadPoint - position) / viewScale - (restFeet[0] + restFeet[1]) / 2;
             weightTarget = Vector2.ClampMagnitude(weightTarget * new Vector2(.81f, .48f),
                 card == 2 ? 3.25f : 2.65f);
             balance = Vector2.Lerp(balance, weightTarget * walkWeight, 1 - Mathf.Exp(-15f * dt));
@@ -358,12 +365,12 @@ namespace Oujou.Comparison
                 float roll = boot.Swinging ? Mathf.Sin(boot.Progress * 2 * Mathf.PI) * (card == 2 ? 19 : 25) : 0;
                 boots[i].localRotation = Rotation(boot.Pitch + roll - LocalDirection(legs[i].Tip));
                 result = pelvis + Rotate(result, hipTurn);
-                Ankles[i] = position + new Vector2(result.x * side, result.y);
+                Ankles[i] = position + new Vector2(result.x * side, result.y) * viewScale;
                 Ground[i] = feet[i].Ground;
                 Support[i] = !feet[i].Swinging;
                 float footBottom = card == 2 ? 3.6f : card == 1 ? 2.15f : 2.7f;
                 var shade = contactShadows[i];
-                shade.transform.localPosition = Units(boot.Ground - position + Vector2.down * footBottom);
+                shade.transform.localPosition = Units((boot.Ground - position) / viewScale + Vector2.down * footBottom);
                 float contact = 1 - Mathf.Clamp01(boot.Lift / liftHeight);
                 shade.color = new Color(.01f, .01f, .014f, Mathf.Lerp(.20f, .88f, contact * contact));
             }
@@ -374,7 +381,7 @@ namespace Oujou.Comparison
         Vector2 DesiredFoot(Vector2 position, int index)
         {
             Vector2 rest = restFeet[index];
-            return position + new Vector2(rest.x * side, rest.y);
+            return position + new Vector2(rest.x * side, rest.y) * viewScale;
         }
 
         Vector2 LegSocket(int index) => legs[index].Origin - waist +
@@ -456,7 +463,7 @@ namespace Oujou.Comparison
 
         Vector2 AnkleTarget(int index, Vector2 position)
         {
-            Vector2 foot = feet[index].Ground - position;
+            Vector2 foot = (feet[index].Ground - position) / viewScale;
             return new Vector2(foot.x * side, foot.y + feet[index].Lift);
         }
 
@@ -467,7 +474,7 @@ namespace Oujou.Comparison
             Vector2 target = Field(actor.Target.Position - actor.Position);
             target -= aim * (actor.Target.Radius * .78f);
             target.y += actor.Target.Radius * .70f;
-            return FacingSpace(target);
+            return FacingSpace(target) / viewScale;
         }
 
         void PoseMelee(Arena.Actor actor, float recovery, float wave)

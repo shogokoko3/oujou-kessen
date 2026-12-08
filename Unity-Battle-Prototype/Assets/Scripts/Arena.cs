@@ -47,6 +47,7 @@ namespace Oujou.Comparison
             public Vector2 HitDirection;
             public Vector2 Knockback;
             public float StunnedUntil, HasteUntil, Haste, WardUntil, Ward, Shield, Expiry;
+            public string StunKind, KnockbackKind;
             public bool HasteAttack;
             public bool Walking, Core, Fort;
             public bool Alive => HP > 0;
@@ -63,7 +64,9 @@ namespace Oujou.Comparison
         {
             public Vector2 Position;
             public Vector2 Direction;
+            public Vector2 Origin;
             public Actor Target;
+            public string Kind;
             public float Damage;
             public float Splash;
             public int SourceId;
@@ -131,6 +134,7 @@ namespace Oujou.Comparison
         {
             if (Winner >= 0) return;
             Elapsed += Step;
+            impacts.RemoveAll(hit => Elapsed - hit.At > 1);
             if (playerDeck != null) TickPlayerDeck();
             if (AutoAllies && Elapsed >= nextAlly)
             {
@@ -195,7 +199,10 @@ namespace Oujou.Comparison
                 if (!projectile.Target.Alive || delta.LengthSquared() <= (620 * Step) * (620 * Step))
                 {
                     if (projectile.Target.Alive && !projectile.Target.Submerged)
+                    {
+                        RecordImpact(projectile.Kind, projectile.Origin, projectile.Target, projectile.Direction);
                         HitAttack(projectile.Target, projectile.Damage, projectile.Direction, projectile.Splash, true);
+                    }
                     projectiles.RemoveAt(i);
                     continue;
                 }
@@ -240,9 +247,22 @@ namespace Oujou.Comparison
                     Vector2.Distance(actor.Position, target.Position) <= Reach(actor, target) + 8)
                 {
                     float damage = actor.Fort ? 60 : actor.Spec.damage;
+                    string kind = actor.Fort ? "fort" : actor.Spec.key;
                     if (actor.Fort || actor.Spec.projectile)
-                        projectiles.Add(new Projectile { Position = actor.Position + 7 * actor.Aim, Direction = actor.Aim, Target = target, Damage = damage, SourceId = actor.Id, ReleasedAt = Elapsed, Splash = actor.Fort ? 0 : actor.Spec.splash });
-                    else HitAttack(target, damage, actor.Aim, actor.Spec.splash, actor.Spec.hitsAir);
+                    {
+                        var origin = actor.Position + 7 * actor.Aim;
+                        projectiles.Add(new Projectile
+                        {
+                            Position = origin, Origin = origin, Kind = kind, Direction = actor.Aim,
+                            Target = target, Damage = damage, SourceId = actor.Id, ReleasedAt = Elapsed,
+                            Splash = actor.Fort ? 0 : actor.Spec.splash
+                        });
+                    }
+                    else
+                    {
+                        RecordImpact(kind, actor.Position, target, actor.Aim);
+                        HitAttack(target, damage, actor.Aim, actor.Spec.splash, actor.Spec.hitsAir);
+                    }
                 }
                 actor.Released = true;
                 actor.Cooldown = actor.Fort ? .9f : actor.Spec.cooldown;

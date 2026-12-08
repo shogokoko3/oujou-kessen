@@ -89,6 +89,12 @@ namespace Oujou.Comparison
 
 #if !UNITY_WEBGL || UNITY_EDITOR
             var args = Environment.GetCommandLineArgs();
+            int review = Array.IndexOf(args, "--card-audit");
+            if (review >= 0 && review + 1 < args.Length)
+            {
+                StartCoroutine(ReviewCards(args[review + 1], review + 2 < args.Length ? args[review + 2] : "all"));
+                return;
+            }
             int smoke = Array.IndexOf(args, "--unity-smoke");
             if (smoke >= 0 && smoke + 1 < args.Length) StartCoroutine(VerifyFlow(args[smoke + 1]));
 #endif

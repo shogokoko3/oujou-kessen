@@ -14,9 +14,30 @@ namespace Oujou.Comparison
             public string Key;
             public SpellSpec Spell;
             public Vector2 Position;
-            public float ResolveAt, Scale, Until, NextPulse;
+            public float StartedAt, ResolveAt, Scale, Until, NextPulse;
             public int Pulses;
             public bool Activated;
+            public Actor HealTarget;
+        }
+
+        public sealed class Impact
+        {
+            public string Kind;
+            public Vector2 Origin, Point, Heading;
+            public float At;
+        }
+
+        readonly List<Impact> impacts = new List<Impact>();
+        public IReadOnlyList<Impact> Impacts => impacts;
+
+        void RecordImpact(string kind, Vector2 origin, Actor target, Vector2 direction)
+        {
+            if (kind == "rider") direction = Unit(target.Position - origin, direction);
+            impacts.Add(new Impact
+            {
+                Kind = kind, Origin = origin, Point = target.Position - direction * target.Radius * .38f,
+                Heading = direction, At = Elapsed
+            });
         }
 
         DeckCard[] playerDeck;
@@ -87,7 +108,8 @@ namespace Oujou.Comparison
             float resolve = Elapsed + spell.delay;
             var cast = new Cast
             {
-                Key = key, Spell = spell, Position = position, Scale = scale, ResolveAt = resolve, NextPulse = resolve,
+                Key = key, Spell = spell, Position = position, Scale = scale, StartedAt = Elapsed,
+                ResolveAt = resolve, NextPulse = resolve,
                 Until = resolve + Math.Max(1.7f, Math.Max(spell.duration, (spell.pulses - 1) * spell.interval + 1.6f)),
             };
             casts.Add(cast);
@@ -114,13 +136,23 @@ namespace Oujou.Comparison
                         float rate = actor.Building && spell.buildingDps > 0 ? spell.buildingDps : spell.dps;
                         Hit(actor, rate * cast.Scale * Step, Vector2.Zero, false);
                     }
-                if (cast.Pulses < spell.pulses && Elapsed >= cast.NextPulse)
+                if (cast.Pulses < spell.pulses)
                 {
-                    cast.Pulses++;
-                    cast.NextPulse += spell.interval;
-                    var ally = actors.Where(a => a.Team == 0 && !a.Building && Within(a, cast) && a.HP < a.MaxHP)
-                        .OrderBy(a => a.HP / a.MaxHP).FirstOrDefault();
-                    if (ally != null) ally.HP = Math.Min(ally.MaxHP, ally.HP + spell.heal * cast.Scale);
+                    if (Elapsed >= cast.NextPulse - .19f)
+                        cast.HealTarget = actors.Where(a => a.Team == 0 && !a.Building && Within(a, cast) && a.HP < a.MaxHP)
+                            .OrderBy(a => a.HP / a.MaxHP).FirstOrDefault();
+                    if (Elapsed >= cast.NextPulse)
+                    {
+                        cast.Pulses++;
+                        cast.NextPulse += spell.interval;
+                        var ally = cast.HealTarget;
+                        if (ally != null && Within(ally, cast))
+                        {
+                            ally.HP = Math.Min(ally.MaxHP, ally.HP + spell.heal * cast.Scale);
+                            RecordImpact("heal", cast.Position, ally, Vector2.Zero);
+                        }
+                        cast.HealTarget = null;
+                    }
                 }
             }
         }
@@ -151,9 +183,16 @@ namespace Oujou.Comparison
                     float factor = actor.Building && spell.structureFactor > 0 ? spell.structureFactor : 1;
                     Hit(actor, spell.damage * cast.Scale * factor, direction);
                 }
-                if (spell.stun > 0 && (cast.Key != "tide" || !actor.Building))
-                    actor.StunnedUntil = Math.Max(actor.StunnedUntil, Elapsed + spell.stun);
-                if (spell.push > 0 && !actor.Building) actor.Knockback = direction * spell.push * 5;
+                if (spell.stun > 0 && (cast.Key != "tide" || !actor.Building) && Elapsed + spell.stun >= actor.StunnedUntil)
+                {
+                    actor.StunnedUntil = Elapsed + spell.stun;
+                    actor.StunKind = cast.Key;
+                }
+                if (spell.push > 0 && !actor.Building)
+                {
+                    actor.Knockback = direction * spell.push * 5;
+                    actor.KnockbackKind = cast.Key;
+                }
             }
         }
 

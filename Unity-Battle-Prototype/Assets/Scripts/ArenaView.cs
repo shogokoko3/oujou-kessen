@@ -25,6 +25,7 @@ namespace Oujou.Comparison
         FighterSpec[] cards;
         DeckLibrary campaignLibrary;
         CardProfile campaignProfile;
+        BattleEffects battleEffects;
         Sprite[][][] poses;
         RigArtwork[] rigArtwork;
         Material stringMaterial;
@@ -92,6 +93,38 @@ namespace Oujou.Comparison
         }
 
         public void SetPaused(bool value) => paused = value;
+
+#if !UNITY_WEBGL || UNITY_EDITOR
+        internal void BeginCardReview(DeckLibrary library, CardProfile profile, DeckCard[] lineup, LordCard leader)
+        {
+            campaignLibrary = library;
+            campaignProfile = profile;
+            ResetMatch();
+            arena = new Arena(cards, lineup, profile.Level, leader);
+            paused = true;
+        }
+
+        internal void AdvanceCardReview(int frames)
+        {
+            for (int i = 0; i < frames; i++) TickMatch();
+            DrawMatch();
+        }
+
+        internal byte[] CaptureCardReview(RenderTexture surface, Texture2D pixels)
+        {
+            var previous = RenderTexture.active;
+            var cameraRect = fieldCamera.rect;
+            fieldCamera.rect = new Rect(0, 0, 1, 1);
+            fieldCamera.targetTexture = surface;
+            fieldCamera.Render();
+            RenderTexture.active = surface;
+            pixels.ReadPixels(new Rect(0, 0, surface.width, surface.height), 0, 0, false);
+            RenderTexture.active = previous;
+            fieldCamera.targetTexture = null;
+            fieldCamera.rect = cameraRect;
+            return pixels.EncodeToJPG(78);
+        }
+#endif
 
         public void SelectCard(int card)
         {
@@ -241,6 +274,7 @@ namespace Oujou.Comparison
             releaseTips.Clear();
             releaseAngles.Clear();
             arrows.Clear();
+            battleEffects?.Hide();
             arena = campaignProfile == null ? new Arena(cards) :
                 new Arena(cards, campaignProfile.BattleCards(), campaignProfile.Level, campaignProfile.ActiveLord);
             accumulator = 0;
@@ -346,13 +380,26 @@ namespace Oujou.Comparison
                         : Place(actor.Spec.name, extra != null ? extra[0] : nativeBoard ? null : poses[1][actor.Card][0], actor.Position, 0,
                             actor.Spec.tile, actor.Spec.tile);
                     figures.Add(actor.Id, figure);
-                    if (nativeBoard && !actor.Fort && !rigged) figure.transform.localScale *= 1.15f;
+                    if (nativeBoard && !actor.Fort && !rigged) figure.transform.localScale *= actor.Spec.key == "goblin" ? 1.32f : 1.15f;
                 }
                 figure.enabled = actor.Alive && (actor.Fort || !rigged || mode < 2);
-                figure.transform.position = World(actor.Position);
+                Vector3 world = World(actor.Position);
+                if (campaignLibrary != null && !actor.Fort)
+                {
+                    if (actor.Spec.air) world += Vector3.up * (.05f + .025f * Mathf.Sin(arena.Elapsed * 6 + actor.Id));
+                    if (actor.Submerged) world -= Vector3.up * .14f;
+                    if (actor.AttackAge >= 0 && (actor.Spec.key is "goblin" or "rider"))
+                    {
+                        float thrust = Mathf.SmoothStep(0, 1, (actor.AttackAge / actor.Spec.windup - .58f) / .42f) *
+                            (1 - Mathf.SmoothStep(0, 1, (actor.AttackAge - actor.Spec.windup) / (actor.Spec.recovery * .58f)));
+                        world += new Vector3(actor.Aim.X, -actor.Aim.Y, 0) * thrust * (actor.Spec.key == "rider" ? .063f : .040f);
+                    }
+                }
+                figure.transform.position = world;
                 figure.sortingOrder = 10 + (int)actor.Position.Y;
                 figure.color = actor.HitFlash > 0 ? Color.white : actor.Team == 1 ? new Color(1f, .74f, .65f) :
                     nativeBoard ? new Color(.83f, .94f, 1f) : Color.white;
+                if (!actor.Fort && actor.Submerged) figure.color = new Color(.57f, .76f, .94f, .53f);
                 if (actor.Fort) continue;
                 if (rigged)
                 {
@@ -406,6 +453,13 @@ namespace Oujou.Comparison
             }
             foreach (var id in expired) { releaseTips.Remove(id); releaseAngles.Remove(id); }
 
+            if (campaignLibrary != null)
+            {
+                battleEffects ??= new BattleEffects(transform, arrow);
+                DrawSpells();
+                battleEffects.Draw(arena, releaseTips);
+                return;
+            }
             for (int i = 0; i < arena.Projectiles.Count; i++)
             {
                 var shot = arena.Projectiles[i];
@@ -427,7 +481,6 @@ namespace Oujou.Comparison
                 sprite.transform.rotation = Quaternion.Euler(0, 0, angle);
             }
             for (int i = arena.Projectiles.Count; i < arrows.Count; i++) arrows[i].enabled = false;
-            if (campaignLibrary != null) DrawSpells();
         }
 
         Sprite[] GetAdditionalPoses(FighterSpec spec)
@@ -459,12 +512,14 @@ namespace Oujou.Comparison
                     spellFigures.Add(cast, view);
                 }
                 var film = Array.Find(campaignLibrary.effects, item => item.key == cast.Key);
-                if (film == null) continue;
+                if (film == null || cast.Key is "healarrow" or "thunder") continue;
                 var frames = GetSpellFrames(film);
                 float age = arena.Elapsed - cast.ResolveAt;
                 float time = age / film.duration;
                 float phase = film.loop && age >= 0 ? Mathf.Repeat(time, 1) : Mathf.Clamp01(time);
                 view.enabled = age >= 0 && (film.loop && age < cast.Spell.duration || time <= 1);
+                view.sortingOrder = film.loop ? 9 : 760;
+                view.color = new Color(1, 1, 1, film.loop ? .64f : 1);
                 view.sprite = frames[Mathf.Min(frames.Length - 1, (int)(phase * frames.Length))];
             }
             var inactive = new List<Arena.Cast>();

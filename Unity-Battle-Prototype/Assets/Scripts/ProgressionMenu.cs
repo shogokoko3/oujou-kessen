@@ -244,7 +244,8 @@ namespace Oujou.Comparison
                 bool owned = profile.Owns(card.key);
                 bool inDeck = Array.IndexOf(profile.Active.cards, card.key) >= 0;
                 var tile = CardTile.Create(font, content, card.name, x, y + .020f / rows, x + .238f, y + .946f / rows);
-                string caption = growth ? (profile.Owned(card.key).souls + " ソウル") : card.role;
+                string caption = growth ? (profile.Level(card) >= CardProfile.MaxLevel ? "最大Lv" :
+                    profile.Owned(card.key).souls + " / " + profile.Needed(card)) : card.role;
                 tile.Set(card, Portrait(card), owned ? profile.Level(card) : 0, caption);
                 if (!growth && (inDeck || !owned))
                 {
@@ -258,6 +259,13 @@ namespace Oujou.Comparison
                 {
                     var upgrade = Box(tile.art.transform, "強化可能", 0, 0, 1, .227f, Gold);
                     Label(font, upgrade.transform, "強化可", 0, 0, 1, 1, 12, Ink).verticalOverflow = VerticalWrapMode.Overflow;
+                }
+                if (growth)
+                {
+                    var track = Box(tile.art.transform, "強化素材の進捗", 0, 0, 1, .047f, Ink);
+                    float progress = profile.Level(card) >= CardProfile.MaxLevel ? 1 :
+                        Mathf.Clamp01(profile.Owned(card.key).souls / (float)profile.Needed(card));
+                    Box(track.transform, "取得済みの割合", 0, 0, progress, 1, progress >= 1 ? Gold : Mint);
                 }
                 if (inDeck && !growth) tile.button.image.color = Mint;
                 if (!owned) tile.art.color = new Color(.46f, .46f, .55f);

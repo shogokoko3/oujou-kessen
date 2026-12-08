@@ -8,7 +8,7 @@ namespace Oujou.Comparison
 {
     public sealed partial class GameShell
     {
-        RectTransform deployment, targetRing, leaveOverlay;
+        RectTransform deployment, targetRing, leaveOverlay, leftRail, rightRail;
         Image deploymentBorder;
         RawImage ringArt;
         Text leaveHeading, allyForts, enemyForts, resultReason, alliedResult, enemyResult;
@@ -21,6 +21,15 @@ namespace Oujou.Comparison
 
         void BuildBattleFeedback(Transform root)
         {
+            var railTexture = Resources.Load<Texture2D>("Comparison/board");
+            var left = Art(arenaBoard, "左の盤面枠", 0, 0, 0, 1, railTexture);
+            var right = Art(arenaBoard, "右の盤面枠", 1, 0, 1, 1, railTexture);
+            leftRail = left.rectTransform;
+            rightRail = right.rectTransform;
+            left.color = right.color = new Color(.37f, .41f, .51f, .7f);
+            Box(leftRail, "盤面の縁", .96f, 0, 1, 1, new Color(.62f, .50f, .34f, .68f));
+            Box(rightRail, "盤面の縁", 0, 0, .04f, 1, new Color(.62f, .50f, .34f, .68f));
+            Box(root, "手札の台座", .023f, .008f, .977f, .199f, new Color32(27, 35, 48, 245)).transform.SetAsFirstSibling();
             Box(root, "配置案内の背景", .033f, .192f, .967f, .224f, Ink).transform.SetSiblingIndex(battleHint.transform.GetSiblingIndex());
             battleHint.rectTransform.anchorMax = new Vector2(.96f, .224f);
             battleHint.fontSize = 14;
@@ -149,6 +158,11 @@ namespace Oujou.Comparison
 
         void RefreshBattleFeedback(Arena match)
         {
+            float gutter = Mathf.Clamp((safeFrame.rect.width - arenaBoard.rect.width) * .5f - 5, 0, 32);
+            leftRail.offsetMin = new Vector2(-gutter, 0);
+            leftRail.offsetMax = Vector2.zero;
+            rightRail.offsetMin = Vector2.zero;
+            rightRail.offsetMax = new Vector2(gutter, 0);
             int allied = 0, enemy = 0;
             foreach (Arena.Actor actor in match.Actors)
                 if (actor.Fort && !actor.Core && actor.Alive)

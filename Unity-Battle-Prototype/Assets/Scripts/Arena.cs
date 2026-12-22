@@ -311,13 +311,16 @@ namespace Oujou.Comparison
             if (distance < .01f) return;
             var direction = Unit(delta, actor.Direction);
             var next = actor.Position + direction * distance;
-            if (!actor.Spec.air && !actor.Spec.water && Math.Abs(next.Y - Mid) < 21 &&
-                Math.Abs(next.X - 100) > 23 && Math.Abs(next.X - 300) > 23) return;
+            // 押し流されて川に落ちた兵は、川の中からなら歩いて出られる（入ることだけを禁じる）
+            if (!actor.Spec.air && !actor.Spec.water && InRiver(next) && !InRiver(actor.Position)) return;
             actor.Position = next;
             actor.Direction = direction;
             actor.Walking = true;
             actor.Distance += distance;
         }
+
+        static bool InRiver(Vector2 point) => Math.Abs(point.Y - Mid) < 21 &&
+            Math.Abs(point.X - 100) > 23 && Math.Abs(point.X - 300) > 23;
 
         static Vector2 Unit(Vector2 vector, Vector2 fallback) => vector.LengthSquared() > .0001f ? Vector2.Normalize(vector) : fallback;
     }

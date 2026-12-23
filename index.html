@@ -250,7 +250,7 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 #handRow{align-items:stretch;padding:3px 0 0}
 #hand{gap:6px}
 #hand .card{height:79px}
-#hand .nm{font-size:11px}
+#hand .nm{font-size:12px}
 #next{width:49px}
 #next .card{height:60px}
 .deckFilters{display:flex;gap:8px;flex-wrap:wrap}
@@ -327,7 +327,7 @@ html,body,#app,button,input,select{touch-action:pan-y}
 #currentMana{font-size:21px;line-height:1;min-width:1.15em;text-align:center;color:#fff}
 .cardMana,.cardLevel{position:absolute;z-index:2;top:3px;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1}
 .cardMana{left:3px;display:grid;place-items:center;min-width:24px;height:24px;padding:0 3px;border:1px solid #d7b7ff;border-radius:7px;background:#533587;color:#fff;font-size:16px;font-weight:850;box-shadow:0 1px 4px #10101dc9}
-.cardLevel{right:3px;border:1px solid #b9c1d272;border-radius:4px;padding:3px 4px;background:#121a25ed;color:#f0eff7;font-size:10px;font-weight:700}
+.cardLevel{right:3px;border:1px solid #b9c1d272;border-radius:4px;padding:3px 4px;background:#121a25ed;color:#f0eff7;font-size:11px;font-weight:700}
 #next .cardMana{min-width:19px;height:19px;font-size:12px;left:2px;top:2px}
 #next .cardLevel{font-size:8px;padding:2px;right:2px;top:auto;bottom:21px}
 .growPortrait{position:relative;align-self:stretch;min-height:42px;min-width:54px;overflow:hidden;border-radius:5px}
@@ -388,8 +388,8 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
   #app.playing #hand .card .nm{min-height:22px}
   #battleHud #next .card{height:40px}
 }
-@media(orientation:landscape) and (max-height:560px){
-  #app.playing{width:min(100%,820px)}
+@media(orientation:landscape) and (max-height:560px),(orientation:landscape) and (min-width:860px){
+  #app.playing{width:min(100%,max(820px,calc((100dvh - 20px) * 4 / 7 + 470px)))}
   #app.playing #battleHud{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto minmax(0,1fr) auto auto auto;column-gap:10px}
   #battleField{grid-column:1;grid-row:1/-1}
   #top,#practiceBar,#info,#manaRow,#handRow{grid-column:2}
@@ -417,7 +417,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 #manaText{pointer-events:none}
 #manaBar.isBoosted{border-color:#e2ae5c}
 #manaBar.isBoosted #manaFill{background:linear-gradient(90deg,#6c48c7,#a373e0 78%,#f4b057)}
-.manaBoost{padding:2px 4px;border-radius:4px;background:#392719;color:#ffdf8a;font-size:10px;line-height:1;white-space:nowrap}
+.manaBoost{padding:2px 4px;border-radius:4px;background:#392719;color:#ffdf8a;font-size:12px;line-height:1;white-space:nowrap}
 .clockReadout{display:flex;align-items:center;gap:4px}
 #next:not(.hidden){display:grid;align-content:start;gap:2px;min-width:0;padding-left:4px;border-left:1px solid #5a5770;box-sizing:content-box}
 #next .nextLabel{font-size:10px;font-weight:750;color:#dbcbef;white-space:nowrap}
@@ -483,6 +483,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 #roundCallout[data-tone="good"]{color:#aef3ff;text-shadow:0 2px 4px #111827,0 0 22px #0b5a6c}
 #roundCallout[data-tone="bad"]{color:#ffb4a6;text-shadow:0 2px 4px #111827,0 0 22px #6c1f17}
 #matchAutoStart[hidden],#matchGo[hidden],#matchRules[hidden],[data-sound-toggle][hidden]{display:none}
+.summonActions .btn small{display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:1px}
 .levelPick{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}
 .ruleList{margin:0;padding-left:1.2em;display:grid;gap:7px;text-align:left;font-size:14px;line-height:1.55}
 .matchRules{margin:12px 0 4px;padding:12px 14px;border:1px solid #c9a45c66;border-radius:10px;background:#0e161fcc}
@@ -494,7 +495,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 #battleHud #lordBtn{display:grid;grid-template-rows:minmax(20px,1fr) auto;flex:0 0 clamp(47px,15%,68px);width:auto;height:auto;min-width:0;padding:0;overflow:hidden;border:1px solid #7b6a5d;border-radius:7px;align-self:stretch;transform:none}
 #lordBtn .lordPortrait{display:grid}
 #lordBtn .lordCost{border-radius:4px;background:#39274c;color:#faf2ff;font-size:11px;font-weight:850}
-#lordBtn .lordState{color:#e9d5a9;font-size:10px}
+#lordBtn .lordState{color:#e9d5a9;font-size:11px}
 #battleHud #lordBtn.ready{border-color:#e1bb6c}
 #lordBtn.sealed #lordCost{background:#58462c;color:#fff3c1;border:1px solid #e6bc6e}
 #manaBar.isGenerated{outline:1px solid #edd2ff;box-shadow:0 0 9px #b487f0b8}
@@ -534,9 +535,8 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 #info[data-aiming="true"][data-valid="false"]{background:#362632;color:#ffd5cc}
 @media(max-height:650px) and (orientation:portrait){
   #battleField{background:radial-gradient(ellipse at center,#20303f 0%,transparent 77%)}
-  #battleField #c{width:min(100cqw,calc(100cqh * .665));height:100cqh;aspect-ratio:auto}
 }
-#battleHud #pauseMatch{min-width:64px;min-height:34px}
+#battleHud #pauseMatch{min-width:64px;min-height:44px}
 #battleHud:not(.practice) .team{font-size:12px}
 @media(max-height:560px){#battleHud #pauseMatch{min-height:29px}}
 @media(max-width:350px){#battleHud:not(.practice) .team{font-size:11px}}
@@ -665,7 +665,7 @@ gameApp.addEventListener('keydown',event=>{
 const K_SCALE=0.66;
 const CARDS={
   knight:{name:'剣士',rarity:'BR',cost:3,type:'unit',count:1,desc:'体力が高い近接兵。地上の敵だけを攻撃。',stats:{hp:912,dmg:103,range:22,atk:1.1,speed:50,r:13}},
-  archer:{name:'弓兵',rarity:'SR',cost:4,type:'unit',count:1,desc:'射程の長い遠距離兵。空の敵も撃てる。',stats:{hp:390,dmg:107,range:154,atk:1.1,speed:50,r:11,hitsAir:true,proj:true}},
+  archer:{name:'弓兵',rarity:'SR',cost:4,type:'unit',count:1,desc:'射程の長い遠距離兵。空の敵も撃てる。',stats:{hp:370,dmg:98,range:154,atk:1.1,speed:50,r:11,hitsAir:true,proj:true}},
   goblin:{name:'小鬼の群れ',rarity:'BR',cost:2,type:'unit',count:3,desc:'3体出るとても速い群れ（軍勢）。範囲攻撃に弱い。',stats:{hp:107,dmg:72,range:18,atk:1.1,speed:85,r:8}},
   bomb:{name:'爆弾岩',rarity:'BR',cost:1,type:'unit',count:1,desc:'敵に近づくと自爆。周りにダメージを与え、1.2秒凍らせる。',stats:{hp:112,dmg:56,range:40,atk:0.5,speed:85,r:10,splash:79,kamikaze:true,stun:1.2,hitsAir:true}},
   golem:{name:'岩の巨人',rarity:'SR',cost:5,type:'unit',count:1,desc:'とても硬く遅い。建物だけを狙う。',stats:{hp:2400,dmg:125,range:24,atk:1.5,speed:32,r:18,buildingsOnly:true}},
@@ -675,11 +675,11 @@ const CARDS={
   dragon:{name:'飛竜',rarity:'GR',cost:4,type:'unit',count:1,desc:'空を飛び、範囲攻撃をする。地上の近接兵の攻撃を受けない。',stats:{hp:615,dmg:79,range:92,atk:1.4,speed:70,r:15,air:true,hitsAir:true,splash:26,proj:true}},
   skeletons:{name:'骸骨兵団',rarity:'GR',cost:3,type:'unit',count:16,desc:'16体の骸骨が出る大軍勢。1体ずつはとても弱い。',stats:{hp:34,dmg:34,range:16,atk:1.0,speed:70,r:6}},
   valkyrie:{name:'戦乙女',rarity:'LE',cost:3,type:'unit',count:1,desc:'周りの敵をまとめて斬る近接兵。軍勢に強い。',stats:{hp:564,dmg:132,range:24,atk:1.5,speed:70,r:13,splash:50}},
-  phoenix:{name:'不死鳥',rarity:'LE',cost:5,type:'unit',count:1,desc:'空を飛ぶ。倒されても3秒後に一度だけよみがえる。',stats:{hp:356,dmg:94,range:106,atk:1.5,speed:50,r:14,air:true,hitsAir:true,proj:true,revive:true}},
+  phoenix:{name:'不死鳥',rarity:'LE',cost:5,type:'unit',count:1,desc:'空を飛ぶ。倒されても3秒後に一度だけよみがえる。',stats:{hp:400,dmg:94,range:106,atk:1.5,speed:50,r:14,air:true,hitsAir:true,proj:true,revive:true}},
   rider:{name:'疾風騎兵',rarity:'GR',cost:4,type:'unit',count:1,lord:'inspire',desc:'【鼓舞の将 専用】建物だけを狙う、とても速い兵。川でも減速しない。',stats:{hp:834,dmg:141,range:22,atk:1.6,speed:85,r:14,noRiverSlow:true,buildingsOnly:true}},
   thunder:{name:'雷撃',rarity:'SR',cost:2,type:'spell',radius:50,dmg:77,stun:0.5,lord:'frost',desc:'【氷結の将 専用】狭い範囲にダメージを与え、0.5秒しびれさせる。水中の敵にも当たる。',hitsWater:true},
-  kraken:{name:'大海蛇',rarity:'LE',cost:6,type:'unit',count:1,lord:'tide',desc:'【潮流の将 専用】とても速い水中タイプ。攻撃は強いが体力は低め。空は攻撃できない。',stats:{hp:414,dmg:339,range:22,atk:1.1,speed:85,r:14,water:true}},
-  watch:{name:'見張りの塔',rarity:'SR',cost:5,type:'building',lord:'guard',desc:'【守護の将 専用】素早く撃ち続ける建物。空も撃てる。40秒で崩れる。',stats:{hp:916,dmg:32,range:158,atk:0.4,r:16,hitsAir:true,proj:true,life:40}},
+  kraken:{name:'大海蛇',rarity:'LE',cost:6,type:'unit',count:1,lord:'tide',desc:'【潮流の将 専用】とても速い水中タイプ。攻撃は強いが体力は低め。空は攻撃できない。',stats:{hp:480,dmg:339,range:22,atk:1.1,speed:85,r:14,water:true}},
+  watch:{name:'見張りの塔',rarity:'SR',cost:5,type:'building',lord:'guard',desc:'【守護の将 専用】素早く撃ち続ける建物。空も撃てる。40秒で崩れる。',stats:{hp:800,dmg:32,range:158,atk:0.4,r:16,hitsAir:true,proj:true,life:40}},
 };
 /* ---------- 追加カード（元のゲームの残り88枚を、オリジナルの名前で再現） ----------
    数値の換算は上と同じ（体力・攻撃×0.66、射程1→22px）。「推定」は元の数値が見つからず、同じマナの近いカードから決めたもの。
@@ -699,7 +699,7 @@ Object.assign(CARDS,{
   skel3:{name:'骸骨兵',rarity:'BR',cost:1,type:'unit',count:3,desc:'1マナで3体出る弱い骸骨。',stats:{hp:39,dmg:39,range:16,atk:1.0,speed:S_F,r:6}},
   harpy:{name:'鳥人',rarity:'BR',cost:3,type:'unit',count:3,desc:'3体出る空飛ぶ兵。空も撃てる。',stats:{hp:108,dmg:61,range:53,atk:1.0,speed:S_F,r:8,air:true,hitsAir:true}},
   harpies:{name:'鳥人の大群',rarity:'BR',cost:5,type:'unit',count:6,desc:'6体出る空飛ぶ兵の大群。',stats:{hp:108,dmg:61,range:53,atk:1.0,speed:S_F,r:8,air:true,hitsAir:true}},
-  ranger:{name:'森の射手',rarity:'BR',cost:3,type:'unit',count:1,desc:'攻撃の速い弓使い。空も撃てる。',stats:{hp:360,dmg:108,range:110,atk:0.9,speed:S_N,r:11,hitsAir:true,proj:true}},
+  ranger:{name:'森の射手',rarity:'BR',cost:3,type:'unit',count:1,desc:'攻撃の速い弓使い。空も撃てる。',stats:{hp:360,dmg:96,range:110,atk:0.9,speed:S_N,r:11,hitsAir:true,proj:true}},
   skeltower:{name:'骸骨の祭壇',rarity:'BR',cost:3,type:'building',desc:'骸骨を次々に呼ぶ建物。壊れると骸骨が4体出る。40秒で崩れる。',stats:{hp:320,dmg:0,range:0,atk:99,r:14,life:40,summon:{key:'skel1',n:1,every:2.9},deathSummon:{key:'skel1',n:4}}},
   mandrake:{name:'叫び草',rarity:'BR',cost:2,type:'unit',count:3,desc:'3体出る。敵に近づくと叫んで周りにダメージを与え、自分も倒れる。',stats:{hp:55,dmg:113,range:40,atk:0.5,speed:S_VF,r:8,splash:79,kamikaze:true,hitsAir:true}},
   mandratower:{name:'叫び草の苗床',rarity:'BR',cost:4,type:'building',desc:'叫び草を2体ずつ呼ぶ建物。50秒で崩れる。',stats:{hp:593,dmg:0,range:0,atk:99,r:15,life:50,summon:{key:'mandrake',n:2,every:9.8}}},
@@ -732,7 +732,7 @@ Object.assign(CARDS,{
   twinblade:{name:'双剣士',rarity:'GR',cost:3,type:'unit',count:1,desc:'攻撃がとても速い近接兵。',stats:{hp:485,dmg:90,range:22,atk:0.5,speed:S_F,r:12}},
   selkie:{name:'海の精',rarity:'GR',cost:4,type:'unit',count:1,desc:'水中タイプ。潜っている間は射程が2倍。',stats:{hp:306,dmg:133,range:77,atk:1.3,speed:S_S,r:12,water:true,hitsAir:true,proj:true,waterRange:154}},
   shieldrider:{name:'盾の騎兵',rarity:'GR',cost:4,type:'unit',count:1,desc:'バリア付き。走ると突撃して次の一撃が2倍（範囲）。',stats:{hp:637,dmg:125,range:22,atk:1.5,speed:S_N,r:13,splash:30,charge:true,barrier:158}},
-  firedrake:{name:'火竜',rarity:'GR',cost:7,type:'unit',count:1,desc:'地上を歩く大きな竜。範囲の火を吐く。空も撃てる。',stats:{hp:1439,dmg:149,range:139,atk:2.0,speed:S_N,r:17,hitsAir:true,proj:true,splash:35}},
+  firedrake:{name:'火竜',rarity:'GR',cost:7,type:'unit',count:1,desc:'地上を歩く大きな竜。範囲の火を吐く。空も撃てる。',stats:{hp:1320,dmg:149,range:139,atk:2.0,speed:S_N,r:17,hitsAir:true,proj:true,splash:35}},
   crimsonqueen:{name:'紅の女王',rarity:'GR',cost:5,type:'unit',count:1,desc:'とても遠くから範囲攻撃（地上だけ）。体力は低い。',stats:{hp:304,dmg:165,range:260,atk:2.3,speed:S_N,r:11,proj:true,splash:35}},
   hellfire:{name:'業火',rarity:'GR',cost:5,type:'spell',radius:65,dot:{dps:135,bdps:48,dur:3},desc:'3秒間、範囲を強い炎で焼き続ける。'},
   whirlwind:{name:'つむじ風',rarity:'GR',cost:2,type:'spell',radius:121,pull:{dur:2.5},desc:'2.5秒間、範囲の敵を真ん中へ引き寄せる。'},
@@ -742,7 +742,7 @@ Object.assign(CARDS,{
   healarrow:{name:'癒しの矢',rarity:'GR',cost:3,type:'spell',radius:200,healSpell:{amt:149,times:3,every:1},desc:'範囲内でいちばん傷ついた味方を、1秒ごとに3回回復する。'},
   sleeper:{name:'眠れる魔剣士',rarity:'GR',cost:6,type:'unit',count:1,desc:'眠った状態で出てくる。攻撃されると目を覚まし、とても強い。',stats:{hp:1012,dmg:317,range:22,atk:0.8,speed:S_F,r:14,sleep:true}},
   blesstower:{name:'恵みの塔',rarity:'GR',cost:6,type:'building',desc:'8.5秒ごとにマナを1生み出す建物。70秒で崩れる。',stats:{hp:520,dmg:0,range:0,atk:99,r:15,life:70,manaGen:8.5}},
-  spiritgirl:{name:'精霊の少女',rarity:'GR',cost:4,type:'unit',count:1,desc:'出たときに周りへ大きな範囲攻撃（空にも当たる）。',stats:{hp:321,dmg:79,range:22,atk:0.6,speed:S_F,r:11,spawnBlast:{dmg:319,r:90}}},
+  spiritgirl:{name:'精霊の少女',rarity:'GR',cost:4,type:'unit',count:1,desc:'出たときに周りへ大きな範囲攻撃（空にも当たる）。',stats:{hp:380,dmg:79,range:22,atk:0.6,speed:S_F,r:11,spawnBlast:{dmg:319,r:90}}},
   paladin:{name:'聖騎士',rarity:'GR',cost:4,type:'unit',count:1,desc:'硬い、少し離れて範囲攻撃をする騎士（地上だけ）。',stats:{hp:1065,dmg:86,range:92,atk:1.5,speed:S_N,r:14,proj:true,splash:25}},
   pigpal:{name:'小さな相棒',rarity:'GR',cost:2,type:'unit',count:1,desc:'【推定】安くて使い勝手の良い近接兵。',stats:{hp:400,dmg:60,range:20,atk:1.0,speed:S_F,r:11}},
   sorcerer:{name:'狂気の魔導師',rarity:'GR',cost:5,type:'unit',count:1,desc:'【推定】出たとき前方の地面を焼き続け、動き出すまで2秒かかる。空も撃てる。',stats:{hp:450,dmg:100,range:140,atk:1.4,speed:S_N,r:11,hitsAir:true,proj:true,moveDelay:2,spawnZone:{dps:60,r:70,dur:4,ahead:80}}},
@@ -754,15 +754,15 @@ Object.assign(CARDS,{
   lovegoddess:{name:'愛の女神',rarity:'LE',cost:7,type:'unit',count:1,desc:'空を飛び、建物だけを狙う。倒れると精霊6体に分かれる。',stats:{hp:1777,dmg:32,range:53,atk:1.3,speed:S_S,r:16,air:true,hitsAir:true,buildingsOnly:true,deathSummon:{key:'spirit',n:6}}},
   judgement:{name:'天罰の雷',rarity:'LE',cost:6,type:'spell',radius:75,dmg:746,stun:1,delay:2,hitsWater:true,desc:'2秒後に巨大な雷が落ちる。しびれ1秒。水中にも当たる。'},
   priestess:{name:'守りの巫女',rarity:'LE',cost:4,type:'unit',count:1,desc:'出たとき周りの味方の受けるダメージを10秒間30%減らす。空も撃てる。',stats:{hp:356,dmg:91,range:158,atk:1.1,speed:S_N,r:11,hitsAir:true,proj:true,spawnBuff:{r:154,kind:'taken',v:-0.3,dur:10}}},
-  skyvalk:{name:'天翔ける戦女神',rarity:'LE',cost:4,type:'unit',count:1,desc:'空を飛ぶ近接兵。空も攻撃できる。',stats:{hp:607,dmg:115,range:22,atk:2.0,speed:S_F,r:13,air:true,hitsAir:true}},
+  skyvalk:{name:'天翔ける戦女神',rarity:'LE',cost:4,type:'unit',count:1,desc:'空を飛ぶ近接兵。空も攻撃できる。',stats:{hp:607,dmg:115,range:22,atk:1.6,speed:S_F,r:13,air:true,hitsAir:true}},
   oneeye:{name:'隻眼の王',rarity:'LE',cost:6,type:'unit',count:1,desc:'とても速く、川を跳び越える。範囲攻撃（地上だけ）。',stats:{hp:887,dmg:169,range:53,atk:1.2,speed:S_VF,r:14,jump:true,splash:30}},
-  chained:{name:'鎖の姫',rarity:'LE',cost:4,type:'unit',count:1,desc:'出たとき周りの敵を1.5秒しびれさせる。空も撃てる。',stats:{hp:356,dmg:81,range:132,atk:2.0,speed:S_N,r:11,hitsAir:true,proj:true,spawnStun:{r:110,dur:1.5}}},
-  gunner:{name:'冥府の砲手',rarity:'LE',cost:6,type:'unit',count:1,desc:'力を溜めて撃つ、とても重い範囲攻撃（地上だけ）。遅い。',stats:{hp:937,dmg:719,range:119,atk:4.0,speed:S_S,r:14,proj:true,splash:40}},
+  chained:{name:'鎖の姫',rarity:'LE',cost:4,type:'unit',count:1,desc:'出たとき周りの敵を1.5秒しびれさせる。空も撃てる。',stats:{hp:400,dmg:92,range:132,atk:1.7,speed:S_N,r:11,hitsAir:true,proj:true,spawnStun:{r:110,dur:1.5}}},
+  gunner:{name:'冥府の砲手',rarity:'LE',cost:6,type:'unit',count:1,desc:'力を溜めて撃つ、とても重い範囲攻撃（地上だけ）。遅い。',stats:{hp:937,dmg:640,range:119,atk:4.0,speed:S_S,r:14,proj:true,splash:40}},
   summoner:{name:'魔神使い',rarity:'LE',cost:7,type:'unit',count:2,desc:'2体出る。7秒ごとに小魔神を呼ぶ。遠くから範囲攻撃。空も撃てる。',stats:{hp:436,dmg:48,range:187,atk:1.5,speed:S_N,r:11,hitsAir:true,proj:true,splash:25,summon:{key:'demon',n:1,every:7}}},
-  miasma:{name:'瘴気の女王',rarity:'LE',cost:4,type:'unit',count:1,desc:'建物だけを狙う。周りに瘴気のダメージを与え続ける。川を跳び越える。',stats:{hp:1044,dmg:44,range:22,atk:1.8,speed:S_F,r:14,buildingsOnly:true,jump:true,poison:{dps:30,r:80}}},
+  miasma:{name:'瘴気の女王',rarity:'LE',cost:4,type:'unit',count:1,desc:'建物だけを狙う。周りに瘴気のダメージを与え続ける。川を跳び越える。',stats:{hp:1044,dmg:44,range:22,atk:1.8,speed:S_F,r:14,buildingsOnly:true,jump:true,poison:{dps:38,r:80}}},
   flagmaiden:{name:'旗の聖女',rarity:'LE',cost:4,type:'unit',count:1,desc:'とても速い近接兵。倒れるとその場に、味方を8秒間速くする陣を残す。',stats:{hp:607,dmg:118,range:22,atk:0.7,speed:S_VF,r:12,deathZone:{r:90,dur:8,v:0.3}}},
   bride:{name:'冥界の花嫁',rarity:'LE',cost:5,type:'unit',count:1,desc:'空を飛び、建物だけを狙う。一撃がとても重い。',stats:{hp:935,dmg:678,range:22,atk:3.5,speed:S_N,r:14,air:true,buildingsOnly:true,splash:25}},
-  underking:{name:'冥王',rarity:'LE',cost:6,type:'unit',count:1,desc:'とても硬い。倒れると1.5秒後に周りを巻き込んで自爆する。',stats:{hp:1733,dmg:108,range:22,atk:1.5,speed:S_N,r:16,deathBlast:{dmg:656,r:90,delay:1.5}}},
+  underking:{name:'冥王',rarity:'LE',cost:6,type:'unit',count:1,desc:'とても硬い。倒れると1.5秒後に周りを巻き込んで自爆する。',stats:{hp:1600,dmg:108,range:22,atk:1.5,speed:S_N,r:16,deathBlast:{dmg:560,r:90,delay:1.5}}},
   portal:{name:'転移の扉',rarity:'LE',cost:3,type:'spell',radius:60,portal:true,desc:'タップした場所と同じ縦の列にいる味方を、その高さへ転移させる（体力85%）。'},
   ward:{name:'守りの光',rarity:'LE',cost:2,type:'spell',radius:100,ward:{v:0.3,dur:15},desc:'範囲内の味方の受けるダメージを15秒間30%減らす。'},
   flamepillar:{name:'炎の柱',rarity:'LE',cost:2,type:'spell',radius:50,dmg:157,delay:1,knock:70,desc:'1秒後に炎の柱が立ち、地上の敵を弾き飛ばす。'},
@@ -778,7 +778,7 @@ Object.assign(CARDS,{
   snowhealer:{name:'白雪の癒し手',rarity:'LE',cost:3,type:'unit',count:1,desc:'傷ついた味方がいれば回復し、いなければ攻撃する。空も撃てる。',stats:{hp:288,dmg:73,range:110,atk:1.8,speed:S_N,r:10,hitsAir:true,proj:true,heal:1.5}},
   soulchooser:{name:'魂を選ぶ者',rarity:'LE',cost:6,type:'unit',count:1,desc:'【推定】すでに自分の場にいるときは、魔法として範囲攻撃になる。',stats:{hp:900,dmg:180,range:22,atk:1.3,speed:S_F,r:14,renas:true}},
   harvestblade:{name:'豊穣の剣神',rarity:'LE',cost:4,type:'unit',count:1,desc:'【推定】倒れたとき周りの敵にダメージを与える。',stats:{hp:600,dmg:120,range:22,atk:1.2,speed:S_N,r:13,deathBlast:{dmg:300,r:80,delay:0}}},
-  crimsonblade:{name:'紅蓮の剣士',rarity:'LE',cost:3,type:'unit',count:1,desc:'【推定】安いのに強い。ただし倒れると自分のマナを3失う。',stats:{hp:700,dmg:130,range:22,atk:1.1,speed:S_F,r:12,drain:3}},
+  crimsonblade:{name:'紅蓮の剣士',rarity:'LE',cost:3,type:'unit',count:1,desc:'【推定】安いのに強い。ただし倒れると自分のマナを2失う。',stats:{hp:780,dmg:130,range:22,atk:1.1,speed:S_F,r:12,drain:2}},
   commander:{name:'紅蓮の指揮官',rarity:'LE',cost:4,type:'unit',count:1,desc:'【推定】出たとき、周りの普通の近接兵に「突撃」を与える。',stats:{hp:650,dmg:110,range:22,atk:1.2,speed:S_N,r:13,spawnBuff:{r:154,kind:'charge'}}},
   seal:{name:'刻印',rarity:'LE',cost:2,type:'spell',radius:20,seal:true,desc:'次に使うロードスペルのマナが0になる。'},
   heavymech:{name:'重装の機神',rarity:'LE',cost:8,type:'unit',count:1,desc:'空を飛ぶ重い機神。遅い間隔で大きな範囲攻撃。',stats:{hp:1116,dmg:393,range:110,atk:4.5,speed:S_F,r:17,air:true,hitsAir:true,proj:true,splash:40}},
@@ -793,17 +793,20 @@ Object.assign(CARDS,{
 const LORDS={
   inspire:{name:'鼓舞の将',spell:'鼓舞の号令',cost:2,cd:30,radius:110,card:'rider',desc:'範囲内の味方の移動と攻撃が1.3倍速くなる（6秒）。初心者向け。'},
   frost:{name:'氷結の将',spell:'凍てつく呼び声',cost:3,cd:30,radius:90,card:'thunder',desc:'範囲内の敵を4秒間凍らせる。砦や本陣の攻撃も止まる。'},
-  guard:{name:'守護の将',spell:'守護の誓い',cost:2,cd:30,radius:110,card:'watch',desc:'範囲内の味方にバリアを張る。体力が高い兵ほど厚くなる（最大体力の35%）。'},
-  tide:{name:'潮流の将',spell:'押し流す潮',cost:2,cd:30,radius:100,card:'kraken',desc:'範囲内の敵の使い魔を、水流で外側へ押し流して散らす（少しの間ふらつく）。上級者向け。'},
+  guard:{name:'守護の将',spell:'守護の誓い',cost:2,cd:34,radius:110,card:'watch',desc:'範囲内の味方にバリアを張る。体力が高い兵ほど厚くなる（最大体力の25%）。'},
+  tide:{name:'潮流の将',spell:'押し流す潮',cost:2,cd:24,radius:100,card:'kraken',desc:'範囲内の敵の使い魔を、水流で外側へ押し流して散らす（少しの間ふらつく）。上級者向け。'},
 };
 /* ---------- ガチャと育成の設定 ---------- */
 const RARITIES=['BR','SR','GR','LE'];
 const RATE={LE:0.12,GR:0.20,SR:0.30,BR:0.38};         // 1回1枚・LE 12%
 const DUP_SOUL={BR:30,SR:60,GR:200,LE:500};             // 重なったときのソウル
 const INIT_LV={BR:3,SR:3,GR:4,LE:5};                     // 手に入れた日から使える初期レベル
-const TOURN_LV={BR:6,SR:6,GR:5,LE:4};                    // 大会戦：レアほど低く揃える
-const MAX_LV=10,PITY=50;
-const lvMult=lv=>1+0.08*(lv-5);
+const TOURN_LV={BR:5,SR:5,GR:5,LE:5};                    // 大会戦：全カード同じレベルで、腕とデッキだけを比べる
+const MAX_LV=10,PITY=30;
+const PULL_COST=100,PULL10_COST=900;                     // 宝石。10回はまとめて1回分お得
+const GOLD_STEP={BR:40,SR:60,GR:100,LE:150};            // 強化に使うゴールド（1段階ごとに増える）
+const lvMult=lv=>1+0.05*(lv-5);   // 1レベル5%。8%では1レベル差で勝率が2対8まで開いた
+const goldNeed=(k,lv)=>GOLD_STEP[CARDS[k].rarity]*(lv-INIT_LV[CARDS[k].rarity]+1);
 const soulNeed=(k,lv)=>Math.round(DUP_SOUL[CARDS[k].rarity]*(lv-INIT_LV[CARDS[k].rarity]+1)*0.5);
 
 const STARTER=['knight','archer','goblin','golem','mermaid','fireball','dragon','rider','thunder','watch','kraken'];
@@ -813,9 +816,9 @@ const DECK_KEYS=Object.keys(CARDS).filter(k=>!CARDS[k].hidden);
 /* ---------- 保存データ（この端末のブラウザだけに保存） ---------- */
 const SAVE_KEY='oujou-kessen-v1';
 const AI_LEVELS={
-  easy:{label:'やさしい',note:'守り中心でゆっくり'},
-  normal:{label:'ふつう',note:'攻めと守りを使い分ける'},
-  hard:{label:'つよい',note:'判断が速く、隙を突く'}
+  easy:{label:'やさしい',note:'守り中心でゆっくり',lv:3},
+  normal:{label:'ふつう',note:'攻めと守りを使い分ける',lv:4},
+  hard:{label:'つよい',note:'判断が速く、隙を突く',lv:6}
 };
 const validDifficulty=value=>typeof value==='string'&&Object.hasOwn(AI_LEVELS,value)?value:'normal';
 const DECK_SET_COUNT=3;
@@ -896,7 +899,17 @@ const $=id=>document.getElementById(id);
 let G=null,nextId=1,lastTs=0;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+/* 対戦の乱数。種（G.seed）が同じで、同じ時刻に同じ手を打てば、試合は毎回同じ結果になる。
+   見た目だけの乱数（粒や揺れ）とガチャは Math.random のままにして、勝敗の計算に混ぜない。 */
+let rngState=1;
+function seedRandom(seed){rngState=seed>>>0||1;}
+function rand(){
+  let t=rngState+=0x6D2B79F5;
+  t=Math.imul(t^t>>>15,t|1);
+  t^=t+Math.imul(t^t>>>7,t|61);
+  return ((t^t>>>14)>>>0)/4294967296;
+}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=rand()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
 const BRIDGES=[[72,128],[272,328]];   // 川に架かる2本の橋（左右の砦の列）
 const onBridge=e=>BRIDGES.some(([a,b])=>e.x>=a&&e.x<=b);
 const inRiver=e=>Math.abs(e.y-MID)<RIVER&&!onBridge(e);
@@ -928,10 +941,8 @@ function levelsFor(team,deck){
     else if(team===0)lv[k]=P.cards[k].lv;
   }
   if(team===1&&P.mode!=='tourn'){
-    // 通常戦：自分のデッキの平均レベルに合わせた相手と当たる
-    const mine=[...selectedDeck().cards,LORDS[G.sides[0].lord].card].map(k=>P.cards[k].lv);
-    const avg=Math.round(mine.reduce((a,b)=>a+b,0)/mine.length);
-    for(const k of deck)lv[k]=avg;
+    // 通常戦：相手のレベルは強さごとに固定。自分のカードを育てた分だけ有利になる
+    for(const k of deck)lv[k]=AI_LEVELS[aiLevel()].lv;
   }
   return lv;
 }
@@ -947,23 +958,25 @@ function opponentDeck(){
   }
   return deck;
 }
-function randomLord(){
+function randomLord(random=rand){
   const keys=Object.keys(LORDS);
-  return keys[Math.floor(Math.random()*keys.length)];
+  return keys[Math.floor(random()*keys.length)];
 }
-function resetBattle(myLord=null){
+function resetBattle(myLord=null,seed=Math.floor(Math.random()*4294967296)){
   nextId=1;
+  seedRandom(seed);
   infoTimer=0;
   cancelPlacement();
-  G={t:0,time:180,overtime:false,ents:[],projs:[],fx:[],parts:[],pending:[],zones:[],over:false,sides:[],techniques:[null,null],selected:null,hover:null,myLord,shake:0,hitStop:0,ending:null,callout:null};
+  G={t:0,time:180,overtime:false,ents:[],projs:[],fx:[],parts:[],pending:[],zones:[],over:false,sides:[],techniques:[null,null],selected:null,hover:null,myLord,seed,commands:[],shake:0,hitStop:0,ending:null,callout:null};
 }
 function placeStructures(team,lv){
   const y=team===0?590:110;
   for(const x of [100,300])addStruct(team,'tower',x,y,lv);
   addStruct(team,'core',200,team===0?655:45,lv);
 }
-function newGame(myLord,enemyLord=randomLord()){
-  resetBattle(myLord);
+function newGame(myLord,enemyLord,seed){
+  resetBattle(myLord,seed);
+  enemyLord??=randomLord();
   const enemyDeck=opponentDeck();
   const myAll=[...selectedDeck().cards,LORDS[myLord].card];
   G.sides[0]=mkSide(myLord,selectedDeck().cards,levelsFor(0,myAll));
@@ -1072,7 +1085,7 @@ function onSpawn(e){
     recordTechnique(e.key,e.team);
     strikeFx(cardFx[e.key][e.team],e.x,e.y,st.spawnStun.r);
   }
-  if(st.spawnStun)for(const o of G.ents)if(o.alive&&o.team!==e.team&&!o.isStruct&&dist(o,e)<=st.spawnStun.r){o.stunUntil=Math.max(o.stunUntil,G.t+1+st.spawnStun.dur);o.stunKind='zap';}
+  if(st.spawnStun)for(const o of G.ents)if(o.alive&&o.team!==e.team&&!o.isStruct&&dist(o,e)<=st.spawnStun.r){o.stunUntil=Math.max(o.stunUntil,e.spawnUntil+st.spawnStun.dur);o.stunKind='zap';}
   if(st.spawnBlast)G.pending.push({at:e.spawnUntil,blast:{key:e.key,team:e.team,x:e.x,y:e.y,r:st.spawnBlast.r,dmg:st.spawnBlast.dmg,air:true}});
   if(st.spawnBuff){
     recordTechnique(e.key,e.team);
@@ -1107,6 +1120,7 @@ function tryDeploy(team,key,x,y){
     s.mana-=c.cost;
     s.hand[idx]=s.queue.shift();s.queue.push(key);
   }
+  G.commands.push([G.t,team,key,x,y]);
   // 出撃できたら、選択中の案内や直前のエラー文を残さない
   if(team===0){infoTimer=0;$('info').textContent=DEFAULT_INFO;}
   deploy(team,key,x,y);
@@ -1284,7 +1298,7 @@ function castSpell(team,key,x,y,m){
   if(c.summon){
     const sm=c.summon,lv=s.levels[key]||5;
     const style=cardFx[key][team];
-    if(sm.stream)for(let i=0;i<sm.n;i++)G.pending.push({at:G.t+i*sm.stream,spawn:{team,key:sm.key,x:x+(Math.random()*40-20),y:y+(Math.random()*30-15),lv,origin:{x,y,style}}});
+    if(sm.stream)for(let i=0;i<sm.n;i++)G.pending.push({at:G.t+i*sm.stream,spawn:{team,key:sm.key,x:x+(rand()*40-20),y:y+(rand()*30-15),lv,origin:{x,y,style}}});
     else for(let i=0;i<sm.n;i++){
       const child=spawnUnit(team,sm.key,x+(i-1)*16,y,lv);
       summonTrace(x,y,child,style);
@@ -1315,6 +1329,7 @@ function castLord(team,x,y){
   if(s.lordCd>0){if(team===0)refuse(`あと${Math.ceil(s.lordCd)}秒で使えます`,$('lordBtn'));return false;}
   if(s.mana<cost){if(team===0)refuse('マナが足りません',$('manaBar'));return false;}
   s.mana-=cost;s.lordCd=L.cd;s.freeLord=false;
+  G.commands.push([G.t,team,'lord',x,y]);
   sfx('lord',team===0?1:.7);jolt(5,.09);
   callout(L.spell,1.1,team===0?'good':'bad');
   const col={inspire:'#ffd166',frost:'#9fe3ff',guard:'#7cf0c0',tide:'#5fb4ff'}[s.lord];
@@ -1332,7 +1347,7 @@ function castLord(team,x,y){
       if(e.team!==team&&!submerged(e)){e.stunUntil=Math.max(e.stunUntil,G.t+4);e.stunKind='ice';}
     }else if(e.team===team&&!e.isStruct){
       if(s.lord==='inspire')e.buffUntil=G.t+6;
-      else e.shield=Math.max(e.shield,e.maxHp*0.35);
+      else e.shield=Math.max(e.shield,e.maxHp*0.25);
     }
   }
   setInfo((team===0?'':'敵の')+`${L.spell}！`);
@@ -1447,7 +1462,12 @@ function onHit(src,t){
   }
 }
 function attackStyle(e){return (cardFx[e.key]||fortFx[e.kind])?.[e.team];}
-function attackReach(e,t){return ((submerged(e)&&e.waterRange)||e.range)+t.r+e.r*.3;}
+function attackReach(e,t){
+  const own=((submerged(e)&&e.waterRange)||e.range)+t.r+e.r*.3;
+  // 砦と本陣は、自分を撃っている相手には同じ距離から撃ち返す（射程外から一方的に削られない）
+  if((e.kind==='tower'||e.kind==='core')&&t.target===e&&!t.isStruct)return Math.max(own,t.range+e.r+t.r*.3);
+  return own;
+}
 function attackWindup(e,style){return style?Math.min(style.lead,e.atk*.55):0;}
 function attackTempo(e){return (G.t<e.buffUntil?1.3:1)*(e.zoneBoost>G.t?1.3:1);}
 function returningFacing(e){
@@ -1545,7 +1565,7 @@ function updateEnt(e,dt){
   }
   if(e.clones&&(e.cloneT-=dt)<=0){
     if(G.ents.filter(o=>o.alive&&o.cloneOf===e.id).length<e.clones.max){
-      const c=mkEnt(e.team,{x:e.x+(Math.random()*30-15),y:e.y+(Math.random()*20-10),hp:1,dmg:e.dmg,range:e.range,atk:e.atk,speed:e.speed,r:e.r*0.9,hitsAir:e.hitsAir,proj:e.proj,key:e.key,cloneOf:e.id,spawnUntil:G.t+0.3,lv:e.lv});
+      const c=mkEnt(e.team,{x:e.x+(rand()*30-15),y:e.y+(rand()*20-10),hp:1,dmg:e.dmg,range:e.range,atk:e.atk,speed:e.speed,r:e.r*0.9,hitsAir:e.hitsAir,proj:e.proj,key:e.key,cloneOf:e.id,spawnUntil:G.t+0.3,lv:e.lv});
       c.maxHp=1;
     }
     e.cloneT=e.clones.every;
@@ -1754,13 +1774,15 @@ const aiLevel=()=>validDifficulty(P.difficulty);
 function aiUpdate(dt,T=1){
   // 自分側を任せるオートプレイ（T=0）は常に最も強い設定で動かす
   const level=T===0?'hard':aiLevel();
-  if(level==='easy')return aiClassic(dt,T);
-  aiTactical(dt,T,level==='hard'?[.5,.4]:[1.2,1]);
+  // 「ふつう」は12秒ごとに、守り中心の動き（やさしい）と攻守を見積もる動き（つよい）を行き来する。
+  // 思考間隔や札選びを粗くするだけでは勝率が変わらなかったため、動きそのものを混ぜている。
+  if(level==='easy'||(level==='normal'&&Math.floor(G.t/12)%2===0))return aiClassic(dt,T);
+  aiTactical(dt,T,level==='hard'?[.5,.4]:[1.1,.9]);
 }
 function aiTactical(dt,T,pace){
   const O=1-T,s=G.sides[T];
   s.think-=dt;if(s.think>0)return;
-  s.think=pace[0]+Math.random()*pace[1];
+  s.think=pace[0]+rand()*pace[1];
   if(aiLord(T))return;
   const can=k=>CARDS[k].cost<=s.mana;
   const limM=x=>fy(T,zoneLimit(T,x));
@@ -1797,7 +1819,7 @@ function aiTactical(dt,T,pace){
         if(st.unitOnly)sc+=1;
         sc-=Math.abs(c.cost-Math.min(need+1,6))*0.35;
         if(c.type==='building')sc+=ty<260?-1:0.5;
-        sc+=Math.random()*0.3;
+        sc+=rand()*0.3;
         if(sc>bs){bs=sc;best=k;}
       }
       if(best){const c=CARDS[best],st=c.stats;const tx=clamp(t.x,15,W-15);
@@ -1819,7 +1841,7 @@ function aiTactical(dt,T,pace){
     for(const b of [...eTowers,eCore])if(bd>0&&!(b.kind==='core'&&b.locked)&&b.hp<=bd*0.95){tryDeploy(T,k,b.x,b.y);return;}
   }
   const ahead=s.stars>G.sides[O].stars,behind=s.stars<G.sides[O].stars,late=G.overtime||G.time<30;
-  let lane=s.pushUntil>G.t?s.pushLane:(sideOpened(T,100)?0:sideOpened(T,300)?1:(tgt.kind==='tower'?laneOf(tgt):(Math.random()<.5?0:1)));
+  let lane=s.pushUntil>G.t?s.pushLane:(sideOpened(T,100)?0:sideOpened(T,300)?1:(tgt.kind==='tower'?laneOf(tgt):(rand()<.5?0:1)));
   const myPush=mine.filter(e=>laneOf(e)===lane&&!e.asleep&&!e.unitOnly&&!e.cloneOf);
   const pushV=myPush.reduce((x,e)=>x+val(e),0);
   const pushing=pushV>=2.5;
@@ -1832,11 +1854,11 @@ function aiTactical(dt,T,pace){
       let sc=0;const hp=st.hp*(c.count||1),dps=st.dmg*(c.count||1)/st.atk;
       if(!tank)sc+=hp/400+(st.buildingsOnly?1.5:0);
       else sc+=dps/80+(st.range>60?1:0)+(st.hitsAir?0.5:0)+(st.splash?0.5:0);
-      sc+=Math.random()*0.5;
+      sc+=rand()*0.5;
       if(sc>bs){bs=sc;best=k;}
     }
     if(best){const st=CARDS[best].stats;const lead=myPush.slice().sort((a,b)=>fy(T,b.y)-fy(T,a.y))[0];
-      let x=LX[lane]+Math.random()*30-15,ym=limM(x)-8;
+      let x=LX[lane]+rand()*30-15,ym=limM(x)-8;
       if(lead&&(st.range>60))ym=Math.min(ym,fy(T,lead.y)-45);
       if(!tank&&!pushing&&st.hp>=1000&&s.mana<9.8)ym=Math.min(ym,150);   // slow tank from the back builds mana behind it
       tryDeploy(T,best,x,fy(T,clamp(ym,30,limM(x))));s.pushLane=lane;s.pushUntil=G.t+14;return;}
@@ -1861,7 +1883,7 @@ function aiTactical(dt,T,pace){
 function aiClassic(dt,T=1){
   const O=1-T,s=G.sides[T];
   s.think-=dt;if(s.think>0)return;
-  s.think=0.6+Math.random()*0.6;
+  s.think=0.6+rand()*0.6;
   if(aiLord(T))return;
   const can=k=>CARDS[k].cost<=s.mana;
   const limM=x=>fy(T,zoneLimit(T,x));   // 反転した座標での「出せる一番前」
@@ -1875,12 +1897,14 @@ function aiClassic(dt,T=1){
     }
     let opts=s.hand.filter(k=>CARDS[k].type!=='spell'&&!CARDS[k].stats.buildingsOnly&&can(k));
     if(t.air)opts=opts.filter(k=>CARDS[k].stats.hitsAir);
-    if(!opts.length)return;
-    const k=opts[Math.random()*opts.length|0];
-    const x=clamp(t.x+(Math.random()*30-15),15,W-15);
-    const ym=CARDS[k].type==='building'?clamp(ty-110,150,limM(x)):clamp(ty-80,30,limM(x));
-    tryDeploy(T,k,x,fy(T,ym));
-    return;
+    if(opts.length){
+      const k=opts[rand()*opts.length|0];
+      const x=clamp(t.x+(rand()*30-15),15,W-15);
+      const ym=CARDS[k].type==='building'?clamp(ty-110,150,limM(x)):clamp(ty-80,30,limM(x));
+      tryDeploy(T,k,x,fy(T,ym));
+      return;
+    }
+    if(s.mana<9)return;   // 受けられる札がなくても、マナが溢れるなら攻めに回す
   }
   const util=s.hand.find(k=>{const c=CARDS[k];return c.type==='spell'&&!(c.dmg||c.dot||c.pull)&&can(k);});
   if(util&&s.mana>=7){
@@ -1888,19 +1912,19 @@ function aiClassic(dt,T=1){
     const b=bestCluster(mine,c.radius||80);
     const core=G.ents.find(e=>e.kind==='core'&&e.team===T);
     let px=b.at?b.at.x:core.x,py=b.at?b.at.y:core.y+front(T)*60;
-    if(c.summon){px=100+Math.random()*200;py=fy(T,limM(px)-20);}
+    if(c.summon){px=100+rand()*200;py=fy(T,limM(px)-20);}
     if(c.portal&&b.at){py=b.at.y+front(T)*120;}
     tryDeploy(T,util,clamp(px,15,W-15),clamp(py,15,H-15));return;
   }
-  if(s.mana>=8.5||(s.mana>=6&&Math.random()<0.15)){
+  if(s.mana>=8.5||(s.mana>=6&&rand()<0.15)){
     const opts=s.hand.filter(k=>CARDS[k].type==='unit'&&can(k));
     if(!opts.length)return;
     const big=opts.find(k=>CARDS[k].stats.buildingsOnly);
-    const k=big||opts[Math.random()*opts.length|0];
+    const k=big||opts[rand()*opts.length|0];
     const towers=G.ents.filter(e=>e.alive&&e.team===O&&e.kind==='tower').sort((a,b)=>a.hp-b.hp);
     let lx=towers.length?towers[0].x:200;
     if(sideOpened(T,100))lx=100;else if(sideOpened(T,300))lx=300;
-    lx+=Math.random()*40-20;
+    lx+=rand()*40-20;
     tryDeploy(T,k,lx,fy(T,big?Math.min(200,limM(lx)):limM(lx)-10));
   }
 }
@@ -1911,8 +1935,11 @@ function grantRewards(res){
   P.gold+=R.gold;P.gems+=R.gems;
   const valid=Object.keys(P.cards).filter(k=>CARDS[k]&&!CARDS[k].hidden);
   const growing=valid.filter(k=>P.cards[k].lv<MAX_LV),owned=growing.length?growing:valid,got=[];
+  // 集めたカードが増えても主力が育つよう、7割はいま使っているデッキのカードから選ぶ
+  const deck=selectedDeck(),inUse=[...deck.cards,LORDS[deck.lord].card].filter(k=>owned.includes(k));
   for(let i=0;i<R.cards;i++){
-    const k=owned[Math.random()*owned.length|0];
+    const pool=inUse.length&&Math.random()<.7?inUse:owned;
+    const k=pool[Math.random()*pool.length|0];
     const n=Math.round(DUP_SOUL[CARDS[k].rarity]*0.4);
     P.cards[k].souls+=n;
     got.push({key:k,amount:n});
@@ -2089,16 +2116,20 @@ function paintUnitHealth(units,reserved){
   for(const e of units){
     const close=units.filter(other=>other!==e&&Math.abs(other.x-e.x)<40&&Math.abs(other.y-e.y)<33);
     const width=close.length?clamp(e.r*1.4,12,24):clamp(e.r*1.8,17,33);
-    const height=close.length>=3?4:close.length?5:7,top=e.y+Math.max(7,e.r*.75)+4;
+    const height=close.length>=3?4:close.length?5:7;
+    // バーは頭上に出す。足元だと手前の兵や敵の体に隠れて、誰のものか分からなくなる
+    const image=battleSprite(e.key);
+    const tall=image?.naturalWidth?spriteSize(e,image)[1]*(e.air?.72:.9):e.r*2.6;
+    const top=Math.max(3,e.y-tall-height-4);
     const center=battleX(e);
     let x=center,y=top;
     if(close.length){
       const side=e.team===0?-1:1;
       let lowest=Infinity;
       for(const [offset,drop] of [[0,0],[side*.68,0],[-side*.68,0],[side*.96,5],[-side*.96,5],[0,8],[0,14]]){
-        const cx=clamp(center+width*offset,width/2+2,W-width/2-2),cy=clamp(top+drop,2,H-height-2);
+        const cx=clamp(center+width*offset,width/2+2,W-width/2-2),cy=clamp(top-drop,2,H-height-2);
         const collisions=tracks.filter(bar=>Math.abs(bar.x-cx)<(bar.w+width)/2+2&&Math.abs(bar.y-cy-height/2)<(bar.h+height)/2+1).length;
-        const bodies=close.filter(other=>other.y>e.y+1&&cy<other.y+5&&Math.abs(other.x-cx)<other.r*.68+width/2).length;
+        const bodies=0;
         const activeBodies=attackBodies.filter(box=>box.actorId!==e.id&&Math.abs(box.x-cx)<(box.w+width)/2&&
           Math.abs(box.y-cy-height/2)<(box.h+height)/2).length;
         const cost=collisions*20+bodies*8+activeBodies*3+Math.abs(offset)+drop*.16;
@@ -2107,7 +2138,7 @@ function paintUnitHealth(units,reserved){
     }
     const alpha=ctx.globalAlpha;
     if(close.length>=3&&e.hp>=e.maxHp*.68)ctx.globalAlpha*=.70;
-    const bar=drawHealthGauge(e,y,width,height,e.team===0?'#7ef3ab':'#ff8585',x);
+    const bar=drawHealthGauge(e,y,width,height,e.team===0?'#6fd8ff':'#ff8585',x);
     ctx.globalAlpha=alpha;
     tracks.push(bar);reserved.push(bar);
   }
@@ -2257,11 +2288,13 @@ const structureSprites=Object.fromEntries([['core','keep-v2'],['tower','bastion-
   return [kind,image];
 }));
 const summonedFormation={spirit:6,skel1:4,demon:3};
+const UNIT_ART_SCALE=1.12;
 function spriteSize(e,image){
   const card=CARDS[e.key],group=(summonedFormation[e.key]??card?.count)||1;
-  const height=e.isStruct?Math.max(53,e.r*3.15):
+  // 兵は盤面で見分けやすいよう、当たり判定より大きめに描く
+  const height=e.isStruct?Math.max(53,e.r*3.15):UNIT_ART_SCALE*(
     group>=8?Math.max(29,e.r*2.85):group>=3?Math.max(e.air?34:e.r<=8?36:40,e.r*3.13):
-    Math.max(60,e.r*3.6);
+    Math.max(60,e.r*3.6));
   const aspect=image.naturalWidth/image.naturalHeight;
   const width=Math.min(e.air?Math.max(82,e.r*5.55):height*1.42,height*aspect);
   return [width,width/aspect];
@@ -3488,6 +3521,34 @@ function releaseBoardAim(ev,confirm){
 }
 cv.addEventListener('pointerup',ev=>releaseBoardAim(ev,true));
 cv.addEventListener('pointercancel',ev=>releaseBoardAim(ev,false));
+/* キーボード操作：1〜4で手札、Q（または5）でロードスペル、矢印キーで照準、Enter／Spaceで決定、
+   Escで選択の取り消し（未選択なら一時停止）。Shiftを押しながらの矢印は細かく動く。 */
+document.addEventListener('keydown',event=>{
+  if(!G||G.over||G.paused||G.ending||event.ctrlKey||event.metaKey||event.altKey)return;
+  if(document.querySelector('dialog[open]')||event.target.closest?.('input,select,textarea'))return;
+  const key=event.key.toLowerCase(),side=G.sides[0];
+  const choose=selection=>{
+    G.selected=G.selected===selection?null:selection;
+    G.hover=G.selected?(G.hover||{x:W/2,y:selection==='lord'?MID:MID+150}):null;
+    sfx('select');
+    $('info').textContent=G.selected?'矢印キーで照準、Enterで決定':DEFAULT_INFO;infoTimer=0;
+  };
+  if(/^[1-4]$/.test(key)&&side.hand[key-1])choose(side.hand[key-1]);
+  else if((key==='q'||key==='5')&&!G.practice&&!$('lordBtn').disabled)choose('lord');
+  else if(key.startsWith('arrow')&&G.selected){
+    const pace=event.shiftKey?4:16,point=G.hover||{x:W/2,y:MID+150};
+    G.hover={x:clamp(point.x+(key==='arrowright')*pace-(key==='arrowleft')*pace,4,W-4),
+      y:clamp(point.y+(key==='arrowdown')*pace-(key==='arrowup')*pace,4,H-4)};
+  }else if((key==='enter'||key===' ')&&G.selected&&G.hover){
+    const point=G.hover,selection=G.selected;
+    const done=selection==='lord'?castLord(0,point.x,point.y):tryDeploy(0,selection,point.x,point.y);
+    if(done)G.hover=null;
+  }else if(key==='escape'&&G.selected){G.selected=null;G.hover=null;$('info').textContent=DEFAULT_INFO;}
+  else if(key==='escape'||key==='p')$('pauseMatch').click();
+  else return;
+  event.preventDefault();
+  updateUI();
+});
 cv.addEventListener('lostpointercapture',ev=>releaseBoardAim(ev,false));
 $('lordBtn').onclick=()=>{
   if(!G||G.over||G.paused||G.ending||G.practice||handDrag||boardAim)return;
@@ -3550,7 +3611,7 @@ function tabHome(el){
     </div>
   </div>`;
 }
-function walletHTML(){return `<div class="wallet"><span>宝石 <b>${P.gems}</b></span><span>ゴールド <b>無制限</b></span><button type="button" class="shareGameBtn soundToggle" data-sound-toggle></button><button type="button" class="shareGameBtn" id="shareGameBtn">共有</button></div>`;}
+function walletHTML(){return `<div class="wallet"><span>宝石 <b>${P.gems}</b></span><span>ゴールド <b>${P.gold}</b></span><button type="button" class="shareGameBtn soundToggle" data-sound-toggle></button><button type="button" class="shareGameBtn" id="shareGameBtn">共有</button></div>`;}
 function renderSoundToggles(){
   const muted=window.GameAudio?.muted??true;
   for(const button of document.querySelectorAll('[data-sound-toggle]')){
@@ -3618,7 +3679,7 @@ function tabBattle(el){
   </section>
   <div class="modePick" aria-label="対戦モード">
     <button type="button" data-mode="normal"><b>通常戦</b><span>育てたレベルで戦う</span></button>
-    <button type="button" data-mode="tourn"><b>大会戦</b><span>レア度別の統一レベル</span></button>
+    <button type="button" data-mode="tourn"><b>大会戦</b><span>全カードLv5で対等</span></button>
   </div>
   <div class="modePick levelPick" aria-label="相手の強さ">
     ${Object.entries(AI_LEVELS).map(([key,level])=>`<button type="button" data-level="${key}"><b>${level.label}</b><span>${level.note}</span></button>`).join('')}
@@ -3633,8 +3694,10 @@ function tabBattle(el){
     <li>カードとロードスペルは<b>マナ</b>を使います（最大10）。残り1分と延長戦は回復が2倍。</li>
     <li>川では地上の兵が遅くなります（左右の橋の上は普通の速さ）。水中タイプは川の中で潜り、攻撃を受けません。</li>
     <li>通常戦では、砦と本陣の体力もデッキの平均レベルに合わせて増えます。</li>
+    <li>通常戦の相手のカードレベルは強さで決まります（やさしいLv3／ふつうLv4／つよいLv6）。育てるほど有利になります。</li>
     <li>3分で決着がつかず、壊した砦の数が同じなら延長戦（1分）。先に砦を壊したほうが勝ち。</li>
-    <li>勝つと宝石とソウルを獲得できます。開発版では召喚は無料で、ソウルを使って強化できます。</li>
+    <li>キーボードでも遊べます：1〜4で手札、Qでロードスペル、矢印キーで照準、Enterで決定、Escで取り消し・一時停止。</li>
+    <li>対戦すると宝石・ゴールド・ソウルを獲得できます。宝石でカードを召喚し、ソウルとゴールドで強化します。</li>
   </ul></details>`;
   function updateMatchSelection(){
     const deck=selectedDeck(),lord=LORDS[deck.lord],lineup=[lord.card,...deck.cards];
@@ -4123,7 +4186,7 @@ function summonReward(entry){return entry.isNew?'新規入手':`ソウル +${ent
 function tabGacha(el){
   el.innerHTML=`<section class="summonIntro" aria-labelledby="summonTitle">
     <h2 id="summonTitle">カード召喚</h2>
-    <p>開発版では回数無制限</p>
+    <p>1回 宝石${PULL_COST} ／ 10回 宝石${PULL10_COST}。宝石は対戦で手に入ります。</p>
     <strong id="summonPity"></strong>
     <div class="summonMeter" aria-hidden="true"><span id="summonProgress"></span></div>
     <div class="summonRates" aria-label="出現率">${[...RARITIES].reverse().map(r=>`<span class="r-${r}">${r} ${Math.round(RATE[r]*100)}%</span>`).join('')}</div>
@@ -4135,8 +4198,8 @@ function tabGacha(el){
   </section>
   <details class="summonPool"><summary>召喚できるカード</summary><div id="summonPool"></div></details>
   <div class="summonActions">
-    <button class="btn sub" id="pull1" type="button">1回召喚</button>
-    <button class="btn" id="pull10" type="button">10回召喚</button>
+    <button class="btn sub" id="pull1" type="button">1回召喚<small>宝石 ${PULL_COST}</small></button>
+    <button class="btn" id="pull10" type="button">10回召喚<small>宝石 ${PULL10_COST}</small></button>
   </div>
   <dialog id="summonReveal" aria-labelledby="summonRevealTitle">
     <header class="revealHeader"><h2 id="summonRevealTitle">カード召喚</h2><span id="revealCount"></span></header>
@@ -4227,8 +4290,17 @@ function tabGacha(el){
   }
   function summon(count,button){
     if(dialog.open||revealTimer!==undefined)return;
+    const cost=count>=10?PULL10_COST:PULL_COST*count;
+    if(P.gems<cost){
+      setText('pullStatus',`宝石が${cost-P.gems}足りません。対戦すると、負けても宝石を獲得できます。`);
+      sfx('deny');
+      return;
+    }
+    P.gems-=cost;
     previousButton=button;
     lastPull=pull(count);
+    document.querySelector('.wallet').outerHTML=walletHTML();
+    $('shareGameBtn').onclick=shareGame;renderSoundToggles();
     renderSummon();
     if(reducedEffects&&count===1){showResults();return;}
     dialog.dataset.batch=count>1?'multi':'single';
@@ -4258,7 +4330,7 @@ let growReadyOnly=false;
 function tabGrow(el){
   el.innerHTML=`<section class="growOverview" aria-labelledby="growTitle">
     <h2 id="growTitle">カード強化</h2>
-    <p>必要なソウルを集めて1レベル強化できます。ゴールド消費なし。</p>
+    <p>ソウルとゴールドで1レベル強化できます。1レベルごとに体力と攻撃力が5%上がります。</p>
     <strong id="growCount"></strong>
   </section>
   <div class="growFilters" aria-label="育成カードの表示">
@@ -4271,7 +4343,7 @@ function tabGrow(el){
   const keys=DECK_KEYS.filter(k=>P.cards[k]).sort((a,b)=>RARITIES.indexOf(CARDS[b].rarity)-RARITIES.indexOf(CARDS[a].rarity));
   const canUpgrade=k=>{
     const card=P.cards[k];
-    return card.lv<MAX_LV&&card.souls>=soulNeed(k,card.lv);
+    return card.lv<MAX_LV&&card.souls>=soulNeed(k,card.lv)&&P.gold>=goldNeed(k,card.lv);
   };
   function renderGrow(){
     const ready=keys.filter(canUpgrade);
@@ -4281,15 +4353,16 @@ function tabGrow(el){
     const visible=growReadyOnly?ready:[...ready,...keys.filter(k=>!canUpgrade(k))];
     $('growList').innerHTML=visible.length?visible.map(k=>{
       const c=CARDS[k],o=P.cards[k];
-      const max=o.lv>=MAX_LV,need=max?0:soulNeed(k,o.lv),ok=canUpgrade(k);
+      const max=o.lv>=MAX_LV,need=max?0:soulNeed(k,o.lv),ok=canUpgrade(k),gold=max?0:goldNeed(k,o.lv);
+      const waiting=o.souls<need?`ソウル あと${need-o.souls}`:`ゴールド あと${gold-P.gold}`;
       return `<article class="item ${ok?'ready':''}">
         <div class="growPortrait">${cardMetrics(c.cost,o.lv)}${cardPortrait(c)}</div>
         <div>
           <button type="button" class="growName" data-grow-card="${k}">${c.name}</button>
-          <div class="growMeta">${max?`<span>ソウル ${o.souls}</span>`:`<span>Lv${o.lv} → Lv${o.lv+1}</span><span>ソウル ${o.souls}/${need}</span>`}</div>
+          <div class="growMeta">${max?`<span>ソウル ${o.souls}</span>`:`<span>Lv${o.lv} → Lv${o.lv+1}</span><span>ソウル ${o.souls}/${need}</span><span>ゴールド ${gold}</span>`}</div>
           ${max?'':`<div class="growMeter" aria-hidden="true"><span style="width:${Math.min(100,o.souls/need*100)}%"></span></div>`}
         </div>
-        ${ok?`<button type="button" class="growUpgrade" data-up="${k}" aria-label="${c.name}を強化">強化</button>`:`<span class="growState ${max?'maxed':''}">${max?'最大Lv':`あと${need-o.souls}`}</span>`}
+        ${ok?`<button type="button" class="growUpgrade" data-up="${k}" aria-label="${c.name}を強化">強化</button>`:`<span class="growState ${max?'maxed':''}">${max?'最大Lv':waiting}</span>`}
       </article>`;
     }).join(''):'<p class="growEmpty">強化できるカードはありません。</p>';
   }
@@ -4301,8 +4374,11 @@ function tabGrow(el){
     const button=event.target.closest('[data-up]');
     if(!button||!canUpgrade(button.dataset.up))return;
     const k=button.dataset.up,o=P.cards[k];
+    P.gold-=goldNeed(k,o.lv);
     o.souls-=soulNeed(k,o.lv);
     o.lv++;
+    document.querySelector('.wallet').outerHTML=walletHTML();
+    $('shareGameBtn').onclick=shareGame;renderSoundToggles();
     sfx('levelUp');
     save();
     renderGrow();
@@ -4329,7 +4405,7 @@ function start(lord){
   const dialog=$('matchDialog');
   if(dialog.open)return;
   const opponentName=AI_OPPONENT_NAMES[Math.floor(Math.random()*AI_OPPONENT_NAMES.length)];
-  const opponentLord=randomLord();
+  const opponentLord=randomLord(Math.random);
   const lordInfo=LORDS[opponentLord];
   $('matchPlayerLord').textContent=LORDS[lord].name;
   $('matchPlayerArt').innerHTML=cardPortrait(CARDS[LORDS[lord].card]);
@@ -4451,12 +4527,18 @@ function enterField(hint){
 }
 showMenu('home');
 
+const STEP_SECONDS=1/60;
 function loop(ts){
   const dt=Math.min(0.05,(ts-lastTs)/1000||0);lastTs=ts;
   if(G&&!G.over&&!G.paused&&!G.practiceFrame){
     G.shake=Math.max(0,(G.shake||0)-dt*34);
     if(G.hitStop>0)G.hitStop-=dt;
-    else step(G.practiceSlow?dt*.5:dt);
+    else{
+      // 端末の描画速度にかかわらず、対戦は1/60秒きざみで進める
+      G.clock=(G.clock||0)+(G.practiceSlow?dt*.5:dt);
+      for(let steps=0;G.clock>=STEP_SECONDS&&steps<5&&!G.over;steps++){step(STEP_SECONDS);G.clock-=STEP_SECONDS;}
+      if(G.clock>STEP_SECONDS)G.clock=0;   // 大きく遅れた分は捨てて、早送りにしない
+    }
     updateUI();
     if(infoTimer>0){infoTimer-=dt;if(infoTimer<=0)$('info').textContent=G.selected?'':DEFAULT_INFO;}}
   draw();

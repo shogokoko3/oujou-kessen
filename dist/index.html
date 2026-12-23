@@ -479,6 +479,15 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 #battleField{position:relative}
 #roundCallout{position:absolute;inset:31% 0 auto;z-index:1;pointer-events:none;text-align:center;font-size:clamp(28px,8vw,52px);line-height:1;color:#ffe5ae;text-shadow:0 2px 4px #111827,0 0 20px #452813;opacity:.88}
 #roundCallout.overtimeCallout{font-size:clamp(21px,5vw,34px);letter-spacing:.11em}
+#roundCallout[data-tone="good"]{color:#aef3ff;text-shadow:0 2px 4px #111827,0 0 22px #0b5a6c}
+#roundCallout[data-tone="bad"]{color:#ffb4a6;text-shadow:0 2px 4px #111827,0 0 22px #6c1f17}
+#matchAutoStart[hidden],#matchGo[hidden],#matchRules[hidden],[data-sound-toggle][hidden]{display:none}
+.levelPick{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}
+.ruleList{margin:0;padding-left:1.2em;display:grid;gap:7px;text-align:left;font-size:14px;line-height:1.55}
+.matchRules{margin:12px 0 4px;padding:12px 14px;border:1px solid #c9a45c66;border-radius:10px;background:#0e161fcc}
+.matchRules h3{margin:0 0 8px;font-size:15px;color:#ffe5ae}
+.pauseRules{margin-top:12px}.pauseRules summary{padding:12px 0;cursor:pointer}
+#pauseDialog .soundToggle{margin-top:10px;width:100%}
 #handRow{gap:5px;padding:3px 4px 0;border:1px solid #526175;border-bottom:0;border-radius:9px 9px 0 0;background:#172233}
 #manaRow{min-height:37px;gap:7px;padding:3px 5px;border:1px solid #526175;border-radius:0 0 9px 9px;background:#141d2b}
 #battleHud #lordBtn{display:grid;grid-template-rows:minmax(20px,1fr) auto;flex:0 0 clamp(47px,15%,68px);width:auto;height:auto;min-width:0;padding:0;overflow:hidden;border:1px solid #7b6a5d;border-radius:7px;align-self:stretch;transform:none}
@@ -570,14 +579,21 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
       <span class="versusMark" aria-hidden="true">VS</span>
       <div class="matchOpponent opposition"><div id="matchOpponentArt"></div><div><p>相手（AI）</p><strong id="matchOpponentName"></strong><p id="matchOpponentLord"></p></div></div>
     </div>
+    <section id="matchRules" class="matchRules" aria-labelledby="matchRulesTitle" hidden>
+      <h3 id="matchRulesTitle">勝ち方</h3>
+      <ul class="ruleList"></ul>
+    </section>
     <form class="matchActions" method="dialog">
       <p id="matchAutoStart"><strong id="matchCountdown" role="timer"></strong><span>自動で対戦開始</span></p>
       <button class="btn sub" value="cancel" autofocus>戻る</button>
+      <button class="btn" type="button" id="matchGo" hidden>対戦を始める</button>
     </form>
   </dialog>
   <dialog id="pauseDialog" aria-labelledby="pauseTitle">
     <h2 id="pauseTitle">対戦を一時停止しました</h2>
     <form method="dialog"><button class="btn" autofocus>対戦に戻る</button></form>
+    <button type="button" class="btn sub soundToggle" data-sound-toggle></button>
+    <details class="pauseRules"><summary>勝ち方を確認</summary><ul class="ruleList"></ul></details>
     <details class="abandonMatch"><summary>対戦を終了する</summary><p>この対戦を終了すると報酬はありません。</p><button type="button" class="btn sub" id="leaveMatch">対戦を終了してメニューへ</button></details>
   </dialog>
   <dialog id="shareDialog" aria-labelledby="shareTitle">
@@ -619,6 +635,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
     <footer class="cardDetailFooter"><button class="btn" id="tryCard" type="button">練習場で試す</button></footer>
   </dialog>
 </div>
+<script src="game-audio.js?v=1"></script>
 <script src="combat-animation.js?v=52"></script>
 <script src="combat-body.js?v=47"></script>
 <script src="combat-ballistics.js?v=49"></script>
@@ -841,8 +858,23 @@ function freshProfile(){
   const cards={};for(const k of STARTER)cards[k]={lv:INIT_LV[CARDS[k].rarity],souls:0};
   return loadDeckSets({gems:1000,gold:500,pity:0,pulls:0,cards,mode:'normal',seen:{}});
 }
+// 保存データは壊れていたり古かったりする前提で、値を1つずつ確かめてから使う
+function sanitizeProfile(d){
+  const base=freshProfile();
+  if(!d||typeof d!=='object'||Array.isArray(d))return base;
+  const num=(v,fallback,min=0,max=1e9)=>Number.isFinite(v)?Math.max(min,Math.min(max,Math.floor(v))):fallback;
+  const cards={};
+  if(d.cards&&typeof d.cards==='object'&&!Array.isArray(d.cards))for(const k of DECK_KEYS){
+    const c=d.cards[k];
+    if(c&&typeof c==='object')cards[k]={lv:num(c.lv,INIT_LV[CARDS[k].rarity],1,MAX_LV),souls:num(c.souls,0)};
+  }
+  if(!Object.keys(cards).length)return base;
+  return {...base,decks:d.decks,deck:d.deck,_draft:d._draft,activeDeck:d.activeDeck,cards,
+    gems:num(d.gems,base.gems),gold:num(d.gold,base.gold),pity:num(d.pity,0,0,PITY-1),pulls:num(d.pulls,0),
+    mode:d.mode==='tourn'?'tourn':'normal',difficulty:d.difficulty,seen:{rules:d.seen?.rules===true}};
+}
 let P=freshProfile();
-try{const s=localStorage.getItem(SAVE_KEY);if(s){const d=JSON.parse(s);if(d&&d.cards)P={...freshProfile(),decks:undefined,...d};}}catch(e){}
+try{const s=localStorage.getItem(SAVE_KEY);if(s)P=sanitizeProfile(JSON.parse(s));}catch(e){P=freshProfile();}
 // あとから増えた初期カード（ロード専用カードなど）を、古い保存データにも足す
 for(const k of STARTER)if(!P.cards[k])P.cards[k]={lv:INIT_LV[CARDS[k].rarity],souls:0};
 P=loadDeckSets(P);
@@ -892,14 +924,26 @@ function levelsFor(team,deck){
   }
   return lv;
 }
+// 相手のデッキは、兵が少なすぎたり空を撃てなかったりして手が止まらない構成だけを使う
+function opponentDeck(){
+  let deck;
+  for(let attempt=0;attempt<60;attempt++){
+    deck=shuffle(COMMON_KEYS).slice(0,7);
+    const units=deck.filter(k=>CARDS[k].type==='unit').length;
+    const spells=deck.filter(k=>CARDS[k].type==='spell').length;
+    const antiAir=deck.filter(k=>CARDS[k].stats?.hitsAir&&!CARDS[k].stats.buildingsOnly).length;
+    if(units>=4&&spells<=2&&antiAir>=2)break;
+  }
+  return deck;
+}
 function randomLord(){
   const keys=Object.keys(LORDS);
   return keys[Math.floor(Math.random()*keys.length)];
 }
 function newGame(myLord,enemyLord=randomLord()){
   nextId=1;
-  const enemyDeck=shuffle(COMMON_KEYS).slice(0,7);
-  G={t:0,time:180,overtime:false,ents:[],projs:[],fx:[],pending:[],zones:[],over:false,sides:[],techniques:[null,null],selected:null,hover:null,myLord};
+  const enemyDeck=opponentDeck();
+  G={t:0,time:180,overtime:false,ents:[],projs:[],fx:[],parts:[],pending:[],zones:[],over:false,sides:[],techniques:[null,null],selected:null,hover:null,myLord,shake:0,hitStop:0,ending:null,callout:null};
   const myAll=[...selectedDeck().cards,LORDS[myLord].card];
   G.sides[0]=mkSide(myLord,selectedDeck().cards,levelsFor(0,myAll));
   G.sides[1]=mkSide(enemyLord,enemyDeck,levelsFor(1,[...enemyDeck,LORDS[enemyLord].card]));
@@ -918,23 +962,10 @@ function zoneLimit(team,x){
   return sideOpened(1,x)?MID+110:MID-30;
 }
 function inZone(team,key,x,y){
-  if(key==='lord'||CARDS[key].type==='spell')return x>=0&&x<=W&&y>=0&&y<=H;
+  // 兵を呼び出すスペルは、敵の砦の足元に直接出せないよう兵と同じ出撃範囲に従う
+  if(key==='lord'||(CARDS[key].type==='spell'&&!CARDS[key].summon))return x>=0&&x<=W&&y>=0&&y<=H;
   if(x<12||x>W-12)return false;
   return team===0?(y>=zoneLimit(0,x)&&y<=H-12):(y>=12&&y<=zoneLimit(1,x));
-}
-function tryDeploy(team,key,x,y){
-  const s=G.sides[team],c=CARDS[key];
-  const idx=s.hand.indexOf(key);
-  if(idx<0)return false;
-  if(!G.practice&&s.mana<c.cost){if(team===0)setInfo('マナが足りません');return false;}
-  if(!inZone(team,key,x,y)){if(team===0)setInfo('ここには出せません（青い枠の中に出してください）');return false;}
-  if(!G.practice){
-    s.mana-=c.cost;
-    s.hand[idx]=s.queue.shift();s.queue.push(key);
-  }
-  deploy(team,key,x,y);
-  if(team===0){G.hasPlaced=true;G.selected=null;renderHand();}
-  return true;
 }
 function scaledStats(st,m){
   const o=Object.assign({},st);o.hp=Math.round(st.hp*m);o.dmg=Math.round(st.dmg*m);
@@ -943,10 +974,61 @@ function scaledStats(st,m){
   return o;
 }
 /* ---------- 一時的な強化・弱体（buffs） ---------- */
-function addBuff(e,k,v,dur,from){(e.buffs||(e.buffs=[])).push({k,v,until:G.t+dur,from});}
+function addBuff(e,k,v,dur,from){
+  const list=e.buffs||(e.buffs=[]);
+  // 同じカードの効果は重ねがけせず、効果時間だけを延ばす
+  const same=from&&list.find(b=>b.k===k&&b.from===from&&b.until>G.t);
+  if(same){same.v=v;same.until=Math.max(same.until,G.t+dur);}
+  else list.push({k,v,until:G.t+dur,from});
+}
 function mulOf(e,k){let m=1;if(e.buffs){e.buffs=e.buffs.filter(b=>b.until>G.t);for(const b of e.buffs)if(b.k===k)m+=b.v;}return Math.max(0.1,m);}
 const dmgOut=e=>e.dmg*mulOf(e,'dmg')*(e.auraDmg||1);
 const front=team=>team===0?-1:1;   // 相手陣地の方向（y）
+
+/* ---------- 手応え（音・揺れ・ヒットストップ・粒・告知） ---------- */
+const sfx=(name,volume)=>window.GameAudio?.play(name,volume);
+const buzz=pattern=>{try{navigator.vibrate?.(pattern);}catch(e){}};
+function jolt(shake,stop=0){
+  if(reducedEffects||!G)return;
+  G.shake=Math.max(G.shake||0,shake);
+  G.hitStop=Math.max(G.hitStop||0,stop);
+}
+function callout(text,seconds=1.3,tone=''){
+  if(G)G.callout={text,until:G.t+seconds,tone};
+}
+const MAX_PARTICLES=260;
+function scatter(x,y,color,count,speed=70,lift=40){
+  if(reducedEffects||!G)return;
+  for(let i=0;i<count&&G.parts.length<MAX_PARTICLES;i++){
+    const angle=Math.random()*Math.PI*2,pace=speed*(.35+Math.random()*.65);
+    G.parts.push({x,y,vx:Math.cos(angle)*pace,vy:Math.sin(angle)*pace*.55-lift*Math.random(),
+      t:0,max:.34+Math.random()*.3,size:1.6+Math.random()*2.4,color});
+  }
+}
+function updateParticles(dt){
+  for(const part of G.parts){
+    part.t+=dt;part.x+=part.vx*dt;part.y+=part.vy*dt;
+    part.vy+=190*dt;part.vx*=1-1.8*dt;
+  }
+  G.parts=G.parts.filter(part=>part.t<part.max);
+}
+function paintParticles(){
+  for(const part of G.parts){
+    ctx.globalAlpha=1-part.t/part.max;
+    ctx.fillStyle=part.color;
+    ctx.fillRect(part.x-part.size/2,part.y-part.size/2,part.size,part.size);
+  }
+  ctx.globalAlpha=1;
+}
+// 決着がついた瞬間に結果画面で盤面を覆わず、崩れる様子を見せてから終える
+const FINISH_SECONDS=1.7;
+function finishMatch(res,why,banner){
+  if(G.over||G.ending||G.practice)return;
+  G.ending={at:G.t+FINISH_SECONDS,res,why};
+  G.selected=null;G.hover=null;
+  callout(banner,FINISH_SECONDS,res==='win'?'good':'bad');
+  jolt(13,.14);
+}
 
 /* ---------- 出撃 ---------- */
 function spawnUnit(team,key,x,y,lv,extra={}){
@@ -977,7 +1059,7 @@ function onSpawn(e){
   if(st.spawnBuff)for(const o of G.ents){
     if(!o.alive||o.team!==e.team||o.isStruct||dist(o,e)>st.spawnBuff.r)continue;
     const b=st.spawnBuff;
-    if(b.kind==='taken')addBuff(o,'taken',b.v,b.dur);
+    if(b.kind==='taken')addBuff(o,'taken',b.v,b.dur,e.key);
     else if(b.kind==='maxhp'&&o!==e){const v=b.v*lvMult(e.lv);o.maxHp+=v;o.hp+=v;}
     else if(b.kind==='charge'&&o!==e&&o.range<=26&&!o.air&&!o.proj)o.charge=true;
   }
@@ -985,18 +1067,28 @@ function onSpawn(e){
   if(st.moveDelay)e.moveUntil=e.spawnUntil+st.moveDelay;
   if(st.spawnZone){const z=st.spawnZone;G.zones.push({type:'dot',x:e.x,y:e.y+front(e.team)*z.ahead,r:z.r,until:e.spawnUntil+z.dur,from:e.spawnUntil,team:e.team,dps:z.dps,bdps:z.dps*0.35,col:'#c06bff',style:cardFx[e.key][e.team]});}
 }
+function refuse(text,target){
+  setInfo(text);
+  sfx('deny');buzz(20);
+  if(reducedEffects||!target?.animate)return;
+  target.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},
+    {transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:190,easing:'ease-out'});
+}
 function tryDeploy(team,key,x,y){
   const s=G.sides[team],c=CARDS[key];
+  if(G.ending)return false;
   const idx=s.hand.indexOf(key);
   if(idx<0)return false;
-  if(!G.practice&&s.mana<c.cost){if(team===0)setInfo('マナが足りません');return false;}
-  if(!inZone(team,key,x,y)){if(team===0)setInfo('ここには出せません（青い枠の中に出してください）');return false;}
+  if(!G.practice&&s.mana<c.cost){if(team===0)refuse('マナが足りません',$('manaBar'));return false;}
+  if(!inZone(team,key,x,y)){if(team===0)refuse('ここには出せません（青い枠の中に出してください）',$('info'));return false;}
   if(!G.practice){
     s.mana-=c.cost;
     s.hand[idx]=s.queue.shift();s.queue.push(key);
   }
+  // 出撃できたら、選択中の案内や直前のエラー文を残さない
+  if(team===0){infoTimer=0;$('info').textContent=DEFAULT_INFO;}
   deploy(team,key,x,y);
-  if(team===0){G.hasPlaced=true;G.selected=null;renderHand();}
+  if(team===0){G.hasPlaced=true;G.selected=null;renderHand();buzz(10);}
   return true;
 }
 function deploy(team,key,x,y){
@@ -1019,6 +1111,8 @@ function deploy(team,key,x,y){
   }
   G.fx.push({x,y,r:c.type==='building'?32:24,t:0,max:0.42,
     col:team===0?'#8bd9dd':'#f29f9f',kind:'summon'});
+  sfx(c.type==='building'?'building':'deploy',team===0?1:.55);
+  scatter(x,y+6,'#cfc3ad',c.type==='building'?12:7,54,18);
   const n=c.type==='building'?1:c.count;
   for(let i=0;i<n;i++){
     const a=i/n*Math.PI*2,rr=n>8?26:n>4?20:n>1?14:0;
@@ -1145,7 +1239,10 @@ function castSpell(team,key,x,y,m){
   const c=CARDS[key],s=G.sides[team];
   recordTechnique(key,team,x,y);
   strikeFx(cardFx[key][team],x,y,c.radius,key==='gust'?front(team)*Math.PI/2:cardFx[key][team].angle);
+  sfx(c.dmg?'blast':c.healSpell?'heal':'spell',team===0?1:.7);
   if(c.dmg){
+    jolt(Math.min(7,3+c.radius/30),.04);
+    scatter(x,y,cardFx[key][team].color,14,120,60);
     for(const e of G.ents){
       if(!e.alive||e.team===team||(submerged(e)&&!c.hitsWater))continue;
       if(Math.hypot(e.x-x,e.y-y)<=c.radius+e.r*0.5){
@@ -1189,11 +1286,15 @@ function knockback(e,x,y,px){
 /* ---------- ロードスペル ---------- */
 function castLord(team,x,y){
   const s=G.sides[team],L=LORDS[s.lord],cost=s.freeLord?0:L.cost;
-  if(s.lordCd>0){if(team===0)setInfo(`あと${Math.ceil(s.lordCd)}秒で使えます`);return false;}
-  if(s.mana<cost){if(team===0)setInfo('マナが足りません');return false;}
+  if(G.ending)return false;
+  if(s.lordCd>0){if(team===0)refuse(`あと${Math.ceil(s.lordCd)}秒で使えます`,$('lordBtn'));return false;}
+  if(s.mana<cost){if(team===0)refuse('マナが足りません',$('manaBar'));return false;}
   s.mana-=cost;s.lordCd=L.cd;s.freeLord=false;
+  sfx('lord',team===0?1:.7);jolt(5,.09);
+  callout(L.spell,1.1,team===0?'good':'bad');
   const col={inspire:'#ffd166',frost:'#9fe3ff',guard:'#7cf0c0',tide:'#5fb4ff'}[s.lord];
   G.fx.push({x,y,r:L.radius,t:0,max:0.62,col,kind:'lord'});
+  scatter(x,y,col,18,150,50);
   for(const e of G.ents){
     if(!e.alive||Math.hypot(e.x-x,e.y-y)>L.radius+e.r*0.5)continue;
     if(s.lord==='tide'){
@@ -1226,7 +1327,8 @@ function canHit(e,t){
 function findTarget(e){
   let best=null,bd=1e9;
   if(e.isStruct){
-    for(const t of G.ents){if(t.isStruct||!canHit(e,t))continue;const d=dist(e,t);if(d<=e.range+t.r&&d<bd){bd=d;best=t;}}
+    // 兵が砦を撃てる距離と同じ式で狙い、わずかな差で一方的に撃たれないようにする
+    for(const t of G.ents){if(t.isStruct||!canHit(e,t))continue;const d=dist(e,t);if(d<=attackReach(e,t)&&d<bd){bd=d;best=t;}}
     return best;
   }
   const sight=e.sight||SIGHT;
@@ -1238,26 +1340,36 @@ function findTarget(e){
   return best;
 }
 function damage(e,amt){
-  if(!e.alive)return;
+  if(!e.alive||G.over)return;
   if(e.kind==='core'&&e.locked)return;
   if(e.dashUntil>G.t)return;               // 突進中は攻撃を受けない
   amt*=mulOf(e,'taken');
   if(e.asleep){e.asleep=false;e.target=null;}
   if(e.shield>0){const a=Math.min(e.shield,amt);e.shield-=a;amt-=a;}
   e.hp-=amt;e.flash=0.12;
+  if(amt>0)e.hurtAt=G.t;
+  if(e.hp>0)sfx('hit',e.isStruct?.5:.38);
   if(e.hp<=0){
     e.alive=false;e.hp=0;
     const stronghold=e.kind==='tower'||e.kind==='core';
+    if(stronghold){
+      sfx('towerFall');jolt(11,.12);buzz([30,40,60]);
+      scatter(e.x,e.y,'#d9c39b',34,170,120);scatter(e.x,e.y,'#6f665c',22,110,70);
+    }else{
+      sfx('defeat',e.r>=15?.8:.45);
+      scatter(e.x,e.y,e.team===0?'#a7e6ee':'#f4b0a6',e.r>=15?12:6,e.r>=15?90:60,40);
+      if(e.r>=15)jolt(3);
+    }
     G.fx.push({x:e.x,y:e.y,r:e.r*(stronghold?2.8:1.6),t:0,max:stronghold?0.82:0.32,
       col:stronghold?'#f6c486':'#e8eff3',kind:stronghold?'fall':'impact'});
     onDeath(e);
     if(e.kind==='tower'){
       G.sides[1-e.team].stars++;
-      if(G.overtime)endGame(e.team===1?'win':'lose',e.team===1?'延長戦で先に砦を壊した！':'延長戦で先に砦を壊された…');
-      else if(e.team===1)setInfo('砦を壊した！ その側の出撃範囲が前に広がり、本陣の守りが解けた');
-      else setInfo('砦を壊された… 本陣が狙われます');
+      if(G.overtime)finishMatch(e.team===1?'win':'lose',e.team===1?'延長戦で先に砦を壊した！':'延長戦で先に砦を壊された…',e.team===1?'砦 撃破！':'砦 陥落…');
+      else if(e.team===1){setInfo('砦を壊した！ その側の出撃範囲が前に広がり、本陣の守りが解けた');callout('砦 撃破！',1.4,'good');}
+      else{setInfo('砦を壊された… 本陣が狙われます');callout('砦 陥落…',1.4,'bad');}
     }
-    if(e.kind==='core'){G.sides[1-e.team].stars=3;endGame(e.team===1?'win':'lose',e.team===1?'敵の本陣を落とした！':'自分の本陣が落とされた…');}
+    if(e.kind==='core'){G.sides[1-e.team].stars=3;finishMatch(e.team===1?'win':'lose',e.team===1?'敵の本陣を落とした！':'自分の本陣が落とされた…',e.team===1?'本陣 陥落！':'本陣を落とされた…');}
   }
 }
 const REVIVE_DELAY=3,REVIVE_FRACTION=.6;
@@ -1287,7 +1399,11 @@ function splashAt(team,x,y,radius,dmg,stun,air=true,drawDefault=true){
 // 当たったときの追加効果（しびれ・弾き飛ばし・拘束・被ダメージ増加・道連れ）
 function onHit(src,t){
   if(!t.alive||t.isStruct)return;
-  if(src.hitStun){t.stunUntil=Math.max(t.stunUntil,G.t+src.hitStun);t.stunKind='zap';}
+  // 連射のしびれで相手が一度も攻撃できなくなるのを防ぐため、しびれた直後は少しの間かからない
+  if(src.hitStun&&!(t.stunGuardUntil>G.t)){
+    t.stunUntil=Math.max(t.stunUntil,G.t+src.hitStun);t.stunKind='zap';
+    t.stunGuardUntil=G.t+src.hitStun+.6;
+  }
   if(src.knock)knockback(t,src.x,src.y,src.knock);
   if(src.root)t.rootUntil=G.t+src.atk+0.2;
   if(src.vuln)addBuff(t,'taken',src.vuln.v,src.vuln.dur,src.key);
@@ -1353,6 +1469,7 @@ function attack(e,t,prepared=false){
     const direction=Math.atan2(t.y+(e.splash?0:hitOffset(t))-launch.y,t.x-launch.x);
     if(!reducedEffects)G.fx.push({x:launch.x,y:launch.y,r:e.r,angle:direction,style,t:0,max:.16,kind:'release'});
     launchProjectile(e,t,dmg,e.splash,style,launch);
+    sfx('shot',.5);
     return;
   }
   if(e.kamikaze){strikeFx(style,battleX(e),e.y,e.splash);splashAt(e.team,e.x,e.y,e.splash,dmg,e.stun,true,false);e.alive=false;onDeath(e);return;}
@@ -1374,8 +1491,8 @@ function supportPose(e,target,style,prepared=false){
 }
 function updateEnt(e,dt){
   if(e.flash>0)e.flash-=dt;
-  if(e.kind==='building'&&e.life){e.hp-=e.maxHp/e.life*dt;if(e.hp<=0){e.alive=false;onDeath(e);return;}}
-  if(G.t<e.spawnUntil||G.t<e.stunUntil||e.asleep){e.aimTarget=null;return;}
+  if(e.kind==='building'&&e.life&&G.t>=e.spawnUntil){e.hp-=e.maxHp/e.life*dt;if(e.hp<=0){e.alive=false;onDeath(e);return;}}
+  if(G.t<e.spawnUntil||G.t<e.stunUntil||e.asleep){if(e.stunKind!=='zap'||e.asleep||G.t<e.spawnUntil)e.aimTarget=null;return;}
   const passiveOnly=e.isStruct&&e.kind==='building'&&!e.dmg;
   const mult=attackTempo(e);
   // 時間で起きること
@@ -1520,7 +1637,9 @@ function separate(){
     const a=us[i],b=us[j];
     if(a.air!==b.air)continue;
     if(a.isStruct&&b.isStruct)continue;
-    const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||0.01,min=(a.r+b.r)*0.9;
+    let dx=b.x-a.x,dy=b.y-a.y;
+    if(!dx&&!dy){const angle=(a.id*2.4+b.id)%6.283;dx=Math.cos(angle)*.01;dy=Math.sin(angle)*.01;}   // 完全に重なった2体も離す
+    const d=Math.hypot(dx,dy),min=(a.r+b.r)*0.9;
     if(!reducedEffects&&!a.isStruct&&!b.isStruct&&Math.abs(dy)<31){
         const squad=(CARDS[a.key]?.count??0)>=3||(CARDS[b.key]?.count??0)>=3;
         const clearance=Math.min(squad?43:34,(a.r+b.r)*.83+(squad?21:14));
@@ -1588,7 +1707,7 @@ function bestCluster(list,radius){
 const fy=(T,y)=>T===1?y:H-y;
 function aiLord(T=1){
   const O=1-T,s=G.sides[T],L=LORDS[s.lord];
-  if(s.lordCd>0||s.mana<L.cost+1)return false;
+  if(s.lordCd>0||(!s.freeLord&&s.mana<L.cost+1))return false;
   if(s.lord==='frost'||s.lord==='tide'){
     const foes=G.ents.filter(e=>e.alive&&e.team===O&&!e.isStruct&&fy(T,e.y)<MID+40);
     const b=bestCluster(foes,L.radius);
@@ -1601,7 +1720,123 @@ function aiLord(T=1){
   if((s.lord==='inspire'&&b.count>=3)||(s.lord==='guard'&&b.count>=2&&foeNear))return castLord(T,b.at.x,b.at.y);
   return false;
 }
+/* ---------- 敵AI ----------
+   aiTactical：川を越えた敵だけをレーンごとに見積もって守り、戦力が揃ったレーンに後続を足して攻める。
+   aiClassic：以前の受け身のAI。「やさしい」で使う。 */
+const AI_LEVELS={
+  easy:{label:'やさしい',note:'守り中心でゆっくり'},
+  normal:{label:'ふつう',note:'攻めと守りを使い分ける'},
+  hard:{label:'つよい',note:'判断が速く、隙を突く'}
+};
+const aiLevel=()=>Object.prototype.hasOwnProperty.call(AI_LEVELS,P.difficulty)?P.difficulty:'normal';
 function aiUpdate(dt,T=1){
+  // 自分側を任せるオートプレイ（T=0）は常に最も強い設定で動かす
+  const level=T===0?'hard':aiLevel();
+  if(level==='easy')return aiClassic(dt,T);
+  aiTactical(dt,T,level==='hard'?[.5,.4]:[1.2,1]);
+}
+function aiTactical(dt,T,pace){
+  const O=1-T,s=G.sides[T];
+  s.think-=dt;if(s.think>0)return;
+  s.think=pace[0]+Math.random()*pace[1];
+  if(aiLord(T))return;
+  const can=k=>CARDS[k].cost<=s.mana;
+  const limM=x=>fy(T,zoneLimit(T,x));
+  const val=e=>{const c=CARDS[e.key];if(!c)return 1;return Math.max(0.3,c.cost||1)/(c.count||1)*(e.cloneOf?0.15:1)*clamp(e.hp/e.maxHp,0.35,1);};
+  const foes=G.ents.filter(e=>e.alive&&e.team===O&&!e.isStruct);
+  const mine=G.ents.filter(e=>e.alive&&e.team===T&&!e.isStruct);
+  const laneOf=e=>e.x<200?0:1,LX=[100,300];
+  const m=k=>lvMult(s.levels[k]||5);
+  // ---------- defence: only what has crossed (or is about to cross) the river, weighed against what I already have there
+  const thr=[0,1].map(l=>foes.filter(e=>laneOf(e)===l&&fy(T,e.y)<MID+30&&!submerged(e)&&!e.asleep));
+  const def=[0,1].map(l=>mine.filter(e=>laneOf(e)===l&&fy(T,e.y)<MID+70&&!e.buildingsOnly&&!e.asleep));
+  const tv=thr.map(a=>a.reduce((x,e)=>x+val(e),0)),dv=def.map(a=>a.reduce((x,e)=>x+val(e),0));
+  const l=(tv[0]-dv[0])>=(tv[1]-dv[1])?0:1;
+  const need=tv[l]-dv[l]*0.8;
+  if(tv[l]>0){
+    const th=thr[l].slice().sort((a,b)=>fy(T,a.y)-fy(T,b.y)),t=th[0],ty=fy(T,t.y);
+    // damaging spell when it trades well
+    for(const k of s.hand){const c=CARDS[k];if(c.type!=='spell'||!(c.dmg||c.dot)||!can(k))continue;
+      const cl=bestCluster(thr[l],c.radius*0.8);if(!cl.at)continue;
+      const inR=thr[l].filter(o=>dist(o,cl.at)<=c.radius);const v=inR.reduce((x,e)=>x+val(e),0);
+      if(v>=c.cost+0.5||inR.length>=5){const cx=inR.reduce((a,o)=>a+o.x,0)/inR.length,cy=inR.reduce((a,o)=>a+o.y,0)/inR.length;
+        const lead=(c.delay||0)*30*front(O);   // they keep walking toward me
+        tryDeploy(T,k,cx,clamp(cy+lead,10,H-10));return;}
+    }
+    if(need>0.4){
+      const airV=thr[l].filter(e=>e.air).reduce((x,e)=>x+val(e),0)/tv[l],swarm=thr[l].length>=4,bigHp=Math.max(...thr[l].map(e=>e.hp));
+      let best=null,bs=-1e9;
+      for(const k of s.hand){const c=CARDS[k];if(c.type==='spell'||!can(k))continue;const st=c.stats;if(st.buildingsOnly||st.sleep)continue;
+        if(airV>0.6&&!st.hitsAir)continue;
+        let sc=0;const dps=st.dmg*(c.count||1)/st.atk;
+        if(airV>0&&st.hitsAir)sc+=1.5*airV+0.5;
+        if(swarm&&st.splash)sc+=2;if(swarm&&c.count>=3)sc+=0.7;
+        if(!swarm&&bigHp>700)sc+=Math.min(2,dps/150);
+        if(st.unitOnly)sc+=1;
+        sc-=Math.abs(c.cost-Math.min(need+1,6))*0.35;
+        if(c.type==='building')sc+=ty<260?-1:0.5;
+        sc+=Math.random()*0.3;
+        if(sc>bs){bs=sc;best=k;}
+      }
+      if(best){const c=CARDS[best],st=c.stats;const tx=clamp(t.x,15,W-15);
+        let x=tx,ym;
+        if(c.type==='building'){x=clamp(tx+(tx<200?50:-50),15,W-15);ym=clamp(ty-90,150,limM(x));}
+        else if(st.range>60){x=clamp(tx+(tx<200?35:-35),15,W-15);ym=clamp(ty-110,40,limM(x));}
+        else ym=clamp(ty-45,30,limM(x));
+        tryDeploy(T,best,x,fy(T,ym));return;}
+      // no answer in hand -> do NOT freeze: fall through to offence / cycling
+    }
+  }
+  // ---------- offence
+  const eTowers=G.ents.filter(e=>e.alive&&e.team===O&&e.kind==='tower').sort((a,b)=>a.hp-b.hp);
+  const eCore=G.ents.find(e=>e.team===O&&e.kind==='core');
+  const tgt=(eTowers.length<2?eCore:eTowers[0]);
+  // finishing blow with a spell
+  for(const k of s.hand){const c=CARDS[k];if(c.type!=='spell'||!can(k))continue;
+    const bd=c.dmg?c.dmg*0.35*m(k):c.dot?c.dot.bdps*c.dot.dur*m(k):0;
+    for(const b of [...eTowers,eCore])if(bd>0&&!(b.kind==='core'&&b.locked)&&b.hp<=bd*0.95){tryDeploy(T,k,b.x,b.y);return;}
+  }
+  const ahead=s.stars>G.sides[O].stars,behind=s.stars<G.sides[O].stars,late=G.overtime||G.time<30;
+  let lane=s.pushUntil>G.t?s.pushLane:(sideOpened(T,100)?0:sideOpened(T,300)?1:(tgt.kind==='tower'?laneOf(tgt):(Math.random()<.5?0:1)));
+  const myPush=mine.filter(e=>laneOf(e)===lane&&!e.asleep&&!e.unitOnly&&!e.cloneOf);
+  const pushV=myPush.reduce((x,e)=>x+val(e),0);
+  const pushing=pushV>=2.5;
+  const thresh=pushing?0:(behind&&late?4:manaBoosted()?7.5:9);
+  const reserve=(ahead&&late)?4:(pushing?(tv[0]+tv[1]>0?2:0):0);
+  if(s.mana>=thresh){
+    const tank=myPush.some(e=>e.maxHp>=800);
+    let best=null,bs=-1e9;
+    for(const k of s.hand){const c=CARDS[k];if(c.type!=='unit'||c.cost>s.mana-reserve)continue;const st=c.stats;if(st.sleep||st.unitOnly)continue;
+      let sc=0;const hp=st.hp*(c.count||1),dps=st.dmg*(c.count||1)/st.atk;
+      if(!tank)sc+=hp/400+(st.buildingsOnly?1.5:0);
+      else sc+=dps/80+(st.range>60?1:0)+(st.hitsAir?0.5:0)+(st.splash?0.5:0);
+      sc+=Math.random()*0.5;
+      if(sc>bs){bs=sc;best=k;}
+    }
+    if(best){const st=CARDS[best].stats;const lead=myPush.slice().sort((a,b)=>fy(T,b.y)-fy(T,a.y))[0];
+      let x=LX[lane]+Math.random()*30-15,ym=limM(x)-8;
+      if(lead&&(st.range>60))ym=Math.min(ym,fy(T,lead.y)-45);
+      if(!tank&&!pushing&&st.hp>=1000&&s.mana<9.8)ym=Math.min(ym,150);   // slow tank from the back builds mana behind it
+      tryDeploy(T,best,x,fy(T,clamp(ym,30,limM(x))));s.pushLane=lane;s.pushUntil=G.t+14;return;}
+  }
+  // ---------- support spells on an actual push
+  if(pushing&&myPush.length>=2){
+    const k=s.hand.find(k=>{const c=CARDS[k];return c.type==='spell'&&!(c.dmg||c.dot||c.pull||c.seal||c.portal||c.summon)&&can(k);});
+    if(k){const c=CARDS[k],b=bestCluster(myPush,c.radius||80);const foeNear=G.ents.some(e=>e.alive&&e.team===O&&dist(e,b.at)<170);
+      if(b.count>=2&&foeNear){tryDeploy(T,k,b.at.x,b.at.y);return;}}
+  }
+  // ---------- never sit at full mana: cycle (summon spells / damage spells on the target / buildings)
+  if(s.mana>=9.6){
+    const k=s.hand.find(k=>can(k)&&CARDS[k].type==='spell'&&CARDS[k].summon)||s.hand.find(k=>can(k)&&CARDS[k].type==='spell'&&(CARDS[k].dmg||CARDS[k].dot))
+      ||s.hand.find(k=>can(k)&&CARDS[k].type==='building')||s.hand.find(k=>can(k)&&CARDS[k].seal)||s.hand.slice().filter(can).sort((a,b)=>CARDS[a].cost-CARDS[b].cost)[0];
+    if(k){const c=CARDS[k];
+      if(c.type==='spell'){if(c.summon){const x=LX[lane];tryDeploy(T,k,x,fy(T,limM(x)-20));}else if(c.dmg||c.dot)tryDeploy(T,k,tgt.x,tgt.y);else{const core=G.ents.find(e=>e.kind==='core'&&e.team===T);tryDeploy(T,k,core.x,core.y);}}
+      else if(c.type==='building'){const x=200+(lane?40:-40);tryDeploy(T,k,x,fy(T,Math.min(230,limM(x))));}
+      else{const x=LX[lane];tryDeploy(T,k,x,fy(T,limM(x)-8));}
+    }
+  }
+}
+function aiClassic(dt,T=1){
   const O=1-T,s=G.sides[T];
   s.think-=dt;if(s.think>0)return;
   s.think=0.6+Math.random()*0.6;
@@ -1652,7 +1887,8 @@ function aiUpdate(dt,T=1){
 function grantRewards(res){
   const R={win:{gold:300,gems:120,cards:3},draw:{gold:180,gems:70,cards:2},lose:{gold:100,gems:40,cards:1}}[res];
   P.gold+=R.gold;P.gems+=R.gems;
-  const owned=Object.keys(P.cards),got=[];
+  const valid=Object.keys(P.cards).filter(k=>CARDS[k]&&!CARDS[k].hidden);
+  const growing=valid.filter(k=>P.cards[k].lv<MAX_LV),owned=growing.length?growing:valid,got=[];
   for(let i=0;i<R.cards;i++){
     const k=owned[Math.random()*owned.length|0];
     const n=Math.round(DUP_SOUL[CARDS[k].rarity]*0.4);
@@ -1669,9 +1905,11 @@ function resultScore(side,label){
 }
 function endGame(res,why){
   if(G.over||G.practice)return;
-  G.over=true;
+  G.over=true;G.ending=null;
+  sfx(res);
   $('battleHud').inert=true;
-  const {R,got}=grantRewards(res);
+  let R={gold:0,gems:0},got=[];
+  try{({R,got}=grantRewards(res));}catch(error){console.error(error);}
   const title={win:'勝利',lose:'敗北',draw:'引き分け'}[res];
   const lead=res==='draw'?null:LORDS[G.sides[res==='win'?0:1].lord];
   const ov=$('overlay');
@@ -1704,7 +1942,7 @@ function endGame(res,why){
 function timeUp(){
   const a=G.sides[0].stars,b=G.sides[1].stars;
   if(a!==b)return endGame(a>b?'win':'lose','時間切れ：壊した砦の数で判定');
-  if(!G.overtime){G.overtime=true;G.time=60;setInfo('延長戦！ 1分以内に先に砦を壊したほうが勝ち（マナ2倍）');return;}
+  if(!G.overtime){G.overtime=true;G.time=60;setInfo('延長戦！ 1分以内に先に砦を壊したほうが勝ち（マナ2倍）');sfx('rush');return;}
   const ratio=team=>G.ents.filter(e=>e.team===team&&(e.kind==='tower'||e.kind==='core')).reduce((s,e)=>s+Math.max(0,e.hp)/e.maxHp,0);
   const ra=ratio(0),rb=ratio(1);
   if(Math.abs(ra-rb)<0.02)return endGame('draw','延長戦でも決着がつかず、砦の残り体力もほぼ同じ');
@@ -1754,12 +1992,12 @@ function secondsUntilMana(cost,mana){
 }
 function step(dt){
   G.t+=dt;
-  if(!G.practice)G.time-=dt;
+  if(!G.practice&&!G.ending)G.time-=dt;
   const rate=manaRecoveryRate();
   for(const s of G.sides){s.mana=Math.min(10,s.mana+rate*dt);s.lordCd=Math.max(0,s.lordCd-dt);}
   for(const core of G.ents.filter(e=>e.kind==='core'))core.locked=G.ents.filter(e=>e.alive&&e.kind==='tower'&&e.team===core.team).length===2;
-  if(!G.practice)aiUpdate(dt,1);
-  if(G.autoPlay)aiUpdate(dt,0);
+  if(!G.practice&&!G.ending)aiUpdate(dt,1);
+  if(G.autoPlay&&!G.ending)aiUpdate(dt,0);
   if(!reducedEffects)for(const e of G.ents)if(e.alive&&!e.isStruct){e.motionStartX=e.x;e.motionStartY=e.y;}
   updateAuras(dt);
   for(const e of G.ents)if(e.alive){
@@ -1775,6 +2013,11 @@ function step(dt){
   G.ents=G.ents.filter(e=>e.alive||e.kind==='tower'||e.kind==='core');
   for(const f of G.fx)f.t+=dt;
   G.fx=G.fx.filter(f=>f.t<f.max);
+  updateParticles(dt);
+  if(G.ending){
+    if(G.t>=G.ending.at){const {res,why}=G.ending;endGame(res,why);}
+    return;
+  }
   if(!G.practice&&G.time<=0&&!G.over){G.time=0;timeUp();}
 }
 
@@ -2064,11 +2307,10 @@ function structureArt(e,frozen){
   if(image?.naturalWidth){
     const height=Math.min(core?70:56,width*image.naturalHeight/image.naturalWidth);
     const top=Math.max(2-e.y,foot-height);
-    ctx.save();
-    if(frozen)ctx.filter='saturate(.48) sepia(.19) hue-rotate(143deg) brightness(1.17)';
-    else if(e.flash>0)ctx.filter='brightness(1.24)';
-    ctx.drawImage(image,-width/2,top,width,foot-top);
-    ctx.restore();
+    const fort=target=>target.drawImage(image,-width/2,top,width,foot-top);
+    if(frozen)paintToned('#a9dcff',.42,fort);
+    else if(e.flash>0&&!reducedEffects)paintToned('#fff',.26,fort);
+    else fort(ctx);
     const lensY=top+(foot-top)*(core?.42:.26), spread=core?23:15;
     const light=ctx.createRadialGradient(0,lensY,1,0,lensY,spread);
     light.addColorStop(0,e.team===0?'#6edafa91':'#ff745584');
@@ -2173,6 +2415,30 @@ function paintLocomotion(e,hasSprite){
   ctx.restore();
 }
 const darkCrowdSprites=new Set(['blackunit','demonblade','goblin','skel1','skeletons','wolves']);
+/* 明るさの変化は ctx.filter を使わず、作業用キャンバスに描いてから色を重ねる。
+   filter は端末によって1フレームに数百ミリ秒かかり、古いSafariでは効かない。 */
+const TONE_SIZE=176,TONE_X=88,TONE_Y=128;
+const toneLayer=document.createElement('canvas');
+toneLayer.width=toneLayer.height=TONE_SIZE*DPR;
+const toneCtx=toneLayer.getContext('2d');
+function paintToned(color,alpha,paint,half=TONE_X,up=TONE_Y,down=TONE_SIZE-TONE_Y){
+  // 絵が収まる範囲だけを消して重ねる（毎回全面を塗ると群れで重くなる）
+  const left=Math.max(0,Math.floor(TONE_X-half)),top=Math.max(0,Math.floor(TONE_Y-up));
+  const width=Math.min(TONE_SIZE,Math.ceil(TONE_X+half))-left,height=Math.min(TONE_SIZE,Math.ceil(TONE_Y+down))-top;
+  toneCtx.setTransform(DPR,0,0,DPR,0,0);
+  toneCtx.globalCompositeOperation='source-over';
+  toneCtx.globalAlpha=1;
+  toneCtx.clearRect(left,top,width,height);
+  toneCtx.save();
+  toneCtx.translate(TONE_X,TONE_Y);
+  paint(toneCtx);
+  toneCtx.restore();
+  toneCtx.globalCompositeOperation='source-atop';
+  toneCtx.globalAlpha=alpha;
+  toneCtx.fillStyle=color;
+  toneCtx.fillRect(left,top,width,height);
+  ctx.drawImage(toneLayer,left*DPR,top*DPR,width*DPR,height*DPR,left-TONE_X,top-TONE_Y,width,height);
+}
 function paintUnitSprite(e,image,cue,crowded=false){
   const [width,height]=spriteSize(e,image);
   const inactive=reducedEffects||e.asleep||G.t<e.spawnUntil;
@@ -2181,18 +2447,25 @@ function paintUnitSprite(e,image,cue,crowded=false){
   const spawnLift=G.t<e.spawnUntil?Math.min(8,(e.spawnUntil-G.t)*12):0;
   const jumpLift=inactive?0:spriteJumpLift(e);
   ctx.save();
-  ctx.translate(e.x,e.y-spawnLift-jumpLift);
-  ctx.scale(flip,1);
-  const hit=reducedEffects?0:Math.max(0,e.flash||0)/.12;
+  // 被弾した瞬間は、攻撃された向きと反対へ少しのけぞる
+  const recoil=reducedEffects?0:Math.max(0,e.flash||0)/.12;
+  ctx.translate(e.x,e.y-spawnLift-jumpLift-front(e.team)*recoil*2.5);
+  const hit=recoil;
   const rim=crowded&&darkCrowdSprites.has(e.key)&&!reducedEffects;
   const squad=e.key==='spirit'||(CARDS[e.key]?.count??0)>=3;
-  const coat=!reducedEffects&&squad?((e.id*2)%3-1)*.10:0;
-  if(hit>.08||rim||coat)ctx.filter=`brightness(${1+hit*.31+(rim?.16:0)+coat})`;
-  if(rim){ctx.shadowColor='#09101bbf';ctx.shadowBlur=2;ctx.shadowOffsetY=1;}
-  if(!inactive&&window.CombatAnimation){
-    const frozen=G.t<e.stunUntil;
-    window.CombatAnimation.paint(ctx,e,image,-width/2,y,width/image.naturalWidth,G.t,cue,frozen,flip);
-  }else ctx.drawImage(image,-width/2,y,width,height);
+  const coat=!reducedEffects&&squad&&(CARDS[e.key]?.count??0)<8?((e.id*2)%3-1)*.10:0;
+  const lighten=(hit>.08?hit*.62:0)+(rim?.13:0)+Math.max(0,coat)*.8;
+  const body=target=>{
+    target.scale(flip,1);
+    if(!inactive&&window.CombatAnimation){
+      const frozen=G.t<e.stunUntil;
+      window.CombatAnimation.paint(target,e,image,-width/2,y,width/image.naturalWidth,G.t,cue,frozen,flip);
+    }else target.drawImage(image,-width/2,y,width,height);
+  };
+  const half=width/2+26,up=height+34;
+  if(lighten>0)paintToned('#fff',Math.min(.8,lighten),body,half,up,26);
+  else if(coat<0)paintToned('#000',.1,body,half,up,26);
+  else body(ctx);
   ctx.restore();
 }
 function paintWaterline(e,color,water){
@@ -2217,10 +2490,12 @@ function unitArt(e,frozen,image,cue,crowded=false){
   if(image?.naturalWidth){
     if(!e.isStruct){
       const opacity=ctx.globalAlpha;
-      if(crowded)ctx.globalAlpha*=.53;
+      if(crowded)ctx.globalAlpha*=.8;
       ctx.fillStyle=color.dark;
       ctx.beginPath();ctx.ellipse(e.x,e.y+r*.64,r*.95,r*.34,0,0,Math.PI*2);ctx.fill();
-      ctx.beginPath();ctx.ellipse(e.x,e.y+r*.7,r*1.01,r*.38,0,.13,Math.PI-.13);ctx.stroke();
+      ctx.lineWidth=2.4;
+      ctx.beginPath();ctx.ellipse(e.x,e.y+r*.68,r*1.04,r*.4,0,0,Math.PI*2);ctx.stroke();
+      ctx.lineWidth=1.65;
       const y=e.y+r*1.02;
       ctx.fillStyle=color.rim;ctx.beginPath();ctx.moveTo(e.x-3,y);
       ctx.lineTo(e.x+3,y);ctx.lineTo(e.x,y+(e.team===0?-3:3));ctx.closePath();ctx.fill();
@@ -2699,6 +2974,14 @@ function stageDepth(e){
   return e.y+(!e.isStruct&&!reducedEffects&&age>=0&&age<.28?7*Math.sin(Math.PI*age/.28):0);
 }
 function draw(){
+  const shake=G&&!reducedEffects?G.shake||0:0;
+  if(shake<=.3){drawScene();return;}
+  ctx.save();
+  ctx.translate((Math.random()*2-1)*shake,(Math.random()*2-1)*shake);
+  drawScene();
+  ctx.restore();
+}
+function drawScene(){
   ctx.drawImage(fieldLayer,0,0,W,H);
   if(!reducedEffects){
     ctx.strokeStyle='#b9e4ec30';ctx.lineWidth=1;
@@ -2717,7 +3000,7 @@ function draw(){
     fieldLabel('自陣に出撃',W/2,MID+52,{font:13,max:100,color:'#c5eef0'});
   }
   const sel=G.selected;
-  if(sel&&sel!=='lord'&&CARDS[sel].type!=='spell')drawZone();
+  if(sel&&sel!=='lord'&&(CARDS[sel].type!=='spell'||CARDS[sel].summon))drawZone();
   for(const z of G.zones){if(z.from&&G.t<z.from)continue;ctx.globalAlpha=0.22;ctx.fillStyle=z.col||'#fff';ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,7);ctx.fill();ctx.globalAlpha=0.6;ctx.strokeStyle=z.col||'#fff';ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1;
     if(z.style&&!reducedEffects){
       const phase=(G.t*.65)%1;
@@ -2772,7 +3055,8 @@ function draw(){
       unitArt(e,frozen,image,cue,crowded);
       const status=e.trainingTarget||e.trainingAlly?'':G.t<e.stunUntil?(frozen?'凍結':'停止'):sub?'潜水':e.asleep?'睡眠':e.charged?'突撃':'';
       if(status)statusTags.push({text:status,x:battleX(e),y:e.y-e.r-15,team:e.team});
-      healthUnits.push(e);
+      // 群れの小さな兵は、無傷のあいだバーを出さない（被弾後しばらくだけ表示）
+      if(e.r>8||e.hp<e.maxHp||e.shield>0||G.t-(e.hurtAt??-9)<2.5)healthUnits.push(e);
     }
     ctx.globalAlpha=1;
   }
@@ -2866,13 +3150,14 @@ function draw(){
     ctx.restore();
   }
   if(aim)fieldLabel(aim.reason,G.hover.x,aimLabelY,{font:boardLabelFont,max:115,color:aim.ok?'#a7eefa':'#ff9a90'});
+  paintParticles();
   paintUnitHealth(healthUnits,labelReservations);
   for(const {e,frozen} of fortTags)fortHealth(e,frozen,labelReservations);
   paintStatusTags(statusTags,labelReservations);
 }
 
 /* ---------- 対戦UI ---------- */
-let infoTimer=0;
+let infoTimer=0,handDrag=null;
 const reducedEffects=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
 const DEFAULT_INFO='手札を選んで自陣に配置';
 function setInfo(t){$('info').textContent=t;infoTimer=3;}
@@ -2944,7 +3229,12 @@ function updateCardCharge(button,wait,progress,label){
     {outline:'2px solid #ffe3a700',outlineOffset:'-3px'}
   ],{duration:420,easing:'ease-out'});
 }
+function cancelHandDrag(){
+  handDrag=null;
+  $('hand').classList.remove('dragging');
+}
 function renderHand(){
+  cancelHandDrag();   // 手札を作り直すと、掴んでいたボタンが消えて指を離した通知が届かない
   const s=G.sides[0];
   const image=$('lordArt'),lordSource=`cards/${LORDS[s.lord].card}.webp`;
   if(image.getAttribute('src')!==lordSource)image.src=lordSource;
@@ -2955,7 +3245,7 @@ function renderHand(){
     if(CARDS[k].stats)battleSprite(k);
     const b=document.createElement('button');b.className='card rank-'+CARDS[k].rarity+(CARDS[k].lord?' lordc':'');b.dataset.key=k;b.innerHTML=cardHTML(k,s.levels[k],true);
     bindCardDrag(b,k);
-    b.onclick=ev=>{if(G.over||G.paused||(b.dataset.dragged==='true'&&ev.detail>0))return;G.selected=G.selected===k?null:k;
+    b.onclick=ev=>{if(G.over||G.paused||(b.dataset.dragged==='true'&&ev.detail>0))return;G.selected=G.selected===k?null:k;sfx('select');
       if(G.selected){$('info').textContent=`${CARDS[k].name} · マナ${CARDS[k].cost}　配置先をタップ`;infoTimer=0;}
       else $('info').textContent=DEFAULT_INFO;
       updateUI();};
@@ -3012,7 +3302,7 @@ function updateUI(){
   lb.classList.toggle('sel',G.selected==='lord');
   lb.setAttribute('aria-pressed',G.selected==='lord');
   setText('lordCost',String(cost));
-  setText('lordState',ready?(s.freeLord?'刻印':'ロード'):s.lordCd>=manaWait?'再使用':'マナ待ち');
+  setText('lordState',ready?(s.freeLord?'刻印':'発動可'):s.lordCd>=manaWait?`あと${Math.ceil(s.lordCd)}秒`:'マナ待ち');
   const lordProgress=Math.min(cost?s.mana/cost:1,1-s.lordCd/L.cd);
   updateCardCharge(lb,lordWait,lordProgress,`${L.spell}、マナ${cost}`);
   const tm=Math.max(0,Math.ceil(G.time));
@@ -3028,16 +3318,33 @@ function updateUI(){
   $('timer').classList.toggle('ot',G.overtime);
   const overtimeStart=!G.practice&&G.overtime&&G.time>58.5;
   const finalTicks=!G.practice&&tm>0&&tm<=10;
-  $('roundCallout').classList.toggle('hidden',!overtimeStart&&!finalTicks);
-  $('roundCallout').classList.toggle('overtimeCallout',overtimeStart);
-  setText('roundCallout',overtimeStart?'延長戦':finalTicks?String(tm):'');
+  if(!G.practice){
+    if(!G.announcedStart){G.announcedStart=true;callout('開戦！',1.2);sfx('matchStart');}
+    if(boosted&&!G.overtime&&!G.announcedRush){G.announcedRush=true;callout('マナ2倍！',1.6,'good');sfx('rush');}
+    if(finalTicks&&G.lastTick!==tm){G.lastTick=tm;sfx('tick');}
+    const full=s.mana>=10;
+    if(full&&!G.manaWasFull)sfx('manaFull');
+    G.manaWasFull=full;
+  }
+  const banner=G.callout&&G.t<G.callout.until?G.callout:null;
+  const board=$('roundCallout');
+  board.classList.toggle('hidden',!banner&&!overtimeStart&&!finalTicks);
+  board.classList.toggle('overtimeCallout',Boolean(banner)||overtimeStart);
+  board.dataset.tone=banner?.tone||'';
+  if(banner&&board.dataset.text!==banner.text&&!reducedEffects){
+    board.animate([{transform:'scale(1.45)',opacity:0},{transform:'scale(1)',opacity:.95}],{duration:220,easing:'ease-out'});
+  }
+  board.dataset.text=banner?.text||'';
+  setText('roundCallout',banner?banner.text:overtimeStart?'延長戦':finalTicks?String(tm):'');
   setText('myStars','★'+G.sides[0].stars);
   setText('enemyStars','★'+G.sides[1].stars);
 }
 $('pauseMatch').onclick=()=>{
   if(!G||G.over||G.paused||handDrag)return;
   G.paused=true;
-  $('pauseDialog').querySelector('details').open=false;
+  for(const details of $('pauseDialog').querySelectorAll('details'))details.open=false;
+  $('pauseDialog').querySelector('.ruleList').innerHTML=RULE_POINTS;
+  renderSoundToggles();
   $('pauseDialog').showModal();
 };
 $('pauseDialog').addEventListener('close',()=>{if(G)G.paused=false;});
@@ -3049,7 +3356,6 @@ $('leaveMatch').onclick=()=>{
   showMenu(tab);
 };
 function toWorld(ev){const r=cv.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H};}
-let handDrag=null;
 function inBoard(p){return p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H;}
 function bindCardDrag(button,key){
   button.addEventListener('pointerdown',ev=>{
@@ -3095,21 +3401,47 @@ function bindCardDrag(button,key){
   button.addEventListener('pointercancel',ev=>finish(ev,false));
   button.addEventListener('lostpointercapture',ev=>finish(ev,false));
 }
-cv.addEventListener('pointermove',ev=>{if(G&&!handDrag)G.hover=toWorld(ev);});
+cv.addEventListener('pointermove',ev=>{
+  if(!G||handDrag)return;
+  if(ev.pointerType!=='mouse'&&!boardAim)return;   // タッチは押しているあいだだけ照準を出す
+  const p=toWorld(ev);
+  G.hover=boardAim&&!inBoard(p)?null:p;
+});
+for(const name of ['pointerup','pointercancel'])window.addEventListener(name,ev=>{
+  if(handDrag&&handDrag.id===ev.pointerId&&!ev.target.closest?.('#hand'))cancelHandDrag();
+});
 cv.addEventListener('pointerleave',()=>{if(G)G.hover=null;});
+// 盤面は「押して照準、離して確定」。指を置いたまま位置を直せ、盤面の外で離すと取り消せる
+let boardAim=null;
 cv.addEventListener('pointerdown',ev=>{
-  if(!G||G.over||G.paused||handDrag)return;
+  if(!G||G.over||G.paused||G.ending||handDrag||!ev.isPrimary||ev.button>0)return;
   const p=toWorld(ev);G.hover=p;
   if(!G.selected){setInfo('先に下のカードかロードスペルを選んでください');return;}
-  if(G.selected==='lord')castLord(0,p.x,p.y);
-  else{
-    const key=G.selected;
-    if(tryDeploy(0,key,p.x,p.y)&&G.practice)$('info').textContent=CARDS[key].name+'を配置しました';
-  }
+  boardAim={id:ev.pointerId,game:G};
+  try{cv.setPointerCapture(ev.pointerId);}catch(e){}
   updateUI();
 });
+function releaseBoardAim(ev,confirm){
+  const aim=boardAim;
+  if(!aim||aim.id!==ev.pointerId)return;
+  boardAim=null;
+  if(aim.game!==G||!G||G.over||G.paused)return;
+  const p=toWorld(ev);
+  if(confirm&&inBoard(p)&&G.selected){
+    if(G.selected==='lord')castLord(0,p.x,p.y);
+    else{
+      const key=G.selected;
+      if(tryDeploy(0,key,p.x,p.y)&&G.practice)$('info').textContent=CARDS[key].name+'を配置しました';
+    }
+  }
+  if(ev.pointerType!=='mouse'||!inBoard(p))G.hover=null;
+  updateUI();
+}
+cv.addEventListener('pointerup',ev=>releaseBoardAim(ev,true));
+cv.addEventListener('pointercancel',ev=>releaseBoardAim(ev,false));
 $('lordBtn').onclick=()=>{
-  if(!G||G.over)return;
+  if(!G||G.over||G.paused||G.ending)return;
+  sfx('select');
   const L=LORDS[G.sides[0].lord];
   G.selected=G.selected==='lord'?null:'lord';
   if(G.selected){$('info').textContent=L.spell+'：発動位置をタップ';infoTimer=0;}
@@ -3168,7 +3500,33 @@ function tabHome(el){
     </div>
   </div>`;
 }
-function walletHTML(){return `<div class="wallet"><span>宝石 <b>${P.gems}</b></span><span>ゴールド <b>無制限</b></span><button type="button" class="shareGameBtn" id="shareGameBtn">共有</button></div>`;}
+function walletHTML(){return `<div class="wallet"><span>宝石 <b>${P.gems}</b></span><span>ゴールド <b>無制限</b></span><button type="button" class="shareGameBtn soundToggle" data-sound-toggle></button><button type="button" class="shareGameBtn" id="shareGameBtn">共有</button></div>`;}
+function renderSoundToggles(){
+  const muted=window.GameAudio?.muted??true;
+  for(const button of document.querySelectorAll('[data-sound-toggle]')){
+    button.hidden=!window.GameAudio?.supported;
+    button.textContent=muted?'音 OFF':'音 ON';
+    button.setAttribute('aria-pressed',String(!muted));
+    button.setAttribute('aria-label',muted?'効果音はオフ。押すとオン':'効果音はオン。押すとオフ');
+  }
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest?.('button');
+  if(!button)return;
+  if(button.matches('[data-sound-toggle]')){
+    window.GameAudio?.setMuted(!window.GameAudio.muted);
+    renderSoundToggles();
+  }
+  if(!button.closest('#hand')&&button.id!=='lordBtn')sfx('tap');
+});
+// 画面を離れているあいだに試合が進まないよう、裏に回ったら一時停止する
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&G&&!G.over&&!G.paused&&!G.practice&&!G.ending)$('pauseMatch').click();
+});
+// 対戦の途中でページを閉じたり再読み込みしたりすると試合が消えるため、確認を挟む
+window.addEventListener('beforeunload',event=>{
+  if(G&&!G.over&&!G.practice&&!G.autoPlay){event.preventDefault();event.returnValue='';}
+});
 function showMenu(tab){
   if(tab)menuTab=tab;
   const ov=$('overlay'),dock=$('menuDock'),actions=$('menuActions'),nav=$('menuNav');
@@ -3186,6 +3544,7 @@ function showMenu(tab){
   dock.hidden=false;
   nav.innerHTML=Object.entries(MENU_SCREENS).map(([key,label])=>`<button type="button" data-tab="${key}" ${key===menuTab?'aria-current="page" class="on"':''}>${label}</button>`).join('');
   $('shareGameBtn').onclick=shareGame;
+  renderSoundToggles();
   const body=$('tabBody');
   ({home:tabHome,battle:tabBattle,deck:tabDeck,gacha:tabGacha,grow:tabGrow})[menuTab](body);
   const commands=body.querySelector('.battleActions,.summonActions');
@@ -3211,6 +3570,9 @@ function tabBattle(el){
     <button type="button" data-mode="normal"><b>通常戦</b><span>育てたレベルで戦う</span></button>
     <button type="button" data-mode="tourn"><b>大会戦</b><span>レア度別の統一レベル</span></button>
   </div>
+  <div class="modePick levelPick" aria-label="相手の強さ">
+    ${Object.entries(AI_LEVELS).map(([key,level])=>`<button type="button" data-level="${key}"><b>${level.label}</b><span>${level.note}</span></button>`).join('')}
+  </div>
   <details class="battleSettings"><summary>ロードを変更</summary>
     <div class="lordPick">${Object.entries(LORDS).map(([key,lord])=>`<button type="button" data-lord="${key}"><b>${lord.name}</b><span class="spellName">${lord.spell} · マナ${lord.cost}</span><span>${lord.desc}</span></button>`).join('')}</div>
   </details>
@@ -3227,7 +3589,12 @@ function tabBattle(el){
   function updateMatchSelection(){
     const deck=selectedDeck(),lord=LORDS[deck.lord],lineup=[lord.card,...deck.cards];
     const tournament=P.mode==='tourn';
-    setText('matchSelection',`${tournament?'大会戦':'通常戦'} · ${lord.name}`);
+    setText('matchSelection',`${tournament?'大会戦':'通常戦'} · ${lord.name} · 相手 ${AI_LEVELS[aiLevel()].label}`);
+    el.querySelectorAll('[data-level]').forEach(choice=>{
+      const selected=aiLevel()===choice.dataset.level;
+      choice.classList.toggle('on',selected);
+      choice.setAttribute('aria-pressed',selected);
+    });
     setText('matchAverage',(lineup.reduce((sum,key)=>sum+CARDS[key].cost,0)/lineup.length).toFixed(1));
     $('matchRoster').innerHTML=lineup.map((key,index)=>{
       const card=CARDS[key],level=tournament?TOURN_LV[card.rarity]:P.cards[key]?.lv;
@@ -3247,6 +3614,9 @@ function tabBattle(el){
     const card=event.target.closest('[data-match-card]');
     if(card)showCardDetails(card.dataset.matchCard);
   };
+  el.querySelectorAll('[data-level]').forEach(button=>button.onclick=()=>{
+    P.difficulty=button.dataset.level;save();updateMatchSelection();
+  });
   el.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>{
     P.mode=button.dataset.mode;save();updateMatchSelection();
   });
@@ -3792,6 +4162,7 @@ function tabGacha(el){
     revealTimer=setTimeout(()=>{
       if(!dialog.isConnected||!dialog.open)return;
       dialog.dataset.phase='revealed';
+      sfx(card.rarity==='LE'||card.rarity==='GR'?'rare':'reveal');
       $('revealSealed').hidden=true;
       $('revealReward').hidden=false;
       if(hasNext){
@@ -3881,6 +4252,7 @@ function tabGrow(el){
     const k=button.dataset.up,o=P.cards[k];
     o.souls-=soulNeed(k,o.lv);
     o.lv++;
+    sfx('levelUp');
     save();
     renderGrow();
     const follow=$('growList').querySelector(`[data-up="${k}"]`)||$('growList').querySelector(`[data-grow-card="${k}"]`);
@@ -3896,6 +4268,10 @@ function tabGrow(el){
 }
 
 const MATCH_INTRO_SECONDS=3;
+const RULE_POINTS=`<li>手札のカードを<b>自陣（下半分）</b>に出すと、兵が自動で進んで戦います。</li>
+  <li>左右どちらかの<b>砦</b>を壊すと、奥の<b>本陣</b>を攻撃できます。本陣を壊せば勝ち。</li>
+  <li>3分で決着しなければ、壊した砦（★）が多いほうの勝ち。</li>
+  <li>カードは<b>マナ</b>を使います。右端の<b>ロードスペル</b>は盤面のどこにでも使える切り札です。</li>`;
 let matchStartTimer;
 const AI_OPPONENT_NAMES=['アデル','レオン','セレス','ノア','イリス','ヴァルク'];
 function start(lord){
@@ -3917,12 +4293,26 @@ function start(lord){
   dialog.onclose=()=>{
     if(!dialog.open)clearInterval(matchStartTimer);
   };
+  // 初めての対戦は自動で始めず、勝ち方を読んでから自分で開始する
+  const firstMatch=!P.seen?.rules;
+  $('matchRules').hidden=!firstMatch;
+  $('matchRules').querySelector('.ruleList').innerHTML=firstMatch?RULE_POINTS:'';
+  $('matchAutoStart').hidden=firstMatch;
+  $('matchGo').hidden=!firstMatch;
+  $('matchGo').onclick=()=>{
+    P.seen={...P.seen,rules:true};save();
+    dialog.close();
+    newGame(lord,opponentLord);
+    enterField(DEFAULT_INFO);
+  };
   dialog.showModal();
+  if(firstMatch){$('matchGo').focus({preventScroll:true});return;}
   matchStartTimer=setInterval(()=>{
     if(!dialog.open)return;
     remaining--;
     if(remaining>0){
       countdown.textContent=remaining;
+      sfx('countdown');
       return;
     }
     clearInterval(matchStartTimer);
@@ -4007,7 +4397,11 @@ showMenu('home');
 
 function loop(ts){
   const dt=Math.min(0.05,(ts-lastTs)/1000||0);lastTs=ts;
-  if(G&&!G.over&&!G.paused&&!G.practiceFrame){step(G.practiceSlow?dt*.5:dt);updateUI();
+  if(G&&!G.over&&!G.paused&&!G.practiceFrame){
+    G.shake=Math.max(0,(G.shake||0)-dt*34);
+    if(G.hitStop>0)G.hitStop-=dt;
+    else step((G.practiceSlow?dt*.5:dt)*(G.ending?.55:1));
+    updateUI();
     if(infoTimer>0){infoTimer-=dt;if(infoTimer<=0)$('info').textContent=G.selected?'':DEFAULT_INFO;}}
   draw();
   requestAnimationFrame(loop);

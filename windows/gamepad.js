@@ -4,6 +4,7 @@
     hand: '← → 手札・ロード　／　決定で選択　／　メニューで一時停止',
     aim: 'スティック・十字キーで照準　／　決定で配置　／　戻るで取消',
   };
+  const handHelp = () => G.practice ? '決定でカードを選択　／　メニューで一時停止' : labels.hand;
   let active = false;
   let padIndex = -1;
   let focused = null;
@@ -99,14 +100,16 @@
       handIndex = 0;
       aiming = false;
       cursor = { x: W / 2, y: H * .73 };
-      setText('info', labels.hand);
+      setText('info', handHelp());
     }
-    if (handDrag) return;
+    if (handDrag || boardAim) return;
+    if (aiming && !G.selected) aiming = false;
     if (pause || (back && !aiming)) {
       $('pauseMatch').click();
       return;
     }
-    const hand = [...$('hand').children, $('lordBtn')];
+    const hand = [...$('hand').children];
+    if (!$('lordBtn').disabled) hand.push($('lordBtn'));
     handIndex = Math.min(handIndex, hand.length - 1);
     if (!aiming) {
       if (moved && dx) handIndex = (handIndex + dx + hand.length) % hand.length;
@@ -127,7 +130,7 @@
       G.selected = null;
       G.hover = null;
       infoTimer = 0;
-      setText('info', labels.hand);
+      setText('info', handHelp());
       updateUI();
       return;
     }
@@ -144,7 +147,7 @@
       aiming = false;
       G.hover = null;
       infoTimer = 0;
-      setText('info', labels.hand);
+      setText('info', handHelp());
       focus($('hand').children[handIndex] || $('lordBtn'));
     }
     updateUI();
@@ -201,7 +204,7 @@
     if (moved) nextRepeat = now + (direction === lastDirection ? 105 : 260);
     lastDirection = direction;
     if (confirm || back || pause || moved) setActive(true);
-    if (!active) return;
+    if (!active || G?.ending) return;
 
     const dialog = document.querySelector('dialog[open]');
     if (G && !G.over && !G.paused && !dialog && !$('battleHud').inert) {

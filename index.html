@@ -287,6 +287,7 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 #battleHud.practice #info{height:29px;min-height:29px}
 #battleHud.practice #handRow{justify-content:center}
 #battleHud.practice #hand{flex:0 0 auto}
+#battleHud.practice :is(#lordBtn,.stars,#enemyLord){display:none}
 
 @media(max-height:700px){
   #battleHud{gap:3px}
@@ -811,6 +812,12 @@ const DECK_KEYS=Object.keys(CARDS).filter(k=>!CARDS[k].hidden);
 
 /* ---------- 保存データ（この端末のブラウザだけに保存） ---------- */
 const SAVE_KEY='oujou-kessen-v1';
+const AI_LEVELS={
+  easy:{label:'やさしい',note:'守り中心でゆっくり'},
+  normal:{label:'ふつう',note:'攻めと守りを使い分ける'},
+  hard:{label:'つよい',note:'判断が速く、隙を突く'}
+};
+const validDifficulty=value=>typeof value==='string'&&Object.hasOwn(AI_LEVELS,value)?value:'normal';
 const DECK_SET_COUNT=3;
 const DEFAULT_DECK=['knight','archer','goblin','golem','mermaid','fireball','dragon'];
 const DEFAULT_LORD=Object.keys(LORDS)[0];
@@ -823,7 +830,7 @@ function loadDeckSets(profile){
   profile.decks=Array.from({length:DECK_SET_COUNT},(_,index)=>{
     const old=profile.decks?.[index];
     const deck={cards:[...(valid(old?.cards)?old.cards:original)],
-      lord:Object.prototype.hasOwnProperty.call(LORDS,old?.lord)?old.lord:DEFAULT_LORD};
+      lord:typeof old?.lord==='string'&&Object.hasOwn(LORDS,old.lord)?old.lord:DEFAULT_LORD};
     if(validDraft(old?.draft))deck.draft=[...old.draft];
     return deck;
   });
@@ -866,12 +873,13 @@ function sanitizeProfile(d){
   const cards={};
   if(d.cards&&typeof d.cards==='object'&&!Array.isArray(d.cards))for(const k of DECK_KEYS){
     const c=d.cards[k];
-    if(c&&typeof c==='object')cards[k]={lv:num(c.lv,INIT_LV[CARDS[k].rarity],1,MAX_LV),souls:num(c.souls,0)};
+    const start=INIT_LV[CARDS[k].rarity];
+    if(c&&typeof c==='object'&&!Array.isArray(c))cards[k]={lv:num(c.lv,start,start,MAX_LV),souls:num(c.souls,0)};
   }
   if(!Object.keys(cards).length)return base;
   return {...base,decks:d.decks,deck:d.deck,_draft:d._draft,activeDeck:d.activeDeck,cards,
     gems:num(d.gems,base.gems),gold:num(d.gold,base.gold),pity:num(d.pity,0,0,PITY-1),pulls:num(d.pulls,0),
-    mode:d.mode==='tourn'?'tourn':'normal',difficulty:d.difficulty,seen:{rules:d.seen?.rules===true}};
+    mode:d.mode==='tourn'?'tourn':'normal',difficulty:validDifficulty(d.difficulty),seen:{rules:d.seen?.rules===true}};
 }
 let P=freshProfile();
 try{const s=localStorage.getItem(SAVE_KEY);if(s)P=sanitizeProfile(JSON.parse(s));}catch(e){P=freshProfile();}
@@ -894,7 +902,10 @@ const onBridge=e=>BRIDGES.some(([a,b])=>e.x>=a&&e.x<=b);
 const inRiver=e=>Math.abs(e.y-MID)<RIVER&&!onBridge(e);
 const submerged=e=>e.water&&!e.isStruct&&inRiver(e);
 
-function mkSide(lord,deck7,levels){const d=shuffle([...deck7,LORDS[lord].card]);return{lord,levels,mana:5,hand:d.slice(0,4),queue:d.slice(4),lordCd:10,stars:0,think:1.5};}
+function mkSide(lord,deck,levels){
+  const cards=lord?shuffle([...deck,LORDS[lord].card]):deck;
+  return {lord,levels,mana:5,hand:cards.slice(0,4),queue:cards.slice(4),lordCd:lord?10:0,stars:0,think:1.5};
+}
 function mkEnt(team,o){
   const e=Object.assign({id:nextId++,team,alive:true,cd:0,target:null,retarget:0,stunUntil:0,stunKind:'',buffUntil:0,spawnUntil:0,flash:0,shield:0,
     speed:0,air:false,water:false,noRiverSlow:false,hitsAir:false,proj:false,splash:0,isStruct:false,buildingsOnly:false,kind:'unit'},o);
@@ -906,7 +917,7 @@ function addStruct(team,kind,x,y,lv=5){
   const base=kind==='core'
     ?{hp:Math.round(2112*m),dmg:Math.round(75*m),range:175,atk:1.0,r:26}
     :{hp:Math.round(1400*m),dmg:Math.round(55*m),range:165,atk:0.9,r:20};
-  return mkEnt(team,Object.assign(base,{x,y,kind,lv,isStruct:true,hitsAir:true,proj:true}));
+  return mkEnt(team,Object.assign(base,{x,y,kind,lv,isStruct:true,locked:kind==='core',hitsAir:true,proj:true}));
 }
 function avgLevel(levels){const a=Object.values(levels);return Math.round(a.reduce((s,v)=>s+v,0)/a.length);}
 function levelsFor(team,deck){
@@ -940,17 +951,25 @@ function randomLord(){
   const keys=Object.keys(LORDS);
   return keys[Math.floor(Math.random()*keys.length)];
 }
-function newGame(myLord,enemyLord=randomLord()){
+function resetBattle(myLord=null){
   nextId=1;
-  const enemyDeck=opponentDeck();
+  infoTimer=0;
+  cancelPlacement();
   G={t:0,time:180,overtime:false,ents:[],projs:[],fx:[],parts:[],pending:[],zones:[],over:false,sides:[],techniques:[null,null],selected:null,hover:null,myLord,shake:0,hitStop:0,ending:null,callout:null};
+}
+function placeStructures(team,lv){
+  const y=team===0?590:110;
+  for(const x of [100,300])addStruct(team,'tower',x,y,lv);
+  addStruct(team,'core',200,team===0?655:45,lv);
+}
+function newGame(myLord,enemyLord=randomLord()){
+  resetBattle(myLord);
+  const enemyDeck=opponentDeck();
   const myAll=[...selectedDeck().cards,LORDS[myLord].card];
   G.sides[0]=mkSide(myLord,selectedDeck().cards,levelsFor(0,myAll));
   G.sides[1]=mkSide(enemyLord,enemyDeck,levelsFor(1,[...enemyDeck,LORDS[enemyLord].card]));
-  const sl=t=>P.mode==='tourn'?5:avgLevel(G.sides[t].levels);
-  addStruct(0,'tower',100,590,sl(0));addStruct(0,'tower',300,590,sl(0));addStruct(0,'core',200,655,sl(0));
-  addStruct(1,'tower',100,110,sl(1));addStruct(1,'tower',300,110,sl(1));addStruct(1,'core',200,45,sl(1));
-  const el=G.sides[1].levels[enemyDeck[0]];
+  for(const team of [0,1])placeStructures(team,P.mode==='tourn'?5:avgLevel(G.sides[team].levels));
+  const el=G.sides[1].levels[LORDS[enemyLord].card];
   $('enemyLord').textContent=`${LORDS[enemyLord].name} Lv${el}`;
   renderHand();
 }
@@ -1024,8 +1043,11 @@ function paintParticles(){
 const FINISH_SECONDS=1.7;
 function finishMatch(res,why,banner){
   if(G.over||G.ending||G.practice)return;
-  G.ending={at:G.t+FINISH_SECONDS,res,why};
-  G.selected=null;G.hover=null;
+  G.ending={remaining:FINISH_SECONDS,res,why};
+  cancelPlacement();
+  infoTimer=0;
+  setText('info','対戦終了');
+  $('battleHud').inert=true;
   callout(banner,FINISH_SECONDS,res==='win'?'good':'bad');
   jolt(13,.14);
 }
@@ -1076,7 +1098,7 @@ function refuse(text,target){
 }
 function tryDeploy(team,key,x,y){
   const s=G.sides[team],c=CARDS[key];
-  if(G.ending)return false;
+  if(G.over||G.ending||G.paused)return false;
   const idx=s.hand.indexOf(key);
   if(idx<0)return false;
   if(!G.practice&&s.mana<c.cost){if(team===0)refuse('マナが足りません',$('manaBar'));return false;}
@@ -1270,7 +1292,10 @@ function castSpell(team,key,x,y,m){
   }
   if(c.portal)for(const e of G.ents)if(e.alive&&e.team===team&&!e.isStruct&&Math.abs(e.x-x)<=c.radius){e.y=y;e.hp*=0.85;e.target=null;G.fx.push({x:e.x,y,r:16,t:0,max:0.4,col:'#d58cff',ring:true});}
   if(c.healSpell)for(let i=0;i<c.healSpell.times;i++)G.pending.push({at:G.t+i*c.healSpell.every,heal:{team,x,y,r:c.radius,amt:c.healSpell.amt*m}});
-  if(c.seal){s.freeLord=true;if(team===0)setInfo('刻印：次のロードスペルはマナ0');}
+  if(c.seal){
+    if(s.lord)s.freeLord=true;
+    if(team===0)setInfo(s.lord?'刻印：次のロードスペルはマナ0':'刻印：通常の対戦で次のロードスペルがマナ0になります');
+  }
 }
 function summonTrace(x,y,child,style){
   if(!style||reducedEffects)return;
@@ -1285,8 +1310,8 @@ function knockback(e,x,y,px){
 
 /* ---------- ロードスペル ---------- */
 function castLord(team,x,y){
+  if(!G||G.practice||G.ending||G.over||G.paused)return false;
   const s=G.sides[team],L=LORDS[s.lord],cost=s.freeLord?0:L.cost;
-  if(G.ending)return false;
   if(s.lordCd>0){if(team===0)refuse(`あと${Math.ceil(s.lordCd)}秒で使えます`,$('lordBtn'));return false;}
   if(s.mana<cost){if(team===0)refuse('マナが足りません',$('manaBar'));return false;}
   s.mana-=cost;s.lordCd=L.cd;s.freeLord=false;
@@ -1340,7 +1365,7 @@ function findTarget(e){
   return best;
 }
 function damage(e,amt){
-  if(!e.alive||G.over)return;
+  if(!e.alive||G.over||G.ending)return;
   if(e.kind==='core'&&e.locked)return;
   if(e.dashUntil>G.t)return;               // 突進中は攻撃を受けない
   amt*=mulOf(e,'taken');
@@ -1364,6 +1389,8 @@ function damage(e,amt){
       col:stronghold?'#f6c486':'#e8eff3',kind:stronghold?'fall':'impact'});
     onDeath(e);
     if(e.kind==='tower'){
+      const core=G.ents.find(target=>target.team===e.team&&target.kind==='core');
+      if(core)core.locked=false;
       G.sides[1-e.team].stars++;
       if(G.overtime)finishMatch(e.team===1?'win':'lose',e.team===1?'延長戦で先に砦を壊した！':'延長戦で先に砦を壊された…',e.team===1?'砦 撃破！':'砦 陥落…');
       else if(e.team===1){setInfo('砦を壊した！ その側の出撃範囲が前に広がり、本陣の守りが解けた');callout('砦 撃破！',1.4,'good');}
@@ -1723,12 +1750,7 @@ function aiLord(T=1){
 /* ---------- 敵AI ----------
    aiTactical：川を越えた敵だけをレーンごとに見積もって守り、戦力が揃ったレーンに後続を足して攻める。
    aiClassic：以前の受け身のAI。「やさしい」で使う。 */
-const AI_LEVELS={
-  easy:{label:'やさしい',note:'守り中心でゆっくり'},
-  normal:{label:'ふつう',note:'攻めと守りを使い分ける'},
-  hard:{label:'つよい',note:'判断が速く、隙を突く'}
-};
-const aiLevel=()=>Object.prototype.hasOwnProperty.call(AI_LEVELS,P.difficulty)?P.difficulty:'normal';
+const aiLevel=()=>validDifficulty(P.difficulty);
 function aiUpdate(dt,T=1){
   // 自分側を任せるオートプレイ（T=0）は常に最も強い設定で動かす
   const level=T===0?'hard':aiLevel();
@@ -1990,14 +2012,28 @@ function secondsUntilMana(cost,mana){
   const untilRush=G.time-MANA_RUSH_AT;
   return Math.min(regular,untilRush)+Math.max(0,regular-untilRush)/2;
 }
+function advanceEffects(dt){
+  for(const f of G.fx)f.t+=dt;
+  G.fx=G.fx.filter(f=>f.t<f.max);
+  updateParticles(dt);
+}
 function step(dt){
+  if(G.over||G.paused)return;
+  // 決着後は演出だけをスローで進める。勝敗・得点・報酬は最初の決着で確定する。
+  if(G.ending){
+    const finish=G.ending,slow=dt*.55;
+    G.t+=slow;
+    advanceEffects(slow);
+    finish.remaining-=dt;
+    if(finish.remaining<=0)endGame(finish.res,finish.why);
+    return;
+  }
   G.t+=dt;
-  if(!G.practice&&!G.ending)G.time-=dt;
+  if(!G.practice)G.time-=dt;
   const rate=manaRecoveryRate();
   for(const s of G.sides){s.mana=Math.min(10,s.mana+rate*dt);s.lordCd=Math.max(0,s.lordCd-dt);}
-  for(const core of G.ents.filter(e=>e.kind==='core'))core.locked=G.ents.filter(e=>e.alive&&e.kind==='tower'&&e.team===core.team).length===2;
-  if(!G.practice&&!G.ending)aiUpdate(dt,1);
-  if(G.autoPlay&&!G.ending)aiUpdate(dt,0);
+  if(!G.practice)aiUpdate(dt,1);
+  if(G.autoPlay&&!G.practice&&!G.ending)aiUpdate(dt,0);
   if(!reducedEffects)for(const e of G.ents)if(e.alive&&!e.isStruct){e.motionStartX=e.x;e.motionStartY=e.y;}
   updateAuras(dt);
   for(const e of G.ents)if(e.alive){
@@ -2011,13 +2047,8 @@ function step(dt){
     updateMotion(e,dt,e.x-(e.motionStartX??e.x),e.y-(e.motionStartY??e.y));
   }
   G.ents=G.ents.filter(e=>e.alive||e.kind==='tower'||e.kind==='core');
-  for(const f of G.fx)f.t+=dt;
-  G.fx=G.fx.filter(f=>f.t<f.max);
-  updateParticles(dt);
-  if(G.ending){
-    if(G.t>=G.ending.at){const {res,why}=G.ending;endGame(res,why);}
-    return;
-  }
+  advanceEffects(dt);
+  if(G.ending)return;
   if(!G.practice&&G.time<=0&&!G.over){G.time=0;timeUp();}
 }
 
@@ -2962,6 +2993,7 @@ function paintStatusTags(tags,reserved){
 }
 function placementState(key,point){
   const side=G.sides[0],lord=key==='lord',rule=lord?LORDS[side.lord]:CARDS[key];
+  if(!rule)return {ok:false,reason:'使用できません'};
   const cost=lord&&side.freeLord?0:rule.cost;
   const radius=rule.radius;
   if(lord&&side.lordCd>0)return {ok:false,radius,reason:`再使用まで ${Math.ceil(side.lordCd)}秒`};
@@ -2993,7 +3025,7 @@ function drawScene(){
     }
   }
   if(!G)return;
-  if(G.t<7&&!G.practice&&G.sides[0].hand.length&&G.sides[0].mana>=CARDS[G.sides[0].hand[0]].cost
+  if(G.t<7&&!G.practice&&!G.ending&&!G.over&&G.sides[0].hand.length&&G.sides[0].mana>=CARDS[G.sides[0].hand[0]].cost
       &&!G.selected&&!G.hasPlaced){
     ctx.fillStyle='#8bd9dd18';
     ctx.fillRect(12,MID+31,W-24,45);
@@ -3233,26 +3265,36 @@ function cancelHandDrag(){
   handDrag=null;
   $('hand').classList.remove('dragging');
 }
+function cancelPlacement(){
+  cancelHandDrag();
+  boardAim=null;
+  if(G){G.selected=null;G.hover=null;}
+}
 function renderHand(){
   cancelHandDrag();   // 手札を作り直すと、掴んでいたボタンが消えて指を離した通知が届かない
   const s=G.sides[0];
-  const image=$('lordArt'),lordSource=`cards/${LORDS[s.lord].card}.webp`;
-  if(image.getAttribute('src')!==lordSource)image.src=lordSource;
-  const lordFooter=$('lordBtn').querySelector('.lordFooter');
-  if(!lordFooter.querySelector('.cardCharge'))lordFooter.insertAdjacentHTML('beforeend',cardChargeMarkup);
+  $('lordBtn').hidden=!s.lord;
+  $('lordBtn').disabled=!s.lord;
+  if(s.lord){
+    const image=$('lordArt'),lordSource=`cards/${LORDS[s.lord].card}.webp`;
+    if(image.getAttribute('src')!==lordSource)image.src=lordSource;
+    const lordFooter=$('lordBtn').querySelector('.lordFooter');
+    if(!lordFooter.querySelector('.cardCharge'))lordFooter.insertAdjacentHTML('beforeend',cardChargeMarkup);
+  }
   $('hand').innerHTML='';
   s.hand.forEach(k=>{
     if(CARDS[k].stats)battleSprite(k);
     const b=document.createElement('button');b.className='card rank-'+CARDS[k].rarity+(CARDS[k].lord?' lordc':'');b.dataset.key=k;b.innerHTML=cardHTML(k,s.levels[k],true);
     bindCardDrag(b,k);
-    b.onclick=ev=>{if(G.over||G.paused||(b.dataset.dragged==='true'&&ev.detail>0))return;G.selected=G.selected===k?null:k;sfx('select');
+    b.onclick=ev=>{if(!G||G.over||G.paused||G.ending||boardAim||(b.dataset.dragged==='true'&&ev.detail>0))return;G.selected=G.selected===k?null:k;sfx('select');
       if(G.selected){$('info').textContent=`${CARDS[k].name} · マナ${CARDS[k].cost}　配置先をタップ`;infoTimer=0;}
       else $('info').textContent=DEFAULT_INFO;
       updateUI();};
     $('hand').appendChild(b);
   });
   $('next').classList.toggle('hidden',Boolean(G.practice));
-  $('nextCard').innerHTML=`<div class="card rank-${CARDS[s.queue[0]].rarity}${CARDS[s.queue[0]].lord?' lordc':''}">${cardHTML(s.queue[0],s.levels[s.queue[0]])}</div>`;
+  const next=s.queue[0];
+  $('nextCard').innerHTML=next?`<div class="card rank-${CARDS[next].rarity}${CARDS[next].lord?' lordc':''}">${cardHTML(next,s.levels[next])}</div>`:'';
   updateUI();
 }
 function setText(id,value){
@@ -3280,8 +3322,7 @@ function updateUI(){
     b.classList.toggle('poor',wait>0);
     updateCardCharge(b,wait,card.cost?s.mana/card.cost:1,`${card.name}、マナ${card.cost}、Lv${s.levels[key]}`);
   }
-  const lb=$('lordBtn'),cost=s.freeLord?0:L.cost,manaWait=secondsUntilMana(cost,s.mana);
-  const lordWait=Math.max(s.lordCd,manaWait),ready=lordWait<=0;
+  const cost=s.freeLord?0:L?.cost;
   const required=G.selected==='lord'?cost:CARDS[G.selected]?.cost;
   const threshold=$('manaThreshold');
   const revealThreshold=required>0&&!G.practice;
@@ -3294,17 +3335,21 @@ function updateUI(){
     info.dataset.valid=aim.ok;
     const controller=document.documentElement.classList.contains('gamepad-active');
     const action=G.selected==='lord'?'発動':'配置';
-    const instruction=controller?`決定で${action}`:handDrag?`離して${action}`:`タップで${action}`;
+    const instruction=controller?`決定で${action}`:handDrag||boardAim?`離して${action}`:`タップで${action}`;
     if(infoTimer<=0)setText('info',aim.ok?`${aim.reason} · ${instruction}`:aim.reason);
   }else delete info.dataset.valid;
-  lb.classList.toggle('ready',ready);
-  lb.classList.toggle('sealed',s.freeLord);
-  lb.classList.toggle('sel',G.selected==='lord');
-  lb.setAttribute('aria-pressed',G.selected==='lord');
-  setText('lordCost',String(cost));
-  setText('lordState',ready?(s.freeLord?'刻印':'発動可'):s.lordCd>=manaWait?`あと${Math.ceil(s.lordCd)}秒`:'マナ待ち');
-  const lordProgress=Math.min(cost?s.mana/cost:1,1-s.lordCd/L.cd);
-  updateCardCharge(lb,lordWait,lordProgress,`${L.spell}、マナ${cost}`);
+  if(L){
+    const lb=$('lordBtn'),manaWait=secondsUntilMana(cost,s.mana);
+    const lordWait=Math.max(s.lordCd,manaWait),ready=lordWait<=0;
+    lb.classList.toggle('ready',ready);
+    lb.classList.toggle('sealed',s.freeLord);
+    lb.classList.toggle('sel',G.selected==='lord');
+    lb.setAttribute('aria-pressed',G.selected==='lord');
+    setText('lordCost',String(cost));
+    setText('lordState',ready?(s.freeLord?'刻印':'発動可'):s.lordCd>=manaWait?`あと${Math.ceil(s.lordCd)}秒`:'マナ待ち');
+    const lordProgress=Math.min(cost?s.mana/cost:1,1-s.lordCd/L.cd);
+    updateCardCharge(lb,lordWait,lordProgress,`${L.spell}、マナ${cost}`);
+  }
   const tm=Math.max(0,Math.ceil(G.time));
   setText('timer',G.practice?'練習':(G.overtime?'延長 ':'')+`${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`);
   const boosted=!G.practice&&manaBoosted();
@@ -3318,7 +3363,7 @@ function updateUI(){
   $('timer').classList.toggle('ot',G.overtime);
   const overtimeStart=!G.practice&&G.overtime&&G.time>58.5;
   const finalTicks=!G.practice&&tm>0&&tm<=10;
-  if(!G.practice){
+  if(!G.practice&&!G.ending&&!G.over){
     if(!G.announcedStart){G.announcedStart=true;callout('開戦！',1.2);sfx('matchStart');}
     if(boosted&&!G.overtime&&!G.announcedRush){G.announcedRush=true;callout('マナ2倍！',1.6,'good');sfx('rush');}
     if(finalTicks&&G.lastTick!==tm){G.lastTick=tm;sfx('tick');}
@@ -3340,10 +3385,14 @@ function updateUI(){
   setText('enemyStars','★'+G.sides[1].stars);
 }
 $('pauseMatch').onclick=()=>{
-  if(!G||G.over||G.paused||handDrag)return;
+  if(!G||G.over||G.ending||G.paused)return;
+  cancelPlacement();
+  infoTimer=0;
+  setText('info',DEFAULT_INFO);
   G.paused=true;
   for(const details of $('pauseDialog').querySelectorAll('details'))details.open=false;
-  $('pauseDialog').querySelector('.ruleList').innerHTML=RULE_POINTS;
+  $('pauseDialog').querySelector('.pauseRules').hidden=Boolean(G.practice);
+  $('pauseDialog').querySelector('.ruleList').innerHTML=G.practice?'':RULE_POINTS;
   renderSoundToggles();
   $('pauseDialog').showModal();
 };
@@ -3359,10 +3408,10 @@ function toWorld(ev){const r=cv.getBoundingClientRect();return{x:(ev.clientX-r.l
 function inBoard(p){return p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H;}
 function bindCardDrag(button,key){
   button.addEventListener('pointerdown',ev=>{
-    if(!G||G.over||G.paused||handDrag||!ev.isPrimary||ev.button!==0)return;
+    if(!G||G.over||G.paused||G.ending||handDrag||boardAim||!ev.isPrimary||ev.button!==0)return;
     button.dataset.dragged='false';
     handDrag={id:ev.pointerId,x:ev.clientX,y:ev.clientY,game:G,active:false};
-    button.setPointerCapture(ev.pointerId);
+    try{button.setPointerCapture(ev.pointerId);}catch{cancelHandDrag();}
   });
   button.addEventListener('pointermove',ev=>{
     const drag=handDrag;
@@ -3402,7 +3451,7 @@ function bindCardDrag(button,key){
   button.addEventListener('lostpointercapture',ev=>finish(ev,false));
 }
 cv.addEventListener('pointermove',ev=>{
-  if(!G||handDrag)return;
+  if(!G||G.ending||G.paused||G.over||handDrag||(boardAim&&boardAim.id!==ev.pointerId))return;
   if(ev.pointerType!=='mouse'&&!boardAim)return;   // タッチは押しているあいだだけ照準を出す
   const p=toWorld(ev);
   G.hover=boardAim&&!inBoard(p)?null:p;
@@ -3414,7 +3463,7 @@ cv.addEventListener('pointerleave',()=>{if(G)G.hover=null;});
 // 盤面は「押して照準、離して確定」。指を置いたまま位置を直せ、盤面の外で離すと取り消せる
 let boardAim=null;
 cv.addEventListener('pointerdown',ev=>{
-  if(!G||G.over||G.paused||G.ending||handDrag||!ev.isPrimary||ev.button>0)return;
+  if(!G||G.over||G.paused||G.ending||handDrag||boardAim||!ev.isPrimary||ev.button>0)return;
   const p=toWorld(ev);G.hover=p;
   if(!G.selected){setInfo('先に下のカードかロードスペルを選んでください');return;}
   boardAim={id:ev.pointerId,game:G};
@@ -3434,13 +3483,14 @@ function releaseBoardAim(ev,confirm){
       if(tryDeploy(0,key,p.x,p.y)&&G.practice)$('info').textContent=CARDS[key].name+'を配置しました';
     }
   }
-  if(ev.pointerType!=='mouse'||!inBoard(p))G.hover=null;
+  if(!confirm||ev.pointerType!=='mouse'||!inBoard(p))G.hover=null;
   updateUI();
 }
 cv.addEventListener('pointerup',ev=>releaseBoardAim(ev,true));
 cv.addEventListener('pointercancel',ev=>releaseBoardAim(ev,false));
+cv.addEventListener('lostpointercapture',ev=>releaseBoardAim(ev,false));
 $('lordBtn').onclick=()=>{
-  if(!G||G.over||G.paused||G.ending)return;
+  if(!G||G.over||G.paused||G.ending||G.practice||handDrag||boardAim)return;
   sfx('select');
   const L=LORDS[G.sides[0].lord];
   G.selected=G.selected==='lord'?null:'lord';
@@ -4009,8 +4059,9 @@ function tabDeck(el){
       slots.length<7?`あと${7-slots.length}枚でデッキを保存`:'');
   }
   function saveLineup(){
-    if(slots.length===7){deck.cards=[...slots];delete deck.draft;save();}
+    if(slots.length===7){deck.cards=[...slots];delete deck.draft;}
     else deck.draft=[...slots];
+    save();
   }
   function replaceCard(from,to){
     const index=slots.indexOf(from);
@@ -4322,17 +4373,17 @@ function start(lord){
   },1000);
 }
 function startPractice(key,retaliate=false,slow=false){
-  newGame(selectedDeck().lord);
+  if(!DECK_KEYS.includes(key))return;
+  resetBattle();
   G.practice=key;
   G.practiceRetaliates=retaliate;
   G.practiceSlow=slow;
   renderPracticeSpeed();
   $('counterPractice').setAttribute('aria-pressed',retaliate);
-  const side=G.sides[0];
-  side.hand=[key];
-  side.levels[key]=P.cards[key]?.lv??TOURN_LV[CARDS[key].rarity];
-  side.mana=10;
-  side.lordCd=0;
+  const level=P.cards[key]?.lv??TOURN_LV[CARDS[key].rarity];
+  G.sides=[mkSide(null,[key],{[key]:level}),mkSide(null,[],{})];
+  G.sides[0].mana=10;
+  for(const team of [0,1])placeStructures(team,5);
   for(const e of G.ents)e.stunUntil=Infinity;
   const terrainTargets=[[118,345],[174,333],[240,344]];
   if(retaliate){
@@ -4346,10 +4397,14 @@ function startPractice(key,retaliate=false,slow=false){
   const ally=spawnUnit(0,'knight',194,444,5,{stunUntil:Infinity});
   ally.hp*=.55;
   ally.trainingAlly=true;
-  $('enemyLord').textContent='訓練標的';
+  $('enemyLord').textContent='';
   renderHand();
   const card=CARDS[key];
-  const hint=retaliate?'反撃あり：左右の橋から敵が進軍します':card.healSpell||card.ward||card.haste?'味方の訓練兵を狙うと効果を確認できます':card.type==='spell'?'訓練標的の近くにスペルを置いてください':'自陣に出撃し、訓練標的への攻撃を確認';
+  const hint=card.seal?'刻印は通常戦で次のロード技をマナ0にします':
+    card.summon?'召喚スペルは自陣の青い範囲に配置':
+    retaliate?'反撃あり：左右の橋から敵が進軍します':
+    card.healSpell||card.ward||card.haste?'味方の訓練兵を狙うと効果を確認できます':
+    card.type==='spell'?'訓練標的の近くにスペルを置いてください':'自陣に出撃し、訓練標的への攻撃を確認';
   enterField(hint);
 }
 $('resetPractice').onclick=()=>{if(G?.practice)startPractice(G.practice,G.practiceRetaliates,G.practiceSlow);};
@@ -4390,6 +4445,7 @@ function enterField(hint){
   $('enemyTeamLabel').textContent=G.practice?'訓練標的':'敵陣';
   $('battleHud').classList.toggle('practice',Boolean(G.practice));
   $('info').textContent=hint;
+  if(!G.practice&&document.hidden)$('pauseMatch').click();
   $('technique0').textContent='';$('technique1').textContent='';
 
 }
@@ -4400,7 +4456,7 @@ function loop(ts){
   if(G&&!G.over&&!G.paused&&!G.practiceFrame){
     G.shake=Math.max(0,(G.shake||0)-dt*34);
     if(G.hitStop>0)G.hitStop-=dt;
-    else step((G.practiceSlow?dt*.5:dt)*(G.ending?.55:1));
+    else step(G.practiceSlow?dt*.5:dt);
     updateUI();
     if(infoTimer>0){infoTimer-=dt;if(infoTimer<=0)$('info').textContent=G.selected?'':DEFAULT_INFO;}}
   draw();

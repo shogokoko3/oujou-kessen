@@ -25,10 +25,13 @@ html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
 
 .appMenu .screenHead {
   display: grid;
-  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-columns: auto minmax(0,1fr);
   align-items: center;
   gap: 6px 12px;
 }
+
+/* 所持数の桁が増えても、画面名が縦に折れないようにする */
+.appMenu .screenHead h1 { white-space: nowrap; }
 
 .screenHead .wallet {
   justify-content: end;

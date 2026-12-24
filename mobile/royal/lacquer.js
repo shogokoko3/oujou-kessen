@@ -218,18 +218,19 @@ self.onmessage=async ({data})=>{
       const next=await createImageBitmap(await response.blob());
       source?.close();source=next;sheet=page;
     }
-    const width=right-x,height=bottom-y,scale=Math.min(1,340/Math.max(width,height));
-    const w=2*Math.round(width*scale/2),h=2*Math.round(height*scale/2);
     const sx=source.width/dimensions[0],sy=source.height/dimensions[1];
+    // Match both edges of the original texel rectangle, including odd sizes.
+    const left=Math.round(x*sx),top=Math.round(y*sy);
+    const w=Math.round(right*sx)-left,h=Math.round(bottom*sy)-top;
     if(!surface){
       surface=new OffscreenCanvas(w,h);
       ctx=surface.getContext('2d',{willReadFrequently:true});
     }
     // Isolating each figure lets Chrome sample the colour and reflection
     // together instead of minifying an entire multi-character atlas.
-    surface.width=w*2;surface.height=h*1.5;
+    surface.width=w*2;surface.height=h;
     ctx.imageSmoothingQuality='high';
-    ctx.drawImage(source,x*sx,y*sy,width*sx,height*sy,0,0,w,h);
+    ctx.drawImage(source,left,top,w,h,0,0,w,h);
     drawThread(ctx,w,h,key);
     if(key==='beamdrake')castRay(ctx,w,h);
     const image=ctx.getImageData(0,0,w,h);
@@ -243,7 +244,6 @@ self.onmessage=async ({data})=>{
     ctx.putImageData(image,0,0);
     light(image.data,w,h,key,relief);
     ctx.putImageData(image,w,0);
-    ctx.drawImage(surface,0,0,w*2,h,0,h,w,h/2);
     const blob=await surface.convertToBlob({type:'image/png'});
     self.postMessage({key,blob});
   }catch{self.postMessage({key,blob:null})}

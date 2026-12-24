@@ -552,8 +552,9 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <link rel="stylesheet" href="royal/court-ui.css?v=1">
 <link rel="stylesheet" href="royal/regalia.css?v=122">
 <script src="royal/heraldry.js?v=122"></script>
-<link rel="stylesheet" href="royal/pieces.css?v=130">
-<script src="royal/pieces.js?v=130"></script>
+<link rel="stylesheet" href="royal/pieces.css?v=131">
+<script src="royal/pieces.js?v=131"></script>
+<script src="royal/field-figures.js?v=131"></script>
 </head>
 <body>
 <section id="titleGate" aria-labelledby="titleIdentity">
@@ -913,7 +914,9 @@ P=loadDeckSets(P);
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(P));}catch(e){}}
 
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-const DPR=Math.min(2,window.devicePixelRatio||1);
+// The board is 400 logical units wide. A portrait phone can expose three
+// physical pixels per CSS pixel. The 3x ceiling bounds GPU backing stores.
+const DPR=Math.min(3,window.devicePixelRatio||1);
 cv.width=W*DPR;cv.height=H*DPR;ctx.scale(DPR,DPR);
 const $=id=>document.getElementById(id);
 
@@ -2511,10 +2514,21 @@ function paintUnitHealth(units,reserved){
       const cy=clamp(base+dir*rise,2,H-height-2);
       let cost=Math.abs(shift)*1.16+Math.abs(rise)*.93+(rise<0?4:0)+penalty;
       if(cost>=best&&(dir!==rail.side||cost>=(keep?.cost??1e5)))continue;
-      const crosses=r=>Math.abs(r.x-cx)<(r.w+wide)*.5+1&&Math.abs(r.y-cy-height*.5)<(r.h+height)*.5+1;
-      for(const r of bars)if(crosses(r))cost+=90;
-      for(const r of close)if(crosses(r))cost+=54;
-      for(const r of ink)if(r.actorId!==e.id&&crosses(r))cost+=11;
+      // No later overlap can lower the penalty. Abandon a losing slot
+      // as soon as it cannot win either the current rail or the free one.
+      const bound=dir===rail.side?Math.max(best,keep?.cost??1e5):best;
+      const my=cy+height*.5;
+      for(const r of bars){
+        if(Math.abs(r.x-cx)<(r.w+wide)*.5+1&&Math.abs(r.y-my)<(r.h+height)*.5+1)cost+=90;
+        if(cost>=bound)break;
+      }
+      if(cost>=bound)continue;
+      for(const r of close){
+        if(Math.abs(r.x-cx)<(r.w+wide)*.5+1&&Math.abs(r.y-my)<(r.h+height)*.5+1)cost+=54;
+        if(cost>=bound)break;
+      }
+      if(cost>=bound)continue;
+      for(const r of ink)if(r.actorId!==e.id&&Math.abs(r.x-cx)<(r.w+wide)*.5+1&&Math.abs(r.y-my)<(r.h+height)*.5+1)cost+=11;
       if(dir===rail.side&&cost<(keep?.cost??1e5))keep={cost,cx,cy};
       if(cost<best){best=cost;center=cx;y=cy;chosen=dir;}
       if(best===0&&rail.side===away)break findSlot;
@@ -2693,6 +2707,7 @@ function battleArt(key,e){
   return CourtBattle.actor(key,battleSprite(key),e?.team??0);
 }
 function preloadBattleSprites(deck){
+  FieldFigures.warm(deck);
   const keys=new Set(deck);
   for(const key of keys){
     const card=CARDS[key],stats=card?.stats;
@@ -3108,7 +3123,7 @@ function drawLitRig(e,image,width,y,cue,frozen,flip,presentation){
 
 function paintUnitSprite(e,image,cue,crowded=false,layer='body',covering=false,collapse=0){
   const [width,height,projection]=spriteSize(e,image);
-  if(e.key==='sleeper'&&e.asleep){
+  if(e.key==='sleeper'&&e.asleep&&!FieldFigures.has(e.key)){
     if(layer==='body'){
       const rest=battleSprite(e.key);
       if(rest?.naturalWidth){
@@ -3183,6 +3198,10 @@ function paintUnitSprite(e,image,cue,crowded=false,layer='body',covering=false,c
   if(emerging&&(leap||exit))ctx.globalAlpha*=clamp(.16+entryTime*(leap?4.2:5.2),0,1);
   ctx.translate(e.x+spread*emerge+vault+(contact?.x||0)*rebound*4,
     e.y+(passage?.y??0)-(emerging?0:spawnLift)-jumpLift+(exit?0:rising?height*.64*emerge:ascend?height*.30*emerge:threshold?height*.43*emerge-(smallStep?6:egress?11:6)*arc:leap?-(fromSide?2:33)*arc-emerge*(fromSide?0:18):-12*Math.sin(ingress*Math.PI))+(contact?.y||0)*rebound*2.2);
+  // Reuse world pose, spawn path and collision coordinates. Extra foreground
+  // passes draw only articulated parts instead of duplicating the body.
+  if(FieldFigures.paint(ctx,animationStep,stagedCue,emerging?entranceFacing:flip,width,height,G.t,
+    reducedEffects,layer,crowded,collapse)){ctx.restore();return}
   if(!reducedEffects&&['selkie','flagmaiden','whitemech','miasma','kraken'].includes(e.key)){
     const age=G.t-(e.motionState?.turnedAt??-1);
     const mid=e.motionState?.leading?clamp((G.t-e.motionState.pivotAt)/.16,0,1):1-clamp(age/.22,0,1);
@@ -3264,9 +3283,13 @@ function unitArt(e,frozen,image,cue,crowded=false,covering=false){
       ctx.strokeStyle='#f2d896';ctx.lineWidth=1.7;
       ctx.beginPath();ctx.ellipse(e.x,haloY,r*.68,r*.42,0,0,Math.PI*2);ctx.stroke();
     }
-    if(engineAtlas.naturalWidth&&(e.key==='cannon'||e.key==='watch'))paintEngine(e,image,cue,frozen);
+    if(e.isStruct&&FieldFigures.has(e.key)){
+      const [w,h]=spriteSize(e,image);
+      ctx.save();ctx.translate(e.x,e.y);
+      FieldFigures.paint(ctx,e,cue,1,w,h,G.t,reducedEffects,'body',false,0);ctx.restore();
+    }else if(engineAtlas.naturalWidth&&(e.key==='cannon'||e.key==='watch'))paintEngine(e,image,cue,frozen);
     else if(!e.isStruct||!RoyalArena.tower(ctx,e,cue,G.t,reducedEffects))paintUnitSprite(e,image,cue,crowded,'body',covering);
-    if(e.key==='speartower'&&engineAtlas.naturalWidth){
+    if(e.key==='speartower'&&!FieldFigures.has(e.key)&&engineAtlas.naturalWidth){
       const lift=cue?.progress??Math.max(0,1-(G.t-(e.attackPose?.at??-1))*4);
       for(const sign of [-1,1]){
         ctx.save();ctx.translate(e.x+sign*r*.78,e.y-r*.47);
@@ -3969,6 +3992,7 @@ function draw(){
     else paintWithClashLighting(p);
   }
   for(const f of G.fx){
+    if(f.kind==='strike'&&CARDS[f.style?.key]?.type==='spell')FieldFigures.spell(ctx,f,reducedEffects);
     if(f.kind==='drainSpark'||f.breath||texturedArrival(f)||f.kind==='leadingHit'||f.kind==='focusedContact'||f.kind==='defeatPose'||spellArt?.behindUnits(f))continue;
     const k=f.t/f.max;ctx.globalAlpha=(1-k)*effectOpacity(f,f.x,f.y);
     if(!reducedEffects&&window.BattleMaterials?.ready()&&
@@ -4347,7 +4371,7 @@ function draw(){
       ctx.globalAlpha=.97;
       ctx.shadowColor='#0c1629';ctx.shadowBlur=3;
       ctx.filter='drop-shadow(1px 1px 0 #09172e) drop-shadow(-1px -1px .6px #e5fffd) drop-shadow(1px 0 1px #82ebff)';
-      if(engineAtlas.naturalWidth&&(sel==='cannon'||sel==='watch')){
+      if(engineAtlas.naturalWidth&&!FieldFigures.has(sel)&&(sel==='cannon'||sel==='watch')){
         paintEngine({...preview,x,y,team:0},ghost,null,false);
       }else{
         const points=groupSize>1?Array.from({length:groupSize},(_,i)=>formationPoint(x,y,groupSize,i)).sort((a,b)=>a.y-b.y):[{x,y}];
@@ -4359,7 +4383,8 @@ function draw(){
           const shift=Math.sign(a.x-b.x||1)*Math.min(gap*.49,6);
           a.x=clamp(a.x+shift,10,W-10);b.x=clamp(b.x-shift,10,W-10);
         }
-        for(const point of points){
+        for(const [i,point] of points.entries()){
+          if(FieldFigures.ghost(ctx,sel,point.x,point.y,Math.max(width,height)*scale,i))continue;
           ctx.save();
           ctx.translate(point.x-width*scale/2,point.y-height*scale-2);
           ctx.scale(width*scale/ghost.naturalWidth,height*scale/ghost.naturalHeight);
@@ -4791,6 +4816,7 @@ function walletHTML(){
   </div>`;
 }
 function showMenu(tab){
+  FieldFigures.warm([]);
   if(carriedPiece)landPiece(false,true);
   if(tab)menuTab=tab;
   const ov=$('overlay'),dock=$('menuDock'),actions=$('menuActions'),nav=$('menuNav');
@@ -6413,9 +6439,11 @@ startGame.disabled=false;
 
 function loop(ts){
   const dt=Math.min(0.05,(ts-lastTs)/1000||0);lastTs=ts;
-  if(G&&!G.over&&!G.paused&&!G.practiceFrame){step(G.practiceSlow?dt*.5:dt);updateUI();
-    if(infoTimer>0){infoTimer-=dt;if(infoTimer<=0)$('info').textContent=G.selected?'':DEFAULT_INFO;}}
-  draw();
+  if(G&&!G.over&&!G.paused&&!G.practiceFrame){
+    step(G.practiceSlow?dt*.5:dt);updateUI();
+    if(infoTimer>0){infoTimer-=dt;if(infoTimer<=0)$('info').textContent=G.selected?'':DEFAULT_INFO;}
+    draw();
+  }
   requestAnimationFrame(loop);
 }
 </script>

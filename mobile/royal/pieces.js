@@ -108,64 +108,42 @@ const sculptedPieces={
 };
 const plateSize={"E":[1448,1086],"J":[1254,1254],"K":[1254,1254],"L":[1254,1254],"N":[1254,1254]};
 const plateCache=new Map();
-// One transparent reflection map per piece for the lineup, catalog, hand and drag copy.
-// Keep the original atlas visible during preparation and on file:// builds.
-const miniatureStudio=(()=>{
-  const script=new URL('lacquer.js?v=130',document.currentScript.src);
-  const styles=document.createElement('style');
-  document.head.append(styles);
-  const waiting=new Map();
-  let worker=null,busy=false,page='',idle=0;
-  let disabled=location.protocol==='file:'||!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap;
-  function stop(){
-    worker?.terminate();
-    worker=null;page='';busy=false;
+// Each PNG holds a full-resolution albedo and its clear coat side by side.
+// The same texture is shared by the deck, the inspection view and battle.
+function figureTexture(key){
+  return new URL('royal/models/'+key+'.png?v=131',document.baseURI).href;
+}
+const figureVisibility=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries)if(isIntersecting){
+    target.classList.add('lit');
+    figureVisibility.unobserve(target);
   }
-  function next(){
-    if(disabled||busy)return;
-    clearTimeout(idle);
-    if(!waiting.size){idle=setTimeout(stop,1200);return}
-    if(!worker){
-      try{worker=new Worker(script)}
-      catch{disabled=true;waiting.clear();return}
-      worker.onerror=()=>{disabled=true;waiting.clear();stop()};
-      worker.onmessage=async ({data:{key,blob}})=>{
-        busy=false;next();
-        if(blob){
-          const url=URL.createObjectURL(blob);
-          const img=new Image();
-          img.src=url;
-          try{
-            await img.decode();
-            styles.sheet.insertRule('.miniature[data-piece="'+key+'"] .sculpture{--finish:url("'+url+'");--cast-render:var(--finish) left var(--row)/var(--size) no-repeat}');
-          }catch{URL.revokeObjectURL(url)}
-        }
-      };
+},{rootMargin:'180px 0px'});
+if(figureVisibility){
+  const selector='#deckBrowse .sculpture,.trainArt .sculpture';
+  const observe=new MutationObserver(records=>{
+    for(const r of records)for(const node of r.addedNodes){
+      if(node.nodeType!==1||!node.isConnected)continue;
+      if(node.matches(selector))figureVisibility.observe(node);
+      else if(node.firstElementChild)for(const part of node.querySelectorAll(selector))figureVisibility.observe(part);
     }
-    const entry=Array.from(waiting).find(([,r])=>r[0]===page)||waiting.entries().next().value;
-    const [key,rect]=entry;
-    page=rect[0];waiting.delete(key);busy=true;
-    worker.postMessage({key,rect,dimensions:plateSize[page]||[1254,1254]});
-  }
-  return key=>{
-    if(disabled)return;
-    waiting.set(key,sculptedPieces[key]);
-    next();
-  };
-})();
+  });
+  document.addEventListener('DOMContentLoaded',()=>{
+    const root=document.getElementById('overlay');
+    if(root){
+      root.classList.add('deferFigures');
+      observe.observe(root,{childList:true,subtree:true});
+      for(const part of root.querySelectorAll(selector))figureVisibility.observe(part);
+    }
+  });
+}
 function castSculpture(key){
   if(plateCache.has(key))return plateCache.get(key);
-  miniatureStudio(key);
   const [page,x,y,right,bottom,scale=1,offset=0]=sculptedPieces[key];
-  const [width,height]=plateSize[page]||[1254,1254];
-  const w=right-x,h=bottom-y;
-  // Background position uses the distance available to move the image.
-  const pct=(n,d)=>Number((n*100/d).toFixed(4))+'%';
   const style=[
-    '--cast-ratio:'+Number((w/h).toFixed(5)), '--cast-k:'+scale,'--cast-x:'+offset+'%',
-    '--cast-art:url(&quot;'+new URL('royal/cast-'+page+(page>='Q'?'.png':'.webp'),document.baseURI).href+'&quot;)',
-    '--cast-size:'+pct(width,w)+' '+pct(height,h),
-    '--cast-pos:'+pct(x,width-w)+' '+pct(y,height-h)
+    '--cast-ratio:'+Number(((right-x)/(bottom-y)).toFixed(5)),'--cast-k:'+scale,'--cast-x:'+offset+'%',
+    '--finish:url(&quot;'+figureTexture(key)+'&quot;)',
+    '--cast-render:var(--finish) left top/200% 100% no-repeat'
   ].join(';');
   const sculpture='<span class="sculpture" data-plate="'+page+'" style="'+style+'"></span>';
   plateCache.set(key,sculpture);

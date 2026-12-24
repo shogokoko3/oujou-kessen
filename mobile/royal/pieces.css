@@ -26,7 +26,7 @@
   background:radial-gradient(ellipse,#080512c7 2%,#0b071951 46%,transparent 72%);inset:72% 13% 16%;
 }
 .miniature .sculpture{
-  --size:200% 150%;--row:0%;--column:100%;
+  --size:200% 100%;--row:0%;--column:100%;
   display:block;position:absolute;z-index:2;
   left:calc(50% + var(--cast-x));transform:translateX(-50%);
   bottom:16%;height:84%;width:98%;background-repeat:no-repeat;
@@ -39,8 +39,13 @@
 /* Light stays on the resin as it turns in the player's hand. The alpha
    mask follows the same crop as the art, including on offline builds. */
 @supports (mask-image:linear-gradient(white,transparent)) or (-webkit-mask-image:linear-gradient(white,transparent)){
+  /* The baked highlights already carry the silhouette's alpha. Use a
+     second masked reflection only while examining or handling a piece. */
   .miniature .sculpture::after{
     content:"";position:absolute;inset:0;
+    background:var(--finish,none) var(--column) var(--row)/var(--size) no-repeat;
+  }
+  :is(#figureStand,.liftedPiece,.card.sel,.deckSlot[aria-pressed=true],.revealTilePortrait,#revealArt) .sculpture::after{
     -webkit-mask:var(--cast-render,var(--cast-art) var(--cast-pos)/var(--cast-size) no-repeat);
     mask:var(--cast-render,var(--cast-art) var(--cast-pos)/var(--cast-size) no-repeat);
     background:radial-gradient(ellipse 27% 38% at var(--glint-x,32%) 24%,rgba(255,250,233,var(--coat-strength,.065)),transparent),
@@ -71,11 +76,12 @@
   27%,62%{opacity:1}
   100%{opacity:0;background-position:0% 0%}
 }
-/* Use the prefiltered half-size pair for the hand and compact deck.
-   The CSS container is the individual miniature, not the viewport. */
-@container (max-width:120px) and (max-height:138px){
-  .miniature .sculpture{--size:400% 300%;--row:100%;--column:33.333333%}
+/* Give the browser both native planes even in a tiny high-DPI slot. */
+.deferFigures :is(#deckBrowse,.trainArt) .sculpture:not(.lit){
+  --finish:none!important;
+  --cast-render:none!important;
 }
+#deckBrowse .miniature::after{opacity:.8}
 .miniature[data-form=building] .sculpture{bottom:18%}
 .miniature[data-form=spell] .sculpture{bottom:19%}
 @supports(width:1cqh){

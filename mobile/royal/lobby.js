@@ -53,7 +53,8 @@ function chooseCommander(onApply,slots=selectedDeck().cards){
       <button class="uniqueCard" id="viewUnique" type="button">${figurine(card)}<span>専用駒<b>${card.name}　マナ ${card.cost}</b></span><span>詳細を見る</span></button>
       <p class="planText">${({inspire:'前衛で攻め、対空で支援',frost:'凍結に範囲攻撃を重ねる',guard:'盾役を守り、後衛で迎撃',tide:'水流で距離を取り遠隔攻撃'})[key]}</p>`;
     $('viewUnique').onclick=()=>showCardDetails(lord.card);
-    $('useLord').textContent=key===deck.lord?'このまま戻る':lord.name+'に変更';
+    $('useLord').disabled=key===deck.lord;
+    $('useLord').textContent=key===deck.lord?'使用中　ほかのロードを選んで比較':lord.name+'に変更';
   }
   for(const choice of choices)choice.onclick=()=>inspect(choice.dataset.deckLord);
   $('useLord').onclick=()=>{
@@ -71,32 +72,48 @@ function chooseCommander(onApply,slots=selectedDeck().cards){
 function tabHome(el){
   const deck=selectedDeck(),lord=LORDS[deck.lord],lineup=[lord.card,...deck.cards];
   const average=(lineup.reduce((sum,key)=>sum+CARDS[key].cost,0)/lineup.length).toFixed(1);
-  el.innerHTML=`<section class="courtScene" aria-labelledby="homeTitle">
-    <div class="courtArt" data-commander="${deck.lord}" aria-hidden="true">
-      <img src="royal/hero-${deck.lord}.webp?v=2" fetchpriority="high" width="1080" height="1080" alt="">
-      <div class="courtEmbers"></div>
-    </div>
-    <h2 id="homeTitle">${crest('crest')}王城決戦</h2>
-  </section>
-  <section class="audience" aria-label="出撃の準備">
-    <button id="homeLord" type="button" aria-haspopup="dialog" aria-label="${lord.name}、ロードを変更">
-      <span class="identity"><small>選択中のロード</small><b>${lord.name}</b>
-      <span class="lordAbility"><i>${lord.cost}</i>${lord.spell}</span></span>
-      <span class="changeLord">${crest('swap')}ロード変更</span>
-    </button>
-    <div class="squadBar">
-      ${deckSetPicker()}
-      <button class="squadEdit" type="button" data-tab="deck" aria-label="デッキ${P.activeDeck+1}の編成を編集">
-        <span class="squadStand" aria-hidden="true">${lineup.slice(0,3).map(k=>figurine(CARDS[k])).join('')}</span>
-        <span>編成する<small>平均マナ ${average}</small></span>
+  el.innerHTML=`<div class="sunCourt">
+    <section class="balcony" aria-label="編成中の駒">
+      <div class="blossoms" aria-hidden="true">${Array.from({length:8},(_,i)=>'<i style="--p:'+i+'"></i>').join('')}</div>
+      <button class="turnStand prev" aria-label="前の駒"></button>
+      <button class="turnStand next" aria-label="次の駒"></button>
+      <button class="dais" aria-haspopup="dialog"></button>
+      <div class="cabinetLights" aria-hidden="true"></div>
+    </section>
+    <section class="orders">
+      <button type="button" class="sovereign" id="homeLord" aria-haspopup="dialog">
+       <img src="royal/hero-${deck.lord}.webp?v=2" alt="">
+       <span><b>${lord.name}</b><small>${cardMetrics(lord.cost)}${lord.spell}</small></span>
+       <em>ロード変更</em>
       </button>
-    </div>
-    <button class="sortie" data-tab="battle" type="button">
-      <strong>対戦準備</strong><small>${P.mode==='tourn'?'大会戦':'通常戦'}　AI・${AI_LEVELS[aiLevel()].label}</small>
-    </button>
-  </section>`;
+      <div class="homePlans">${deckSetPicker()}<button type="button" class="refit" data-tab="deck">編成 <small>平均マナ ${average}</small></button></div>
+      <button class="sortie" data-tab="battle" type="button"><strong>対戦準備</strong><small>${P.mode==='tourn'?'大会戦':'通常戦'}　AI・${AI_LEVELS[aiLevel()].label}</small></button>
+    </section>
+  </div>`;
   $('homeLord').onclick=()=>chooseCommander(()=>showMenu('home'));
   bindDeckSetPicker('home');
+  const stand=el.querySelector('.dais'),lights=el.querySelector('.cabinetLights');
+  let n=0;
+  function exhibit(delta){
+    n=(n+lineup.length+delta)%lineup.length;
+    const key=lineup[n],card=CARDS[key];
+    stand.innerHTML=`${figurine(card)}<span class="standLabel"><small>${n?'編成中':'ロード専用'}</small>${card.name}<i>詳細</i></span>`;
+    stand.onclick=()=>showCardDetails(key);
+    lights.innerHTML=lineup.map((_,i)=>'<i class="'+(n===i?'on':'')+'"></i>').join('');
+    stand.setAttribute('aria-label',card.name+'の詳細');
+  }
+  el.querySelector('.turnStand.prev').onclick=()=>exhibit(-1);
+  el.querySelector('.turnStand.next').onclick=()=>exhibit(1);
+  let origin;
+  stand.onpointerdown=e=>{origin=e.clientX};
+  stand.onpointerup=e=>{
+    if(origin==null||Math.abs(e.clientX-origin)<35)return;
+    exhibit(e.clientX<origin?1:-1);origin=null;
+    const cancel=e=>{e.stopImmediatePropagation();e.preventDefault()};
+    stand.addEventListener('click',cancel,{once:true,capture:true});
+    setTimeout(()=>stand.removeEventListener('click',cancel,true),260);
+  };
+  exhibit(0);
 }
 
 let growthView='all';
@@ -109,7 +126,7 @@ function growthRows(key,level){
 function tabGrow(el){
   const keys=DECK_KEYS.filter(k=>P.cards[k]).sort((a,b)=>RARITIES.indexOf(CARDS[b].rarity)-RARITIES.indexOf(CARDS[a].rarity));
   const order=[...keys.filter(upgradeReady),...keys.filter(k=>!upgradeReady(k))];
-  el.innerHTML=`<section class="trainingHead"><div><h2 id="growCount"></h2><p>同じ駒を引くとソウルを獲得</p></div>
+  el.innerHTML=`<section class="trainingHead"><div><h2 id="growCount"></h2><p>ガチャで同じ駒を引くとソウルを獲得</p></div>
     <button type="button" class="softKey" id="earnSouls">ガチャへ</button></section>
     <div class="trainingTabs" role="group" aria-label="表示する駒">
       <button type="button" data-view="all" id="growAll">すべて</button>
@@ -138,12 +155,12 @@ function tabGrow(el){
           <span class="trainData">
             <span class="trainName"><b>${c.name}</b>${isActive(k)?'<small>編成中</small>':''}</span>
             <span class="gains">${numbers}</span>
-            <span class="trainSoul">ソウル ${o.souls}${max?'':' / '+need}</span>
+            <span class="trainSoul">${max?'強化完了':'ソウル　'+o.souls+' / '+need}</span>
             ${max?'':`<span class="trainMeter"><i style="width:${Math.min(100,o.souls/need*100)}%"></i></span>`}
           </span>
         </button>
         <div class="trainNext"><strong>Lv ${o.lv}</strong>${ok?`<small>次 Lv ${o.lv+1}</small>`:''}
-          ${ok?`<button type="button" class="goldKey" data-up="${k}" aria-label="${c.name}をレベル${o.lv+1}に強化">強化<small>${need}消費</small></button>`:`<small>${max?'最大Lv':'あと '+(need-o.souls)}</small>`}
+          ${ok?`<button type="button" class="goldKey" data-up="${k}" aria-label="${c.name}をレベル${o.lv+1}に強化">強化<small>${need}消費</small></button>`:`<small>${max?'最大Lv':'次 Lv '+(o.lv+1)}</small>`}
         </div>
       </article>`;
     }).join(''):`<div class="trainEmpty"><i class="regalIcon grow" aria-hidden="true"></i><strong>強化できる駒はありません</strong><p>ガチャで同じ駒を引くと、強化に使えるソウルが貯まります。</p><button class="goldKey" id="trainSummon">無料ガチャへ</button></div>`;

@@ -159,22 +159,20 @@
 
   function landscape(g,field,bridge,w,h,mid,river,bridges){
     const sw=field.naturalWidth,sh=field.naturalHeight;
-    const north=Math.round(sh*.473),south=Math.round(sh*.527);
+    // The cut lines run along the inner stones. The playable river and
+    // bridge intervals are always taken from the simulation.
+    const north=Math.round(sh*.483),south=Math.round(sh*.525);
     g.save();
-    g.filter='saturate(.78) brightness(.83)';
+    g.filter='saturate(.84) brightness(.95)';
     g.drawImage(field,0,0,sw,north,0,0,w,mid-river);
     g.drawImage(field,0,north,sw,south-north,0,mid-river,w,river*2);
     g.drawImage(field,0,south,sw,sh-south,0,mid+river,w,h-mid-river);
     g.filter='none';
-    const shade=g.createLinearGradient(0,0,0,h);
-    shade.addColorStop(0,'#230e21a8');shade.addColorStop(.25,'#2d1f293e');
-    shade.addColorStop(.50,'#11243722');shade.addColorStop(.78,'#0a21433e');shade.addColorStop(1,'#03102da8');
-    g.fillStyle=shade;g.fillRect(0,0,w,h);
-    const vignette=g.createLinearGradient(0,0,w,0);
-    vignette.addColorStop(0,'#07102788');vignette.addColorStop(.21,'#17203800');
-    vignette.addColorStop(.79,'#17203800');vignette.addColorStop(1,'#07102788');
-    g.fillStyle=vignette;g.fillRect(0,0,w,h);
-    g.filter='brightness(.68) saturate(.51)';
+    const sundial=g.createLinearGradient(0,0,0,h);
+    sundial.addColorStop(0,'#7436282e');sundial.addColorStop(.42,'#59331c09');
+    sundial.addColorStop(.52,'#04224b00');sundial.addColorStop(1,'#00307440');
+    g.fillStyle=sundial;g.fillRect(0,0,w,h);
+    g.filter='brightness(1.18) saturate(.89)';
     g.shadowColor='#051321dd';g.shadowBlur=7;g.shadowOffsetY=4;
     for(const [a,b] of bridges){
       const span=b-a;

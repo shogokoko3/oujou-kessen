@@ -159,7 +159,12 @@ function contour(outline,w,h){
   }
   p.closePath();return p;
 }
+// The second file is the helmeted lancer at the left of the same miniature.
+// Paint greaves behind his coat before isolating the arm and polearm.
+const fileGuard='5 28 8 14 10 14 14 27 11 32 11 42 15 37 21 38 25 44 23 51 29 53 31 61 23 64 24 76 7 76 7 62 4 54 8 49 8 32';
+const fileRig=[-1,'stab',[48,80,31,64],'lance 23 62 0 4 28 0 38 19 31 31 27 53 36 57 32 70 10 73'];
 function extract(img,key,member,index){
+  const guard=member===fileGuard;
   const width=img.naturalWidth>>1,height=img.naturalHeight;
   const points=member?.split(' ').map(Number);
   const x=points?points.filter((_,i)=>!(i%2)):[0,100];
@@ -176,7 +181,31 @@ function extract(img,key,member,index){
   g.globalCompositeOperation='source-atop';
   g.drawImage(img,width,0,width,height,0,0,width,height);
   g.restore();
-  const [side,style,feet,...segments]=(index&&partner[key])||poses[key],bones=[];
+  if(guard){
+    g.save();g.globalCompositeOperation='destination-over';
+    g.drawImage(img,width*.302,height*.792,width*.45,height*.208,w*.19,h*.628,w*.68,h*.37);
+    g.restore();
+    // Keep the shaft continuous above the grip, trimming the foreground sword.
+    g.save();g.globalCompositeOperation='destination-out';
+    g.beginPath();g.moveTo(0,h*.664);g.lineTo(.78*w,h*.77);g.lineTo(.73*w,h);g.lineTo(0,h);g.fill();
+    g.restore();
+    g.save();g.globalCompositeOperation='destination-over';
+    g.drawImage(img,width*.302,height*.792,width*.45,height*.208,w*.19,h*.64,w*.68,h*.36);
+    g.restore();
+  }
+  // Tint the woven red cloth once, before cutting the mantle and the joints.
+  // Leave brass, bone, skin shadows and translucent edges untouched.
+  if(key==='skeletons'&&index===0){
+    const pixels=g.getImageData(0,0,w,h),d=pixels.data;
+    for(let p=0;p<d.length;p+=4){
+      const r=d[p],green=d[p+1],blue=d[p+2];
+      if(!d[p+3]||r<=green*1.37||r<=blue*1.28||green>blue*1.55+14)continue;
+      const sat=r-Math.min(blue,green);
+      d[p]=r-.84*sat;d[p+1]=green+.52*sat;d[p+2]=r+.24*sat;
+    }
+    g.putImageData(pixels,0,0);
+  }
+  const [side,style,feet,...segments]=guard?fileRig:(index&&partner[key])||poses[key],bones=[];
   function hinge(name,cx,cy,outline){
     const path=contour(outline,w,h);
     const X=outline.filter((_,i)=>!(i%2)),Y=outline.filter((_,i)=>i%2);
@@ -203,7 +232,7 @@ function extract(img,key,member,index){
     hinge('legL',near,top,[0,top+4,near,top-5,mid,top+4,mid,100,0,100]);
     hinge('legR',far,top,[mid,top+4,far,top-5,100,top+4,100,100,mid,100]);
   }
-  return {body:freeze(body),w,h,side,style,bones,backPaw:key==='tigers'&&index===1};
+  return {body:freeze(body),w,h,side,style,bones,guard,duelist:key==='knight',backPaw:key==='tigers'&&index===1};
 }
 // Explicit crops for slivers from adjoining sculptures. Values are shared
 // with the gallery's CSS clip-paths at native coordinates.
@@ -238,6 +267,7 @@ function prepare(key){
   const job=img.decode().then(()=>{
     if(!active.has(key))return;
     const variants=members[key]||[null];
+    if(key==='skeletons'){cache.set(key,[variants[0],fileGuard].flatMap(member=>[0,1].map(team=>extract(img,key,member,team))));return}
     cache.set(key,variants.map((part,i)=>extract(img,key,part,i)));
   }).catch(()=>{}).finally(()=>waiting.delete(key));
   waiting.set(key,job);return job;
@@ -275,6 +305,7 @@ function get(e){
     if(poses[e.key]&&!active.has(e.key)){active.add(e.key);prepare(e.key)}
     return null;
   }
+  if(e.key==='skeletons')return a[(e.team===1?1:0)+((e.formationIndex||0)%3?2:0)];
   return a[(e.formationIndex||0)%a.length];
 }
 
@@ -282,25 +313,34 @@ function get(e){
 // the artwork. Windup, contact and return use the simulation's attack time.
 const weights={blade:.28,stab:.21,smash:.37,mount:.14,flight:.16,beast:.17,gun:.19,brass:.23,quake:.25,
  cast:.22,bow:.13,throw:.31,float:.14,tide:.21,lunge:.25,root:.09,rock:.22,throne:.08,hound:.18};
-function pose(g,rig,x,y,size,flip,t,state,brace,hit,rest,isCrowd=false,fall=0,mask=false){
+function pose(g,rig,x,y,size,flip,t,state,brace,hit,rest,isCrowd=false,fall=0,mask=false,turn=0,heading=null,rank=0,hips=hit,heel=hit){
   const {w,h,body,bones,side,style}=rig;
   const tower=style==='tower',spell=style==='spell',staticBase=tower||spell||style==='throne';
   const air=style==='flight'||style==='float'||style==='tide';
-  const pace=staticBase?0:(state?.pace||0)*(1-.9*brace)*(1-hit*.74),phase=state?.stride||0;
+  const pace=staticBase?0:(state?.pace||0)*(1-.9*brace)*(1-hit*.74),phase=(state?.stride||0)+rank*2.2;
   const travel=state?.travelFacing??state?.facing??0;
   const step=Math.sin(phase)*pace,beat=Math.sin(t*(style==='hound'?5.7:3.5));
   const span=style==='mount'?1.35:style==='smash'?.72:1;
   const strength=(weights[style]||.1),kick=hit-.65*brace-.24*rest;
-  const lean=side*(strength*kick+step*.024+beat*.009);
+  const torso=rig.duelist?(.26*hips-.16*brace+.045*step-.078*rest):0;
+  const lean=side*(strength*kick+step*.024+beat*.009+torso);
   const scale=size/Math.max(w,h);
-  const tilt=staticBase?0:lean*.56+side*fall*.59;
-  const advance=side*(style==='gun'||style==='bow'?-.05*hit:.045*kick);
+  // Pitch into the planting foot and rotate the shoulder about the loaded hip.
+  const vertical=Math.sin(travel),horizontal=Math.cos(travel)*flip;
+  const yaw=staticBase?0:Math.sin(travel)*pace*(air?.145:.068);
+  const load=pace*(.5-.5*Math.cos(phase*2));
+  const tilt=staticBase?0:lean*.58+side*fall*.59+side*yaw+horizontal*.042*pace+side*turn*.11+rank*.082*(1-hit);
+  const lunge=heading==null?0:Math.sin(heading)*(.063*hit-.03*brace);
+  const plant=rig.duelist?side*(.058*hips-.029*brace):0;
+  const advance=plant+side*(style==='gun'||style==='bow'?-.05*hit:.045*kick);
   const rise=staticBase?0:air?.033*Math.sin(t*3.6+phase*.19):pace*(1-Math.cos(phase*2))*.012*span;
   g.save();g.translate(x,y);g.scale(scale*flip,scale);
   // Trilinear sampling keeps etched edges stable at phone size.
   if(scale<.6)g.imageSmoothingQuality='medium';
-  if(!staticBase)g.translate(w*advance,h*(.024*brace-.013*hit+.005*beat-rise+fall*.16));
-  g.rotate(tilt);g.translate(-w*.5,-h*(spell?.68:.895));
+  if(!staticBase)g.translate(w*(advance+.026*horizontal*pace+.013*step),h*(.024*brace-.013*hit+.005*beat-rise+fall*.16+.026*turn+lunge));
+  g.rotate(tilt);
+  if(turn)g.transform(1-.24*turn,0,side*.063*turn,1,0,0);
+  g.translate(-w*.5,-h*(spell?.68:.895));
   // The front tiger obscures its partner's rear leg in the original group.
   // Articulate the exposed hind paw again behind the hip, out of phase.
   if(!mask&&rig.backPaw){
@@ -320,16 +360,33 @@ function pose(g,rig,x,y,size,flip,t,state,brace,hit,rest,isCrowd=false,fall=0,ma
         const s=name==='legL'?1:-1;
         const along=(state?.travelFacing==null?side:Math.cos(travel)*flip);
         const toe=s*Math.sin(phase)*pace,lift=Math.max(0,s*Math.cos(phase))*pace;
-        rot=-tilt*.78+toe*along*.143*span;
-        dx=toe*along*.03*span-advance*.44;
-        dy=-lift*.04-rise*-.55+toe*.028*Math.sin(travel)-.012*brace;
+        rot=-tilt*.90+toe*along*.126*span+s*(.053*load+.035*turn);
+        dx=toe*along*.041*span-advance*.44+.023*s*lift-.017*horizontal*pace;
+        dy=-lift*.054+rise*.66+toe*.042*vertical-.012*brace-.48*lunge;
+        if(rig.duelist){
+          // Ease the wide sculpt into a travelling stance. The planted shoe
+          // stays behind the leading shoulder until the hips have recovered.
+          const frontFoot=s===-side;
+          const close=.048*(1-Math.max(heel,pace*.45));
+          dx+=s*close-plant*.62+(frontFoot?side*.043*heel:side*.018*rest);
+          rot-=s*(.138*(1-heel)-.095*brace);
+          dy+=frontFoot?-.016*brace:-.027*hips-.018*rest;
+        }
         break;
       }
-      case 'cut':rot=side*(.35*hit-.27*brace-.06*rest+step*.085);dx=side*kick*.05;break;
+      case 'cut':rot=side*(.57*hit-.4*brace-.11*rest+step*.085);dx=side*kick*.072;dy=.042*hit-.045*brace;
+        if(rig.duelist){
+          rot+=side*(.23*hit-.12*brace-.19*pace-.095*rest);
+          dx+=side*(.039*hit-.04*brace);
+          dy+=.034*hit+.025*pace-.025*brace;
+        }
+        break;
       case 'heave':rot=side*(.22*hit-.12*brace+.04*step);dy=.07*hit-.046*brace;break;
       case 'club':rot=side*(.22*hit-.17*brace+.045*step);dy=.048*hit-.031*brace;break;
       case 'counter':rot=side*(.18*brace-.23*hit+.03*rest-step*.052);dy=-.034*hit;break;
-      case 'jab':case 'lance':dx=side*(hit*.094-.046*brace);rot=side*(step*.072-.15*brace+.073*hit);break;
+      case 'jab':case 'lance':dx=side*(hit*.094-.046*brace);rot=side*(step*.072-.19*brace+.096*hit+rank*.32*(1-hit));
+        if(rig.guard){rot+=side*(.25+.76*hit-.19*brace+.13*step);dy+=.065*hit}
+        break;
       case 'bow':rot=side*(step*.054-.09*brace+.045*hit);dx=side*(brace*.026-hit*.032);break;
       case 'draw':dx=side*(-brace*.064+hit*.035);dy=-.021*brace;rot=side*(.08*brace-.17*hit);break;
       case 'guard':dx=side*(.021*brace-.027*hit);rot=side*(-.12*brace+.035*step);break;
@@ -358,6 +415,17 @@ function pose(g,rig,x,y,size,flip,t,state,brace,hit,rest,isCrowd=false,fall=0,ma
       case 'rise':case 'rift':dy=.26*brace;dx=side*.10*hit;rot=-.14*brace;break;
       case 'glint':rot=.12*brace-.13*hit;dx=.08*kick;break;
     }
+    if(!staticBase&&name!=='legL'&&name!=='legR'){
+      const hand=u<w*.5?-1:1;
+      const backswing=Math.sin(phase-.44)*pace;
+      rot-=backswing*hand*(style==='smash'?.029:style==='mount'?.042:.065);
+      dx+=hand*.021*turn-.012*step;
+      dy+=hand*.014*backswing+vertical*.012*load;
+      if(heading!=null&&/^(cut|club|counter|lance|paw|punch|staff|jab|heave|bow|flail)$/.test(name)){
+        rot+=side*Math.sin(heading)*(.16*hit-.07*brace);
+        dy+=lunge*.42;
+      }
+    }
     if(isCrowd&&!mask&&Math.abs(rot)<.007&&Math.abs(dx)+Math.abs(dy)<.004){g.drawImage(layer,l,top);continue}
     g.save();g.translate(u+dx*w,v+dy*h);g.rotate(rot);
     if(a<1)g.globalAlpha*=clamp(a);
@@ -366,26 +434,105 @@ function pose(g,rig,x,y,size,flip,t,state,brace,hit,rest,isCrowd=false,fall=0,ma
   g.restore();
 }
 const phases=new WeakMap();
+// Shared ground trim. Do not stroke the same two curves for every member
+// of a platoon on every frame. Round to 1/4 world pixel and raster at 4x.
+const trimCache=new Map();
+function trimFor(team,w,packed){
+  const q=Math.round(w*4),key=(q<<2)|(team?2:0)|(packed?1:0);
+  let tex=trimCache.get(key);
+  if(!tex){
+    const out=surface(q*2+24,Math.ceil(q*.32)+22),p=out.getContext('2d');
+    p.scale(4,4);p.translate(q*.25+3,2);
+    p.beginPath();p.ellipse(0,0,q*.25,q*.08,0,.04,Math.PI-.04);
+    p.lineWidth=packed?3:4;p.strokeStyle='#10213dd9';p.stroke();
+    p.lineWidth=packed?1.8:2.45;p.strokeStyle=team?'#ff7358':'#54eaff';p.stroke();
+    tex=freeze(out);trimCache.set(key,tex);
+  }
+  return tex;
+}
+function fordWake(g,e,width,depth,time,stop){
+  const t=stop?0:time,pace=stop?0:e.motionState?.pace||0;
+  const swell=stop?0:e.motionState?.stride||0;
+  const radius=Math.min(width*.55,e.r*1.45),w=radius*(1.16+.18*Math.cos(swell));
+  const ripple=g.createRadialGradient(0,0,0,0,0,w*1.38);
+  ripple.addColorStop(0,'#093a54d9');ripple.addColorStop(.52,'#1684a6d2');
+  ripple.addColorStop(.68,'#c2fcffea');ripple.addColorStop(.76,'#60d8e9b5');ripple.addColorStop(1,'#36acca00');
+  g.save();g.globalAlpha*=depth;
+  g.save();g.scale(1,.34);g.fillStyle=ripple;g.fillRect(-w*1.4,-w*1.4,w*2.8,w*2.8);g.restore();
+  // Two independent splashes follow the phases of the feet. Eject spray
+  // outwards and return it to the surface, even when the unit is turning.
+  for(let i=0;i<16;i++){
+    const side=i%2?1:-1,u=(t*2.21+i*.384+e.id*.68)%1;
+    const footForce=.5+.5*side*Math.sin(swell);
+    const dx=side*w*(.56+u*.95+.08*Math.sin(i*1.85));
+    const dy=w*(.15*Math.cos(i*2.1)-u*(1-u)*pace*(.7+2.3*footForce))+.6;
+    g.fillStyle=i%3?'#ddfffa':'#78e6ff';
+    g.beginPath();g.ellipse(dx,dy,1.52-u,Math.max(.34,(1.7-u)*pace*footForce),side*.54,0,Math.PI*2);g.fill();
+  }
+  g.restore();
+}
 function paint(g,e,cue,flip,width,height,time,reduced,layer,packed,fall){
   const rig=get(e);if(!rig)return false;
   if(layer!=='body'&&layer!=='weapon')return true;
   const still=reduced||e.asleep||time<e.stunUntil,prev=phases.get(e);
   const now=still?(prev?.time??0):time;
-  if(!still&&layer==='body')phases.set(e,{time});
+  const direction=flip||1;
+  const changed=prev&&direction!==prev.direction;
+  const pivotAt=changed?time:prev?.pivotAt??-1;
+  if(!still&&layer==='body')phases.set(e,{time,direction,pivotAt});
+  const pivotSpan=rig.style==='smash'?.32:rig.style==='mount'?.21:.173;
+  const bank=still?0:Math.max(1-smooth((time-pivotAt)/pivotSpan),
+    e.motionState?.leading?smooth((time-e.motionState.pivotAt)/(.48*e.motionState.pivotSpan)):0);
   const age=now-(e.attackPose?.at??-5),ready=cue?.progress||0;
-  const resp=rig.style==='smash'?.44:rig.style==='gun'?.36:.285;
+  const resp=rig.style==='smash'?.44:rig.style==='gun'?.36:rig.style==='blade'?.385:.316;
   const active=!still&&age>=0&&age<resp;
   const wind=still?0:smooth(ready/.78)*(1-smooth((ready-.79)/.21));
   const follow=still?0:Math.max(smooth((ready-.78)/.22),active?1-smooth(age/resp):0);
   const settle=active?Math.sin(Math.PI*clamp((age/resp-.49)*1.96)):0;
   let facing=rig.side*(flip||1);
   if(e.isStruct)facing=1;
-  const spread=members[e.key]?(e.key==='skeletons'?1.06:.96):1;
+  const spread=e.key==='skeletons'?(rig.guard?(packed?.97:1.08):(packed?.8:.97)):members[e.key]?(packed?.92:1.02):1;
   const extent=Math.max(width,height)*spread*(e.isStruct?1.12:1.07);
   const tick=still?0:now+(e.id%17)*.081;
-  if(e.flash>.025&&!reduced&&layer==='body'){g.save();g.globalAlpha*=.83}
-  pose(g,rig,0,e.air?-3:0,extent,facing,tick,still?null:e.motionState,wind,follow,settle,packed,fall,layer==='weapon');
+  const ford=fordDepth(e);
+  if(!e.isStruct&&layer==='body'&&ford<.1){
+    // A cast shadow with an enamel lip anchored to the same ground point
+    // as the health bar. Keep clear of nearby miniature feet.
+    const w=Math.min(e.r*1.04,extent*.33);
+    g.save();g.globalAlpha*=packed?.88:.96;
+    const trim=trimFor(e.team,w,packed);
+    g.drawImage(trim,-trim.width*.125,-1,trim.width*.25,trim.height*.25);
+    g.restore();
+  }
+  if(ford){
+    g.save();
+    g.beginPath();g.rect(-extent,-extent*2,extent*2,extent*(2.14-.17*ford));g.clip();
+    g.translate(0,extent*ford*.218);
+  }
+  if(e.flash>.025&&!reduced&&layer==='body'){g.save();g.globalAlpha*=.86}
+  // Stagger release along the chain so a strike is not followed by a snap.
+  const hips=rig.duelist&&!still?Math.max(smooth((ready-.815)/.185),age>=0?1-smooth((age-.049)/.394):0):follow;
+  const heel=rig.duelist&&!still?Math.max(smooth((ready-.68)/.32),age>=0?1-smooth((age-.112)/.398):0):follow;
+  const heading=cue?.angle??(active?e.attackPose.angle:null);
+  const rank=e.key==='skeletons'?(((e.formationIndex||0)*7%5)-2)*.5:0;
+  const contact=e.contactPose,dt=now-(contact?.at??-1);
+  const react=!still&&!e.isStruct&&dt>=0&&dt<contact?.duration
+    ? Math.min(1.1,contact.weight)*smooth(dt/.045)*(1-smooth((dt-.045)/(contact.duration-.045))):0;
+  const close=!e.isStruct&&!e.proj&&heading!=null&&/^(blade|stab|beast|mount|smash|lunge|hound)$/.test(rig.style);
+  const drive=close?Math.min(6.8,e.r*.55)*(follow-wind*.54-settle*.14):0;
+  g.save();
+  if(react){
+    g.translate(react*contact.x*3,react*(contact.y*3-1.3));
+    g.rotate(react*(contact.x*.2+(contact.cut?.072:.03)*direction));
+  }
+  if(drive)g.translate(Math.cos(heading)*drive,Math.sin(heading)*drive);
+  pose(g,rig,0,e.air?-3:0,extent,facing,tick,still?null:e.motionState,wind,follow,settle,packed,fall,layer==='weapon',e.isStruct?0:bank,heading,rank,hips,heel);
+  g.restore();
   if(e.flash>.025&&!reduced&&layer==='body')g.restore();
+  if(ford){
+    g.restore();
+    if(layer==='body')fordWake(g,e,extent,ford,time,still);
+  }
   return true;
 }
 function spell(g,f,reduce){

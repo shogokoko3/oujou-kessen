@@ -48,17 +48,17 @@ function animateCardExample(key){
     const far=c.type==='spell'?36:Math.min(58,(c.stats?.range||20)*.5+28);
     const trainingTarget={stunUntil:200,trainingTarget:true,spawnUntil:0};
     if(c.stats?.buildingsOnly){
-      addStruct(1,'tower',226,320,lv);
+      addStruct(1,'tower',226,188,lv);
       G.ents[0].stunUntil=200;
     }else if(!support){
-      const enemy=spawnUnit(1,'knight',230,350-far,lv,trainingTarget);
+      const enemy=spawnUnit(1,'knight',230,218-far,lv,trainingTarget);
       if(c.stats?.sleep||c.stats?.summon||c.type==='building')enemy.stunUntil=1.9;
     }else{
-      const ally=spawnUnit(0,'knight',185,385,lv,{spawnUntil:0});
+      const ally=spawnUnit(0,'knight',185,253,lv,{spawnUntil:0});
       ally.hp*=.48;ally.trainingAlly=true;
-      spawnUnit(1,'knight',220,285,lv,trainingTarget);
+      spawnUnit(1,'knight',220,153,lv,trainingTarget);
     }
-    if(c.type!=='spell')deploy(0,key,171,350+far*.72);
+    if(c.type!=='spell')deploy(0,key,171,218+far*.72);
     if(c.stats?.summon||c.stats?.manaGen){
       const building=G.ents.find(e=>e.key===key);
       if(building)building.sumT=building.manaT=1.85;
@@ -77,13 +77,13 @@ function animateCardExample(key){
       while(G.t<end-.00001){
         if(c.type==='spell'&&!G.sampleCast&&G.t>=.43){
           const target=G.ents.find(e=>e.team===(c.healSpell||c.haste||c.ward||c.portal?0:1));
-          deploy(0,key,target?.x??196,target?.y??350);G.sampleCast=true;
+          deploy(0,key,target?.x??196,target?.y??218);G.sampleCast=true;
         }
         step(Math.min(1/30,end-G.t));
       }
       draw();
       // Leave space above the defender for crests, wings and the life bar.
-      brush.drawImage(cv,46*DPR,218*DPR,308*DPR,222*DPR,0,0,surface.width,surface.height);
+      brush.drawImage(cv,46*DPR,86*DPR,308*DPR,222*DPR,0,0,surface.width,surface.height);
       if(c.seal)setText('sampleHint',G.sampleCast?'次のロード技　0マナ':'ロード技の消費を解除');
       serial=nextId;prev=now;exposed=true;
     }finally{G=live;nextId=liveId;}

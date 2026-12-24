@@ -553,8 +553,9 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <link rel="stylesheet" href="royal/regalia.css?v=122">
 <script src="royal/heraldry.js?v=122"></script>
 <link rel="stylesheet" href="royal/pieces.css?v=131">
+<link rel="stylesheet" href="royal/atelier.css?v=133">
 <script src="royal/pieces.js?v=131"></script>
-<script src="royal/field-figures.js?v=132"></script>
+<script src="royal/field-figures.js?v=133"></script>
 </head>
 <body>
 <section id="titleGate" aria-labelledby="titleIdentity">
@@ -675,7 +676,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <script src="combat-animation.js?v=125"></script>
 <script src="combat-body.js?v=49"></script>
 <script src="combat-ballistics.js?v=124"></script>
-<script src="court-battle.js?v=124"></script>
+<script src="court-battle.js?v=133"></script>
 <script src="battle-materials.js?impact=2&v=125"></script>
 <script src="combat-spells.js?v=5"></script>
 <script src="combat-magic.js?v=54"></script>
@@ -1587,11 +1588,30 @@ function walkingFacing(e){
   return G.t-(pose?.turnAt??-1)<.070?-flip:flip;
 }
 function hitOffset(target){return -Math.min(15,target.r*.7);}
+// Keep world coordinates for targeting and slowing. Soldiers walking on a
+// bridge don't inherit a file offset that carries their feet over the edge.
+function fordDepth(e){
+  if(e.air||e.water||e.jump||e.isStruct||Math.abs(e.y-MID)>RIVER+5)return 0;
+  const [left,right]=BRIDGES[e.x<W*.5?0:1];
+  const gap=Math.max(left-e.x,e.x-right);
+  return clamp((RIVER+4-Math.abs(e.y-MID))/10,0,1)*clamp((gap-1)/7,0,1);
+}
 function battleX(e){
   // Spread overlapping silhouettes while collision, footprints and HP stay on the board coordinates.
   const formation=e.key==='spirit'||e.key==='skel1'||(CARDS[e.key]?.count??0)>=2;
   const lean=e.isStruct?0:formation?clamp(e.r*.74+5.5,9,13.8):clamp(e.r*.35+2.3,4.2,7.3);
-  return clamp(e.x+clamp(e.motionState?.offsetX||0,-lean,lean),8,W-8);
+  const span=e.key==='skeletons'?16:lean;
+  let x=e.x+clamp((e.motionState?.offsetX||0)+(e.motionState?.rankX||0),-span,span);
+  if(!e.air&&!e.water&&!e.jump&&!e.isStruct&&Math.abs(e.y-MID)<RIVER+29){
+    const w=clamp((RIVER+29-Math.abs(e.y-MID))/24,0,1);
+    const [l,r]=BRIDGES[e.x<W/2?0:1];
+    const edge=Math.max(l-e.x,e.x-r);
+    const tread=clamp(e.x+(x-e.x)*.5,l+3,r-3);
+    // Smoothly transition to the shallows when the actual route is a ford.
+    const spill=clamp((edge-1)/7,0,1);
+    x+=w*w*(3-2*w)*(tread+(e.x-tread)*spill-x);
+  }
+  return clamp(x,8,W-8);
 }
 
 const projectileSpeed={lob:290,javelin:360,ray:535,needle:485,flame:340,fan:350,ripple:320,orb:360,orbit:360,spiral:360};
@@ -2306,6 +2326,18 @@ function updateMotion(e,dt,actualX=e.walkX||0,actualY=e.walkY||0){
   }
   pose.spaceSpeed=(pose.spaceSpeed??0)+(targetSpeed-(pose.spaceSpeed??0))*(1-Math.exp(-dt*22));
   pose.offsetX=clamp(before+pose.spaceSpeed*dt,-slotLimit,slotLimit);
+  // Interleave the two files just within each soldier's footprint. Both
+  // the ground marker and health rail inherit the visual displacement.
+  if(e.key==='skeletons'){
+    const i=e.formationIndex||0,theta=i*Math.PI/8;
+    const stagger=[-15,6,-18,4,-16,2,-13,6,-17,3,-16,5,-8,-14,3,-16][i%16];
+    const gather=e.aimTarget?.alive ? .48:1;
+    const crossing=clamp((RIVER+27-Math.abs(e.y-MID))/21,0,1);
+    const lead=(i%5-2)*1.8+Math.cos(i*2.6+(pose.stride||0)*.46)*pose.pace*1.4;
+    const settle=1-Math.exp(-dt*11);
+    pose.rankX=(pose.rankX||0)+(Math.cos(theta)*stagger*gather-(pose.rankX||0))*settle;
+    pose.crowdY=(pose.crowdY||0)+((Math.sin(theta)*stagger+lead)*gather*(1-.69*crossing)+crossing*((i*7%5)-2)*3.1-(pose.crowdY||0))*settle;
+  }
   const speed=moving&&dt>0?travel/dt:0;
   const pace=Math.min(1,speed/Math.max(18,e.speed*MOVE_SPEED_SCALE));
   const paceResponse=1-Math.exp(-dt*(moving?18:14));
@@ -2478,11 +2510,13 @@ function paintUnitHealth(units,reserved){
   // The near side reads below the soles, the far side above the helmet.
   // Search a short rail around that anchor, never a long column down the lane.
   const bars=reserved.filter(r=>r.fort), ink=reserved.filter(r=>r.actorId!==undefined);
+  const pocket=boardLabelFont>=15;
   const bounds=units.map(e=>{
     const img=battleArt(e.key,e);
     const [w,h]=img?.naturalWidth?spriteSize(e,img):[e.r*2.6,e.r*2.7];
     const exit=fortExit(e,h);
-    const x=battleX(e)+(exit?.x??0),top=e.y+(exit?.y??0)+(img?.naturalWidth?spriteBaseY(e,h,img):-h*.89);
+    const x=battleX(e)+(exit?.x??0),top=e.y+(e.motionState?.crowdY||0)+(exit?.y??0)+(e.key==='skeletons'?-16:img?.naturalWidth?spriteBaseY(e,h,img):-h*.89);
+    if(e.key==='skeletons')return {e,x,top,y:top+8,w:11,h:13,exit};
     return {e,x,top,y:top+h*.47,w:w*.71,h:h*.84,exit};
   });
   // Damaged squad members get first choice of the clear space near their own feet.
@@ -2492,20 +2526,20 @@ function paintUnitHealth(units,reserved){
     const close=bounds.filter(b=>b!==own&&Math.abs(x-b.x)<49&&Math.abs(b.e.y-e.y)<72);
     const pack=close.length>=3;
     const small=pack&&e.r<=7;
-    const wide=clamp(e.r*(pack?1.13:1.62),small?8:pack?9:14,pack?20:29);
-    const height=pack?3.9:close.length?4.6:5.5;
+    const wide=clamp(e.r*(pack?1.13:1.62),small?(pocket?11:8):pack?(pocket?13:9):14,pack?20:29);
+    const height=pocket?(pack?5.45:6.25):pack?3.9:close.length?4.6:5.5;
     const far=e.team===1;
-    const crown=top-(small?1:4)-height,feet=e.y+(own.exit?.y??0)+(small?2:Math.max(5,e.r*.49));
+    const crown=top-(small?1:4)-height,feet=e.y+(e.motionState?.crowdY||0)+(own.exit?.y??0)+(small?2:Math.max(5,e.r*.49));
     const anchor=far?crown:feet,alternative=far?feet:crown;
     const away=far?-1:1;
     let best=1e5,center=x,y=anchor;
-    const dx=Math.min(8,wide*.56);
+    const dx=small?(pocket?5:3.5):Math.min(8,wide*.56);
     const offsets=close.length?[0,-dx,dx,-dx*1.32,dx*1.32]:[0];
     // An opposing unit can stand directly behind a melee attacker. Keep
     // the bar on the far side of that clash instead of across either torso.
-    const rises=small?[0,4,8]:[0,5,10,-3,15];
+    const rises=pocket?[0,6.6,13.2,-3]:small?[0,4.6,8.8]:[0,5,10,-3,15];
     const rail=healthRails.get(e)??{side:away};
-    const probes=[[anchor,away,0],[alternative,-away,small?10:24]];
+    const probes=small?[[anchor,away,0],[alternative,-away,36]]:[[anchor,away,0],[alternative,-away,24]];
     // Keep the current rail through brief overlaps. Only an obstruction
     // that persists across several frames can move it to the other side.
     let keep,chosen=away;
@@ -2543,9 +2577,21 @@ function paintUnitHealth(units,reserved){
     const alpha=ctx.globalAlpha;
     const contact=G.t-(e.contactPose?.at??-2);
     const full=e.hp>=e.maxHp*.996;
-    ctx.globalAlpha*=best>=48?(full?.22:.62):small&&full?.54:pack&&full?.84:1;
-    const color=far?'#ff735e':'#59eeff';
+    ctx.globalAlpha*=best>=48?(full?.46:.82):small&&full?.78:pack&&full?.84:1;
+    const color=far?(pocket?'#ff786b':'#ff735e'):(pocket?'#80edff':'#59eeff');
+    // The small board can be just 0.53 CSS pixels per world unit. Knock
+    // the spell bloom out behind each rail after the final effects pass.
+    if(pocket){
+      ctx.globalAlpha=alpha;
+      ctx.fillStyle='#050815';
+      ctx.fillRect(center-wide*.5-.86,y-.92,wide+1.72,height+1.84);
+    }
     const bar=drawHealthGauge(e,y,wide,height,color,center);
+    if(small&&best<48){
+      const tip=rail.side===-1?y+height:y;
+      ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(center-1.65,tip);
+      ctx.lineTo(center+1.65,tip);ctx.lineTo(x,tip-rail.side*2);ctx.fill();
+    }
     if(!reducedEffects&&contact<.16){
       ctx.globalAlpha=alpha*.82*(1-contact/.16);
       ctx.fillStyle='#fff1cf';
@@ -2664,7 +2710,7 @@ function restoreField(){
     CourtBattle.landscape(fieldCtx,terrainTexture,bridgeTexture,W,H,MID,RIVER,BRIDGES);
 }
 terrainTexture.onload=bridgeTexture.onload=restoreField;
-terrainTexture.src='court-field.webp';
+terrainTexture.src='royal/may-field.webp';
 bridgeTexture.src='court-bridge.webp';
 const individualArtKeys=[
   'archer', 'arkprincess', 'beamdrake', 'beauty', 'bigthunder', 'blackunit', 'blesstower', 'bomb',
@@ -2883,20 +2929,33 @@ function fortRuin(e,image,width,height,top){
   }
   ctx.restore();
 }
+// Pre-cut each keep once at native resolution. No redraw-time atlas clipping.
+const ramparts=new Map(),siegeAtlas=new Image();
+siegeAtlas.onload=()=>{
+  const size=siegeAtlas.naturalWidth/2;
+  for(const team of [0,1])for(const kind of ['core','tower']){
+    const pic=document.createElement('canvas');
+    pic.width=pic.height=size;
+    pic.getContext('2d').drawImage(siegeAtlas,kind==='core'?0:size,team?0:size,size,size,0,0,size,size);
+    pic.naturalWidth=size;
+    ramparts.set(kind+team,pic);
+  }
+};
+siegeAtlas.src='royal/may-forts.webp';
 function structureArt(e,frozen){
-  const core=e.kind==='core',image=royalFort(e);
-  const w=core?W:51,h=core?67:51,top=core?(e.team?5:H-72)-e.y:-36;
+  const core=e.kind==='core',image=ramparts.get(e.kind+e.team)||royalFort(e);
+  const w=core?81:63,h=w,top=core?(e.team?8:H-90)-e.y:-43;
   ctx.save();ctx.translate(battleX(e),e.y);
   if(!e.alive){fortRuin(e,image,w,h,top);ctx.restore();return;}
   if(image?.naturalWidth){
-    if(core)paintGroundShadow(0,top+h-10,W*.89,22,.94);
-    paintGroundShadow(1,top+h-6,core?88:33,core?18:13,.99);
+    paintGroundShadow(5,top+h-9,core?49:32,core?14:11,.95);
     ctx.save();
     if(frozen)ctx.filter='saturate(.48) sepia(.19) hue-rotate(143deg) brightness(1.17)';
     else if(e.flash>0)ctx.filter='brightness(1.36)';
+    ctx.imageSmoothingQuality='high';
     ctx.drawImage(image,-w/2,top,w,h);
     ctx.restore();
-    const lens=top+h*(core?.29:.24),radius=(core?24:17)*(1+(reducedEffects?0:.10*Math.sin(G.t*2.32+e.id)));
+    const lens=top+h*(core?.63:.24),radius=(core?12:17)*(1+(reducedEffects?0:.14*Math.sin(G.t*2.32+e.id)));
     const light=ctx.createRadialGradient(0,lens,.3,0,lens,radius);
     light.addColorStop(0,'#ffffefd0');
     light.addColorStop(.21,e.team?'#ff594ca0':'#45ceffab');
@@ -2909,7 +2968,7 @@ function structureArt(e,frozen){
 function fortHealth(e,frozen,reserved){
   const color=FORT_COLORS[e.team],width=e.kind==='core'?86:64;
   // The structure position is independent of weapon recoil, impact effects and nearby units.
-  const top=e.team===1?e.y-(e.kind==='core'?46:42):e.y+e.r*.8+3;
+  const top=e.kind==='core'?(e.team?3:H-12):e.y+(e.team?-49:17);
   ctx.save();
   // Keep the fortress anchored. Let a foreground actor occlude its bar
   // instead of painting a red stripe across the actor's face and hands.
@@ -2927,8 +2986,8 @@ function fortHealth(e,frozen,reserved){
   ctx.restore();
   reserved.push(bar);
   if(frozen||e.locked){
-    const font=Math.max(10,boardLabelFont-3);
-    const direction=bar.x<W/2?1:-1, labelX=bar.x+direction*(width/2+22);
+    const font=Math.max(12,boardLabelFont-2);
+    const direction=bar.x<W/2?1:-1, labelX=bar.x+direction*(width/2+31);
     const tagY=clamp(bar.y,font/2+8,H-font/2-8);
     fieldLabel(frozen?'凍結':'保護',labelX,tagY,{font,max:36,color:frozen?'#c7e9ff':'#fbdfa2'});
     reserved.push({x:labelX,y:tagY,w:42,h:font+4});
@@ -3578,6 +3637,54 @@ function breathHeight(target){
   const sprite=battleArt(target.key,target);
   return sprite?.naturalWidth?-spriteSize(target,sprite)[1]*.64:hitOffset(target);
 }
+// On the board the head of a missile stays on the simulated point. The
+// shaft, binding and fletching trail behind it, including on a turning shot.
+function fletchedShot(p){
+  const k=p.style?.key||p.src?.key;
+  if(k!=='spearimp'&&k!=='archer')return false;
+  const spear=k==='spearimp',length=spear?32:27,head=spear?11:7;
+  const blue=p.src?.team===0,angle=Math.atan2(p.ty-p.y,p.tx-p.x);
+  const t=p.visualProgress??.5;
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(angle);
+  ctx.scale(.8+.2*Math.sin(t*Math.PI),1);
+  const ink=blue?'#63edff':'#ff8b57';
+  const comet=ctx.createLinearGradient(-length-18,0,0,0);
+  comet.addColorStop(0,ink+'00');comet.addColorStop(.65,ink+'5b');comet.addColorStop(1,'#fffbd6');
+  ctx.fillStyle=comet;
+  ctx.beginPath();ctx.moveTo(-length-18,0);ctx.lineTo(-head,3);ctx.lineTo(1,0);ctx.lineTo(-head,-3);ctx.fill();
+  ctx.fillStyle='#38191a';ctx.fillRect(-length,-1.15,length-3,2.3);
+  ctx.fillStyle=spear?'#ffd487':'#fce4b6';ctx.fillRect(-length,-1,length-3,1);
+  for(const s of [-1,1]){
+    ctx.fillStyle=s<0?'#ffffff':blue?'#459fd5':'#bf532e';
+    ctx.strokeStyle='#25191a';ctx.lineWidth=.43;
+    ctx.beginPath();ctx.moveTo(1,0);ctx.lineTo(-head*.68,s*(spear?2.65:2.5));ctx.lineTo(-head,s*.89);ctx.lineTo(-head,0);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle=s<0?ink:blue?'#15509c':'#b12b18';
+    ctx.beginPath();ctx.moveTo(7-length,0);ctx.lineTo(2-length,3*s);ctx.lineTo(-length-3,3.6*s);ctx.lineTo(-length,0);ctx.closePath();ctx.fill();ctx.stroke();
+  }
+  ctx.fillStyle='#ffe59c';for(let j=0;j<3;j++)ctx.fillRect(-head-2*j,-1.65,1,3.3);
+  ctx.globalCompositeOperation='lighter';
+  const shine=ctx.createRadialGradient(0,0,0,0,0,7);
+  shine.addColorStop(0,'#fffbc8');shine.addColorStop(.29,ink+'ab');shine.addColorStop(1,ink+'00');
+  ctx.fillStyle=shine;ctx.fillRect(-7,-7,14,14);ctx.restore();return true;
+}
+function armorChips(e,hit,age){
+  if(!hit.source||age<0||age>.235||e.key==='skeletons'&&e.id%3!==0)return;
+  const t=age/.235,angle=Math.atan2(hit.y,hit.x),r=Math.min(16,e.r*(hit.cut?.68:hit.thrust?.92:.84));
+  const x=battleX(e)-hit.x*e.r*.51,y=e.y+(e.motionState?.crowdY||0)+hitOffset(e)-hit.y*e.r*.33;
+  ctx.save();ctx.translate(x,y);ctx.globalCompositeOperation='lighter';
+  ctx.globalAlpha*=(1-t)*(hit.thrust?.93:hit.heavy?.69:.54);
+  const flash=ctx.createRadialGradient(0,0,.1,0,0,r);
+  flash.addColorStop(0,'#fffbce');flash.addColorStop(.26,hit.thrust?'#85faffb8':hit.cut?'#a3bde3dc':'#ff9d37e0');flash.addColorStop(1,'#ff531000');
+  ctx.fillStyle=flash;ctx.fillRect(-r,-r,2*r,2*r);
+  for(let i=0;i<(hit.heavy?10:6);i++){
+    const a=angle+(i%2?1:-1)*(.42+(i*17+e.id)%9*.145);
+    const d=r*(.3+(i%4)*.55)*(1-(1-t)**3);
+    ctx.save();ctx.translate(d*Math.cos(a),d*Math.sin(a)+7*t*t);ctx.rotate(a+t*(i%3-1)*2.3);
+    ctx.fillStyle=i%2?'#fff7b2':hit.thrust?'#97ddff':hit.cut?'#a1c3ff':'#ffac42';
+    ctx.beginPath();ctx.moveTo(-4*(1-t),0);ctx.lineTo(1,-1);ctx.lineTo(3,0);ctx.lineTo(1,1);ctx.fill();ctx.restore();
+  }
+  ctx.restore();
+}
 function paintProjectile(p){
   if(p.launch){
     const remaining=Math.hypot(p.tx-p.x,p.ty-p.y);
@@ -3589,7 +3696,7 @@ function paintProjectile(p){
       y:p.y+(p.launch.y-p.originY)*(1-progress)+offset*progress,
       ty:p.ty+offset,originX:p.launch.x,originY:p.launch.y,visualProgress:progress};
   }
-  if(!reducedEffects&&RoyalArena.travel(ctx,p,G.t))return;
+  if(!reducedEffects&&(fletchedShot(p)||RoyalArena.travel(ctx,p,G.t)))return;
   if(!reducedEffects&&window.BattleMaterials?.paintProjectile(ctx,p,G.t))return;
   if(!reducedEffects&&(window.CombatBallistics?.paintProjectile(ctx,p,G.t)||window.CombatMagic?.paintProjectile(ctx,p,G.t)))return;
   const key=p.src?.key;
@@ -3950,7 +4057,7 @@ function draw(){
         if(front)ctx.globalAlpha*=.62;
       }
       if(!foregroundReceiver)unitArt(e,frozen,image,cue,crowded,covering);
-      if(!groupPose&&!foregroundReceiver&&!reducedEffects&&image?.naturalWidth&&crowded&&!spawning&&!frozen&&!e.air&&!e.water&&
+      if(!groupPose&&!foregroundReceiver&&!reducedEffects&&image?.naturalWidth&&crowded&&!spawning&&!frozen&&!e.air&&!e.water&&!FieldFigures.has(e.key)&&
          (e.motionState?.pace>.20||cue||attacking))visibleFeet.push({e,image,cue});
       const action=e.attackPose?.style.travel??cue?.style.travel;
       if(!groupPose&&!foregroundReceiver&&!reducedEffects&&image?.naturalWidth&&crowded&&!frozen&&!spawning&&!e.proj&&
@@ -4328,7 +4435,8 @@ function draw(){
         window.BattleMaterials?.gustSlip(ctx,e,battleX(e),G.t);
       const hit=e.contactPose;
       if(!hit||!e.alive||G.t-hit.at>.24||submerged(e))continue;
-      window.BattleMaterials?.contactGlint(ctx,hit,battleX(e)-hit.x*e.r*.55,e.y+hitOffset(e)-hit.y*e.r*.33,G.t-hit.at);
+      armorChips(e,hit,G.t-hit.at);
+      if(!hit.source||hit.heavy)window.BattleMaterials?.contactGlint(ctx,hit,battleX(e)-hit.x*e.r*.55,e.y+hitOffset(e)-hit.y*e.r*.33,G.t-hit.at);
     }
   }
   const aim=sel&&G.hover?placementState(sel,G.hover):null;
@@ -4788,7 +4896,7 @@ function pull(n,gate){
 }
 
 /* ---------- メニュー ---------- */
-const browseFilters={search:'',type:'',role:'',cost:'',owned:false,sort:'default'};
+const browseFilters={search:'',type:'',role:'',cost:'',owned:false,sort:'available'};
 const MENU_SCREENS={home:'ホーム',battle:'対戦',deck:'デッキ',gacha:'ガチャ',grow:'育成'};
 let menuTab='home',lastPull=null,lastSummonGate=null;
 const menuIcons={
@@ -4827,13 +4935,13 @@ function showMenu(tab){
   ov.classList.remove('matchSummary');
   ov.classList.add('appMenu');
   ov.dataset.screen=menuTab;
-  ov.innerHTML=`<header class="menuHead screenHead"><h1 id="screenTitle" tabindex="-1">${menuTab==='home'?'':crest(menuTab)}${menuTab==='battle'?'対戦準備':MENU_SCREENS[menuTab]}</h1>${walletHTML()}</header>
+  ov.innerHTML=`<header class="menuHead screenHead"><h1 id="screenTitle" tabindex="-1"><i class="emblem" data-art="${menuTab==='home'?'crown':menuTab}"></i>${menuTab==='home'?'王城決戦':menuTab==='battle'?'対戦準備':MENU_SCREENS[menuTab]}</h1>${walletHTML()}</header>
     <div id="tabBody"></div>`;
   actions.replaceChildren();
   ov.classList.remove('hidden');
   $('app').classList.toggle('atCourt',menuTab==='home');
   dock.hidden=false;
-  nav.innerHTML=Object.entries(MENU_SCREENS).map(([key,label])=>`<button type="button" data-tab="${key}" ${key===menuTab?'aria-current="page" class="on"':''}>${crest(key)}<span>${label}</span>${key==='grow'?'<small class="growBadge" hidden></small>':''}</button>`).join('');
+  nav.innerHTML=Object.entries(MENU_SCREENS).map(([key,label])=>`<button type="button" data-tab="${key}" ${key===menuTab?'aria-current="page" class="on"':''}><i class="emblem" data-art="${key}" aria-hidden="true"></i><span>${label}</span>${key==='grow'?'<small class="growBadge" hidden></small>':''}</button>`).join('');
   refreshGrowBadge();
   $('shareGameBtn').onclick=shareGame;
   const body=$('tabBody');
@@ -4911,7 +5019,7 @@ function tabBattle(el){
     const first=troops.filter(c=>c.type==='unit'&&!c.stats.air&&c.stats.range<64&&c.stats.dmg&&!c.stats.heal&&!c.stats.kamikaze).sort((a,b)=>b.stats.hp-a.stats.hp)[0];
     const cover=air.find(c=>c!==first&&c.type==='unit'&&c.stats.range>=64);
     const strategy=first&&cover?`${first.name}を先頭に、${cover.name}で空からの攻撃に備えよう。`:LORD_DECK_PLANS[deck.lord];
-    $('matchBrief').innerHTML=`<header><b>部隊の戦い方</b><span>対空 ${air.length}　攻城 ${siege.length}　スペル ${spells.length}</span></header>
+    $('matchBrief').innerHTML=`<header><b>戦術</b><span>攻城 ${siege.length}　スペル ${spells.length}</span></header><div class="airCrew">対空 ${air.length}　${air.map(c=>c.name).join('・')||'対空できる駒がありません'}</div>
       <p>${strategy}</p><small>${first&&cover?first.name+'を前に、'+cover.name+'で対空援護':LORD_DECK_PLANS[deck.lord]}</small>`;
     $('matchRoster').innerHTML=`<button type="button" class="chief" id="matchChief" aria-label="${lord.name}、ロードを変更">
       <img data-commander="${deck.lord}" src="royal/hero-${deck.lord}.webp?v=2" alt="">
@@ -4921,7 +5029,7 @@ function tabBattle(el){
     </button>`+lineup.map((key,index)=>{
       const card=CARDS[key],level=tournament?TOURN_LV[card.rarity]:P.cards[key]?.lv;
       const isLord=index===0,role=cardRole(card);
-      const body=lineupCardFace(card,level,{role,name:card.name,badge:isLord?'専用':''});
+      const body=lineupCardFace(card,level,{role,name:card.name,badge:card.stats?.buildingsOnly?'攻城':isLord?'専用':''});
       return `<button type="button" data-tier="${card.rarity}" class="matchPortrait${isLord?' matchLord':''}" data-match-card="${key}" aria-label="${isLord?`${lord.name}の専用駒、`:''}${card.name}の詳細、役割 ${CARD_ROLES[role].label}">${body}</button>`;
     }).join('');
     el.querySelectorAll('[data-mode]').forEach(choice=>{
@@ -5111,13 +5219,27 @@ function showCardDetails(key){
   const card=CARDS[key];
   const type={unit:'使い魔',spell:'スペル',building:'タワー'}[card.type];
   $('cardDetailArt').dataset.tier=card.rarity;
-  $('cardDetailArt').innerHTML=originalArt(card)+cardMetrics(card.cost,null)+`<b class="artRank r-${card.rarity}">${card.rarity}</b>`;
+  $('cardDetailArt').innerHTML=(sculptedPieces[key]?figurine(card):originalArt(card))+cardMetrics(card.cost,null)+`<b class="artRank r-${card.rarity}">${card.rarity}</b>`;
   if(sculptedPieces[key]){
     const open=document.createElement('button');
     open.type='button';open.id='seeFigure';open.textContent='駒を拡大';
     open.setAttribute('aria-haspopup','dialog');
     open.onclick=()=>inspectFigure(card);
     $('cardDetailArt').appendChild(open);
+    const art=document.createElement('button');
+    art.type='button';art.id='illustrationToggle';art.textContent='原画';
+    art.onclick=()=>{
+      const figure=$('cardDetailArt').querySelector('.miniature');
+      const expanded=figure.hidden=!figure.hidden;
+      let panel=$('sourcePainting');
+      if(!panel){
+        panel=document.createElement('span');panel.id='sourcePainting';panel.innerHTML=originalArt(card);
+        $('cardDetailArt').insertBefore(panel,figure);
+      }
+      panel.hidden=!expanded;
+      art.textContent=expanded?'駒':'原画';
+    };
+    $('cardDetailArt').appendChild(art);
   }
   $('jumpTrain').hidden=!P.cards[key]||!DECK_KEYS.includes(key);
   $('jumpTrain').onclick=()=>showTrainingCard(key);
@@ -5162,6 +5284,10 @@ function compareDeckCards(a,b,sort,selected){
   const left=CARDS[a],right=CARDS[b];
   let order=0;
   switch(sort){
+    case 'available': {
+      const rank=k=>!P.cards[k]?2:selected.has(k)?1:0;
+      order=rank(a)-rank(b)||left.cost-right.cost;break;
+    }
     case 'costLow': order=left.cost-right.cost;break;
     case 'costHigh': order=right.cost-left.cost;break;
     case 'rarityHigh': order=RARITIES.indexOf(right.rarity)-RARITIES.indexOf(left.rarity);break;
@@ -5202,6 +5328,7 @@ function tabDeck(el){
         <button type="button" id="filterCards" aria-haspopup="dialog">絞り込み</button>
         <label class="ownedToggle"><input id="ownedCards" type="checkbox">所持のみ</label>
         <select id="cardSort" aria-label="並べ替え">
+          <option value="available">交代候補を優先</option>
           <option value="default">編成中を優先</option>
           <option value="costLow">マナが少ない順</option>
           <option value="costHigh">マナが多い順</option>
@@ -5225,6 +5352,7 @@ function tabDeck(el){
         </form>
         <footer><button type="button" class="softKey" id="clearSearch">条件をクリア</button><button type="submit" form="filterFields" class="goldKey" id="applySearch">表示する</button></footer>
       </dialog>
+      <div id="poolStatus" aria-live="polite"><span></span><button type="button" id="poolSummon">ガチャへ</button></div>
       <div class="deckBrowse" id="deckBrowse" role="region" aria-labelledby="catalogTitle" tabindex="0">
       <div class="cardCatalog" id="cardCatalog">
       <p id="noDeckCards" hidden>該当する駒がありません。<button type="button" class="softKey" id="resetSearch">条件をクリア</button></p>
@@ -5243,6 +5371,7 @@ function tabDeck(el){
       </div>
     </section>
     `;
+  $('poolStatus').after($('deckSwapBar'));
   const lineup=$('deckLineup');
   const catalog=$('cardCatalog');
   const entries=[...catalog.querySelectorAll('.deckEntry')];
@@ -5275,6 +5404,15 @@ function tabDeck(el){
     $('filterCards').classList.toggle('filtered',!!(search.trim()||type||role||cost));
     $('filterCards').textContent=$('filterCards').classList.contains('filtered')?'絞り込み中':'絞り込み';
     $('resultCount').textContent=total+'種';
+    const choices=entries.filter(e=>!e.hidden&&e.querySelector('.catalogSelect')&&!selected.has(e.dataset.cardKey));
+    const pool=$('poolStatus');
+    const filtered=tags.length||owned;
+    pool.querySelector('span').textContent=incoming?'交換する上の駒をタップ':outgoing&&choices.length?'入れたい駒の「交換」をタップ':choices.length
+      ?'交代候補 '+choices.length+'種　「＋ 編成」で選択'
+      :filtered?'条件に合う交代候補はありません':'交代候補 0種　ガチャで駒を獲得';
+    $('poolSummon').hidden=!!choices.length;
+    $('poolSummon').textContent=filtered?'条件解除':'ガチャへ';
+    $('poolSummon').onclick=()=>filtered?$('resetSearch').click():showMenu('gacha');
     $('lordCatalog').hidden=lordTotal===0;
     $('noDeckCards').hidden=total>0;
     $('noDeckCards').firstChild.textContent=outgoing?'交換できる未編成駒がありません。':'該当する駒がありません。';
@@ -5377,7 +5515,7 @@ function tabDeck(el){
       else delete entry.dataset.average;
       entry.classList.toggle('swapCandidate',candidate||source);
       button.setAttribute('aria-pressed',candidate||source);
-      const label=candidate?'交換候補':source?'交換元':equipped?'編成中':outgoing?'交換する':'編成へ';
+      const label=candidate?'交換候補':source?'交換元':equipped?'編成中':outgoing?'交換する':'＋ 編成';
       button.textContent=label;
       if(entry.dataset.average)button.innerHTML=`交換 <small>平均${entry.dataset.average}</small>`;
       button.setAttribute('aria-label',`${CARDS[key].name} · ${label}`);
@@ -5392,7 +5530,7 @@ function tabDeck(el){
     $('undoSwap').hidden=!lastDeck||exchanging;
     $('discardDraft').hidden=slots.length===7;
     $('deckMsg').textContent=note||(outgoing?`一覧から「${CARDS[outgoing].name}」の代わりを選択`:
-      incoming?`「${CARDS[incoming].name}」と交換する枠を選ぶ`:
+      incoming?`「${CARDS[incoming].name}」と交換する上の駒をタップ`:
       slots.length<7?`あと${7-slots.length}枠でデッキを保存`:'');
   }
   function saveLineup(){
@@ -5402,7 +5540,7 @@ function tabDeck(el){
   }
   function sortDeckAfterSave(){
     selected.clear();slots.forEach(key=>selected.add(key));
-    if(browseFilters.sort==='default')sortDeck();
+    if(['default','available'].includes(browseFilters.sort))sortDeck();
   }
   function replaceCard(from,to){
     const index=slots.indexOf(from);
@@ -5583,6 +5721,7 @@ function tabGacha(el){
     </div>
     <section class="gatePoster" id="gatePoster" aria-labelledby="summonTitle">
       <div class="gateHalo" aria-hidden="true"></div>
+      <button type="button" id="gateChampion" aria-haspopup="dialog"></button>
       <div><span id="gateTheme"></span><h2 id="summonTitle"></h2><button type="button" class="softKey" id="gateLead">駒の詳細</button></div>
       <button class="softKey" type="button" id="summonSound" aria-label="召喚の効果音" aria-pressed="false">効果音 オフ</button>
     </section>
@@ -5591,7 +5730,7 @@ function tabGacha(el){
     <section class="focusGallery" aria-labelledby="summonPreviewTitle">
       <header><h2 id="summonPreviewTitle">注目駒<small id="focusCount"></small></h2><button type="button" class="softKey" id="poolLink" aria-haspopup="dialog">出現駒・確率</button></header>
       <div id="summonGatePreviews"></div>
-      <p>各レア度で<b>注目駒全体が ${focusPercent}%</b></p>
+      <p>各レア度の抽選で<b>注目駒の合計が ${focusPercent}%</b></p>
     </section>
   </div>
   <dialog class="courtSheet" id="rateSheet" aria-labelledby="rateHeading">
@@ -5734,13 +5873,17 @@ function tabGacha(el){
     const key=selected.examples[0],lead=CARDS[key];
     setText('summonTitle',lead.name);
     setText('gateTheme',SUMMON_EFFECTS[lead.rarity].label);
-    setText('focusCount','全'+selected.focus.size+'種');
+    setText('focusCount','全'+selected.focus.size+'種の一部');
     $('gateLead').onclick=()=>showCardDetails(key);
     setText('rateHeading',selected.name+'の提供割合');
     const stage=$('gatePoster');
     stage.style.setProperty('--hall',`url("${new URL(selected.hall,document.baseURI).href}")`);
     stage.style.setProperty('--feature',`url("${new URL(`cards/${selected.examples[0]}.webp`,document.baseURI).href}")`);
     stage.dataset.gate=selected.id;
+    const champion=$('gateChampion');
+    champion.innerHTML=figurine(lead);
+    champion.setAttribute('aria-label',lead.name+'の詳細');
+    champion.onclick=() =>showCardDetails(key);
     stage.closest('.gateShowcase').dataset.gate=selected.id;
     stage.getAnimations().forEach(a=>a.cancel());
     if(!reducedEffects)stage.animate([{opacity:.55},{opacity:1}],{duration:330});
@@ -6447,7 +6590,7 @@ function loop(ts){
   requestAnimationFrame(loop);
 }
 </script>
-<script src="royal/realm.js?v=2"></script>
-<script src="royal/lobby.js?v=122"></script>
+<script src="royal/realm.js?v=133"></script>
+<script src="royal/lobby.js?v=133"></script>
 </body>
 </html>

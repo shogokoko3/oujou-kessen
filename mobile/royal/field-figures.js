@@ -13,12 +13,12 @@ const poses={
  golem:[1,'smash',[58,73,35,77],'punch 27 34 0 22 33 25 32 49 47 86 39 100 0 100'],
  mermaid:[-1,'tide',null,'staff 50 40 0 10 38 29 52 42 18 53 0 50','tail 58 79 0 58 45 71 61 78 48 100 0 100'],
  dragon:[-1,'flight',null,'wing 56 55 36 0 100 0 100 33 74 48 60 57','pinion 45 57 0 55 30 56 47 51 50 70 36 100 0 100','bite 46 47 0 10 36 11 46 42 45 55 29 48 0 47'],
- skeletons:[-1,'blade',[53,79,38,75],'jab 36 46 0 24 44 50 39 63 0 58'],
+ skeletons:[-1,'blade',[54,82,39,68],'jab 37 46 0 23 18 31 39 40 42 53 29 60 0 40','cloth 73 50 71 41 100 55 100 98 82 78'],
  valkyrie:[1,'stab',[50,72,38,51],'jab 46 32 41 23 50 27 56 30 100 23 100 53 57 41 48 39','guard 30 35 0 12 27 19 34 32 21 61 0 61'],
  phoenix:[1,'flight',null,'wing 58 40 61 0 100 0 100 59 57 48','pinion 43 40 0 0 39 0 45 45 0 60','tail 49 63 0 65 46 57 100 65 100 100 0 100'],
  rider:[-1,'mount',[48,60,20,77],'lance 51 38 0 21 50 28 56 37 45 41 0 39','cloth 58 31 60 3 100 0 100 61 78 53 61 38'],
  kraken:[1,'tide',null,'bite 50 19 43 0 100 0 100 45 62 53 50 28','spray 55 76 36 77 63 62 100 34 100 100 49 100'],
- spearimp:[1,'throw',[50,75,27,68],'lance 57 49 35 43 100 15 100 57 63 57 42 55'],
+ spearimp:[1,'throw',[51,78,26,73],'lance 31 39 23 32 49 40 100 31 100 55 55 52 40 59 23 50'],
  wolves:[1,'hound',null,'paw 52 65 28 58 64 61 78 100 29 100'],
  skel3:[-1,'blade',[48,74,28,78],'cut 27 33 0 0 62 0 37 26 30 40 0 43'],
  harpy:[-1,'flight',null,'wing 48 33 42 13 100 0 100 69 67 51 45 49','paw 35 56 0 47 33 41 46 59 25 83 0 79'],
@@ -114,18 +114,25 @@ const poses={
 // Multi-figure sculptures: isolate one member at its own native texel density.
 // The formation logic still determines the number and placement of actors.
 const members={
- goblin:['45 60 52 42 76 38 100 43 100 100 46 100','0 40 43 39 46 78 35 100 0 100'],
- mermaid:['20 43 48 26 65 28 100 61 90 96 0 100 0 61'],
- skeletons:['0 53 19 59 47 40 69 56 100 69 100 100 0 100'],
- spearimp:['43 63 62 43 76 42 99 34 100 100 43 100','0 15 39 28 42 73 34 100 0 100'],
- wolves:['30 19 56 0 85 0 68 36 82 76 73 100 30 100 31 71 25 49'],
- skel3:['17 32 16 0 68 0 73 52 83 89 72 100 18 100 28 64'],
- harpy:['0 30 35 31 47 48 100 65 100 100 0 100'],
- harpies:['0 38 33 44 51 40 72 44 100 33 100 100 0 100'],
- mandrake:['16 3 83 0 77 34 66 56 80 79 68 100 26 100 25 69 35 43'],
- fairies:['18 25 44 20 61 35 100 39 100 54 66 52 37 72 31 68 39 52 20 49'],
- summoner:['0 0 56 0 51 39 40 71 46 100 0 100','49 46 68 15 100 0 100 100 42 100'],
- tigers:['0 0 43 0 60 40 52 62 100 86 100 100 0 100','44 0 100 0 100 82 72 72 58 50 57 35']
+ goblin:['42 81 49 71 54 67 47 60 48 55 56 49 60 49 59 43 65 46 72 36 82 36 89 43 99 38 100 100 42 100','0 38 39 39 43 47 48 47 46 54 46 69 42 77 32 100 0 100'],
+ mermaid:['0 60 14 55 29 56 27 29 40 29 43 37 49 30 56 21 66 26 77 40 76 45 100 57 100 100 0 100'],
+ skeletons:['0 54 9 54 25 62 34 56 40 54 44 55 44 46 49 39 56 36 63 42 64 56 71 61 77 66 84 69 100 74 100 100 0 100 0 76 18 71 24 68 10 63'],
+ spearimp:['40 89 48 76 54 71 53 63 57 61 53 54 64 56 69 49 80 47 82 54 91 53 87 65 100 64 100 100 41 100','0 30 38 29 44 36 40 40 45 41 46 54 43 60 43 72 39 92 23 91 23 100 0 100'],
+ wolves:['28 54 38 36 42 30 49 29 50 22 60 27 71 28 70 40 77 52 76 83 67 84 65 100 30 100 29 70'],
+ skel3:['17 30 30 12 46 0 57 0 44 19 62 16 72 36 74 53 69 61 84 74 80 85 79 100 18 100 28 79 34 59 31 49 29 38 21 36'],
+ harpy:['0 47 32 38 34 42 41 46 47 48 63 54 80 61 100 68 100 100 0 100'],
+ harpies:['0 31 13 42 21 46 30 45 38 49 45 39 56 38 63 48 71 45 85 46 100 31 100 100 0 100'],
+ mandrake:['4 26 15 7 39 0 82 0 91 31 82 34 80 29 67 35 80 39 72 60 66 60 74 78 66 82 64 100 31 100 19 82 29 62 35 59 29 43 28 29 20 24'],
+ fairies:['21 43 30 37 39 37 31 15 45 20 53 30 60 25 77 26 75 42 100 39 100 52 70 53 63 64 51 67 45 66 40 66 30 72 34 59 26 62 25 53 34 48'],
+ summoner:['0 15 29 16 35 26 47 24 55 23 57 33 46 45 51 61 48 77 48 79 40 85 44 98 44 100 0 100','43 93 50 83 55 80 50 73 54 59 60 48 56 44 64 31 73 30 79 38 86 33 100 33 100 100 43 100'],
+ tigers:['0 0 45 0 47 20 56 32 59 41 56 54 72 65 78 80 91 89 96 100 0 100','46 0 100 0 100 87 83 87 79 75 79 64 60 56 57 54 60 41 57 30 47 19']
+};
+// A second sculpt in a formation may have the weapon in the other hand.
+const partner={
+ goblin:[1,'stab',[50,76,37,69],'cut 30 48 0 36 28 43 43 64 45 83 0 71'],
+ spearimp:[-1,'throw',[51,75,37,75],'lance 66 36 0 17 48 27 76 32 89 47 54 46 0 31'],
+ summoner:[1,'cast',null,'staff 67 34 64 21 78 0 100 0 100 31 80 47 63 40','cloth 52 59 50 55 100 65 100 100 30 100'],
+ tigers:[1,'hound',null,'punch 51 28 32 17 56 20 100 12 100 43 67 49 35 35','paw 56 64 31 55 81 53 100 73 100 100 56 98']
 };
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>clamp(x)**2*(3-2*clamp(x));
@@ -152,7 +159,7 @@ function contour(outline,w,h){
   }
   p.closePath();return p;
 }
-function extract(img,key,member){
+function extract(img,key,member,index){
   const width=img.naturalWidth>>1,height=img.naturalHeight;
   const points=member?.split(' ').map(Number);
   const x=points?points.filter((_,i)=>!(i%2)):[0,100];
@@ -169,7 +176,7 @@ function extract(img,key,member){
   g.globalCompositeOperation='source-atop';
   g.drawImage(img,width,0,width,height,0,0,width,height);
   g.restore();
-  const [side,style,feet,...segments]=poses[key],bones=[];
+  const [side,style,feet,...segments]=(index&&partner[key])||poses[key],bones=[];
   function hinge(name,cx,cy,outline){
     const path=contour(outline,w,h);
     const X=outline.filter((_,i)=>!(i%2)),Y=outline.filter((_,i)=>i%2);
@@ -196,7 +203,7 @@ function extract(img,key,member){
     hinge('legL',near,top,[0,top+4,near,top-5,mid,top+4,mid,100,0,100]);
     hinge('legR',far,top,[mid,top+4,far,top-5,100,top+4,100,100,mid,100]);
   }
-  return {body:freeze(body),w,h,side,style,bones};
+  return {body:freeze(body),w,h,side,style,bones,backPaw:key==='tigers'&&index===1};
 }
 // Explicit crops for slivers from adjoining sculptures. Values are shared
 // with the gallery's CSS clip-paths at native coordinates.
@@ -231,7 +238,7 @@ function prepare(key){
   const job=img.decode().then(()=>{
     if(!active.has(key))return;
     const variants=members[key]||[null];
-    cache.set(key,variants.map(part=>extract(img,key,part)));
+    cache.set(key,variants.map((part,i)=>extract(img,key,part,i)));
   }).catch(()=>{}).finally(()=>waiting.delete(key));
   waiting.set(key,job);return job;
 }
@@ -294,6 +301,15 @@ function pose(g,rig,x,y,size,flip,t,state,brace,hit,rest,isCrowd=false,fall=0,ma
   if(scale<.6)g.imageSmoothingQuality='medium';
   if(!staticBase)g.translate(w*advance,h*(.024*brace-.013*hit+.005*beat-rise+fall*.16));
   g.rotate(tilt);g.translate(-w*.5,-h*(spell?.68:.895));
+  // The front tiger obscures its partner's rear leg in the original group.
+  // Articulate the exposed hind paw again behind the hip, out of phase.
+  if(!mask&&rig.backPaw){
+    const paw=bones.find(part=>part.name==='paw');
+    g.save();g.translate(w*.36,h*.588);
+    g.rotate(.02-.16*step+.11*brace);g.scale(-.8,.87);
+    g.drawImage(paw.layer,paw.l-w*.48,paw.t-h*.568);
+    g.restore();
+  }
   if(!mask)g.drawImage(body,0,0);
   for(let index=0;index<bones.length;index++){
     const {name,u,v,l,t:top,layer}=bones[index];
@@ -364,7 +380,7 @@ function paint(g,e,cue,flip,width,height,time,reduced,layer,packed,fall){
   const settle=active?Math.sin(Math.PI*clamp((age/resp-.49)*1.96)):0;
   let facing=rig.side*(flip||1);
   if(e.isStruct)facing=1;
-  const spread=members[e.key]?(e.key==='skeletons'?.82:.96):1;
+  const spread=members[e.key]?(e.key==='skeletons'?1.06:.96):1;
   const extent=Math.max(width,height)*spread*(e.isStruct?1.12:1.07);
   const tick=still?0:now+(e.id%17)*.081;
   if(e.flash>.025&&!reduced&&layer==='body'){g.save();g.globalAlpha*=.83}

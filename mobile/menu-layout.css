@@ -1,0 +1,988 @@
+html:not(.battleLocked), html:not(.battleLocked) body { overflow-x: clip; }
+
+#app.menuOpen {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: min(100%, 720px);
+  height: 100vh;
+  height: 100dvh;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    0 max(8px, env(safe-area-inset-left));
+}
+
+#app:not(.playing) #overlay.appMenu {
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  padding: clamp(10px, 3vw, 22px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 8px 0 12px;
+  gap: 12px;
+}
+
+.appMenu > :is(.screenHead,#tabBody) { flex: none; }
+
+.appMenu .screenHead {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.screenHead .wallet {
+  justify-content: end;
+  gap: 5px;
+  max-width: 100%;
+  font-size: 11px;
+}
+
+.screenHead .wallet span { padding: 5px 6px; }
+.screenHead .wallet b { margin-left: 0; }
+.screenHead .shareGameBtn { min-height: 44px; padding: 4px 9px; }
+
+#menuDock {
+  z-index: 5;
+  background: #121924;
+  border: 1px solid #536071;
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+#menuDock[hidden], #menuActions[hidden] { display: none; }
+
+#menuDock .appNav {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 3px;
+  padding: 5px;
+  background: transparent;
+  box-shadow: none;
+}
+
+#menuDock .appNav button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 2px;
+  font-size: clamp(11px, 3.3vw, 14px);
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#menuDock .appNav button.on { box-shadow: inset 0 -2px var(--gold); }
+
+#menuActions :is(.battleActions,.summonActions) {
+  position: static;
+  inset: auto;
+  width: auto;
+  transform: none;
+  border: 0;
+  border-bottom: 1px solid #536071;
+  border-radius: 11px 11px 0 0;
+  box-shadow: none;
+  padding: 6px 8px;
+}
+
+#menuActions :is(.battleActions,.summonActions) .btn {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 6px;
+}
+
+.deckLineup, .matchRoster {
+  --lineup-art-height: clamp(44px,12vw,58px);
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  grid-auto-rows: 1fr;
+  gap: 5px;
+}
+
+:is(.deckLineup,.matchRoster) > button {
+  display: grid;
+  grid-template-rows: var(--lineup-art-height) 22px minmax(34px,1fr);
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #607588;
+  border-radius: 6px;
+  background: #171f2d;
+  color: #f6ecdf;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+:is(.deckLineup,.matchRoster) > button:focus-visible { outline-offset: -3px; }
+.deckLineup .deckSlot[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.deckLineup .deckSlot:disabled { opacity: .55; cursor: default; }
+.deckLineup .deckLordSlot, .matchRoster .matchLord { border-color: #b79b64; }
+
+:is(.deckLineup,.matchRoster) > button > .portrait {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background-position: center 28%;
+}
+
+.lineupMetrics {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 2px;
+  background: #202d3d;
+}
+.lineupMetrics :is(.cardMana,.cardLevel) { position: static; }
+.lineupMetrics .cardMana { min-width: 19px; height: 18px; border-radius: 4px; font-size: 13px; }
+.lineupMetrics .cardLevel { padding: 2px 3px; font-size: clamp(9px,2.6vw,10px); }
+
+.lineupCaption {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px;
+  font-size: clamp(10px,2.8vw,12px);
+  line-height: 1.12;
+}
+.lineupCaption .slotName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lineupTags, .catalogTags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  min-width: 0;
+}
+.lineupTags { justify-content: center; }
+.lineupCaption small { color: #f1ca87; font-size: clamp(9px,2.5vw,10px); font-weight: 700; white-space: nowrap; }
+.deckSlot[aria-pressed="true"] .lineupCaption { background: #3b3025; }
+/* Keep the upper panel height steady when a longer card name is added. */
+.deckLineup { --deck-caption-height: calc(clamp(18px,4.7vw,22px) + clamp(23px,6.3vw,27px) + 6px); }
+.deckLineup > button { grid-template-rows: var(--lineup-art-height) 22px var(--deck-caption-height); }
+.deckLineup .lineupCaption { grid-template-rows: auto minmax(0,1fr); align-content: stretch; align-items: center; }
+.deckLineup .lineupTags { flex-wrap: nowrap; }
+.deckLineup .slotName {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+@media (max-width: 350px) { .deckLineup .deckLordSlot small { display: none; } }
+.lineupEmpty { grid-row: 1 / -1; display: grid; place-items: center; color: #bacbdd; font-size: 11px; }
+
+.cardRole {
+  --role-metal: #edcfa2;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #f3eadd;
+  white-space: nowrap;
+  font-size: clamp(10px,2.65vw,11px);
+  font-weight: 750;
+  line-height: 1.15;
+}
+.cardRole svg {
+  box-sizing: border-box;
+  flex: none;
+  width: clamp(18px,4.7vw,22px);
+  height: clamp(18px,4.7vw,22px);
+  padding: 2px;
+  border: 1px solid color-mix(in srgb,var(--role-metal) 56%,#191719);
+  border-radius: 4px;
+  background: linear-gradient(145deg,#393137,#191b24 72%);
+  box-shadow: inset 0 0 0 1px #100e17b3, 0 1px 1px #080b14;
+  color: var(--role-metal);
+  fill: currentColor;
+}
+.cardRole .roleDetail {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cardRole:is([data-card-role="ranged"],[data-card-role="antiAir"]) { --role-metal: #c4e5ef; }
+.cardRole:is([data-card-role="siege"],[data-card-role="area"]) { --role-metal: #f7c393; }
+.cardRole:is([data-card-role="summon"],[data-card-role="swarm"]) { --role-metal: #d9c6ee; }
+.cardRole[data-card-role="support"] { --role-metal: #bedaaf; }
+.cardRole[data-card-role="control"] { --role-metal: #edb8b7; }
+.cardRole[data-card-role="defense"] { --role-metal: #ebdc9c; }
+#cardDetailRole .cardRole svg { width: 23px; height: 23px; }
+
+#tabBody .deckSetPicker { min-width: 0; }
+
+.deckLeader {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #6e6250;
+  border-radius: 9px;
+  background: linear-gradient(150deg,#253043,#171e28 75%);
+}
+
+#tabBody .deckLeader h2 { margin-top: 0; }
+.deckLordChoices { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; }
+
+.deckLordChoice {
+  display: grid;
+  grid-template-rows: auto minmax(24px,1fr);
+  min-width: 0;
+  min-height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #667687;
+  border-radius: 6px;
+  background: #17202c;
+  color: #eee7dc;
+  font: 700 clamp(11px,3vw,13px)/1.2 system-ui,sans-serif;
+  cursor: pointer;
+}
+
+.deckLordChoice .portrait { width: 100%; height: auto; min-height: 0; aspect-ratio: 1; max-height: 88px; }
+.deckLordChoice > span:last-child { display: grid; place-items: center; padding: 2px; overflow-wrap: anywhere; }
+.deckLordChoice[aria-pressed="true"] {
+  border-color: #e2ad72;
+  background: #443623;
+  color: #fff1d2;
+  box-shadow: 0 0 0 1px #ddaa6ba8;
+}
+.deckLordChoice:focus-visible { outline-offset: -3px; }
+.portrait.lordArt { background: radial-gradient(ellipse, #30394b, #171f2b 80%); }
+.lordArtImage { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+#matchDialog {
+  width: min(360px, 100% - max(24px, env(safe-area-inset-left) + env(safe-area-inset-right)));
+  max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#matchDialog .matchOpponent .lordArt {
+  width: clamp(46px, 16vw, 72px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.deckLordPlan { display: grid; gap: 4px; padding: 6px 7px; border-radius: 5px; background: #141b25; }
+.deckLordSpell { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; flex-wrap: wrap; }
+.deckLordSpell strong { color: #f2cd95; font-size: 14px; }
+.deckLordSpell span { color: #d8bdf8; font-size: 12px; }
+#overlay .deckLordPlan p { font-size: 12px; line-height: 1.4; }
+#overlay .deckLordPlan #deckLordPlan { color: #bde4e4; }
+
+#app:not(.playing) #overlay.appMenu[data-screen="deck"] { overflow: hidden; }
+[data-screen="deck"] #tabBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: auto minmax(0,1fr);
+  gap: 8px;
+}
+.deckCollection {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto minmax(0,1fr);
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+.deckBrowse {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scrollbar-width: thin;
+  scroll-padding: 8px 0;
+  touch-action: pan-y;
+}
+.deckBrowse:focus-visible { outline-offset: -2px; }
+.deckPanel { min-width: 0; }
+.deckPanelHead {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 5px;
+}
+.deckSummary #deckSetName { color: #e6e0d5; }
+.deckSummary #deckStats { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.deckSummary #deckStats > span { white-space: nowrap; }
+#openDeckSettings { min-height: 44px; padding: 5px 8px; font-size: 12px; white-space: nowrap; }
+#tabBody #catalogTitle { margin: 3px 0 0; }
+#tabBody .deckSwapBar {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin: 0;
+  background: #202931;
+  border-color: #b09369;
+  box-shadow: 0 -3px 12px #0a101b9e;
+}
+.deckCollection:has(.deckSwapBar:not([hidden])) .deckBrowse {
+  padding-bottom: 88px;
+  scroll-padding-bottom: 88px;
+}
+
+#tabBody .deckSwapBar p { overflow-wrap: anywhere; min-width: 0; font-size: 12px; line-height: 1.25; }
+#tabBody .deckSwapBar .btn { min-height: 40px; }
+#tabBody [hidden] { display: none; }
+
+#overlay .deckSettingsStats { margin: 7px 0; color: var(--sub); font-size: 12px; }
+
+#deckSettingsDialog {
+  width: min(460px,100% - max(24px,env(safe-area-inset-left) + env(safe-area-inset-right)));
+  max-height: calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));
+  padding: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #796348;
+  border-radius: 11px;
+  background: #18212b;
+  color: var(--text);
+}
+#deckSettingsDialog[open] { display: grid; gap: 9px; }
+#deckSettingsDialog::backdrop { background: #090c12c9; }
+.deckSettingsHead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#tabBody #deckSettingsTitle { margin: 0; }
+#closeDeckSettings { min-height: 42px; padding: 4px 9px; }
+
+.cardCatalog { display: grid; min-width: 0; gap: 10px; }
+.deckFilters {
+  display: grid;
+  grid-template-columns: minmax(0, .86fr) minmax(0, .45fr) minmax(0, .69fr);
+  gap: 6px;
+  padding: 8px;
+  background: #19232e;
+  border: 1px solid #536274;
+  border-radius: 8px;
+}
+
+.deckFilters #cardSearch { grid-column: 1/3; grid-row: 1; }
+.deckFilters .ownedFilter {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  gap: 4px;
+  padding-inline: 2px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.deckFilters #cardSort { grid-column: 2/4; }
+.deckFilters :is(input,select) { min-width: 0; max-width: 100%; }
+.deckFilters select { font-size: 16px; }
+
+.cardCatalog :is(.deckGrid,.lordGrid) {
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  align-items: stretch;
+  gap: clamp(4px,1.4vw,8px);
+}
+
+#lordCatalog h2 { margin-bottom: 8px; }
+.deckEntry {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 0;
+  background: #17212d;
+  border: 1px solid #556b7d;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.deckEntry.b-GR { border-color: #ab884f; }
+.deckEntry.b-LE { border-color: #ae8cca; }
+.deckEntry.equipped { border-color: #7abebf; }
+.deckEntry.swapCandidate { border-color: #f2c681; box-shadow: 0 0 0 1px #f2c681; }
+
+.deckEntry .catalogCard {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.catalogArt {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  background: #172333;
+}
+
+.catalogArt :is(img,.portrait) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-image: var(--portrait);
+  background-size: cover;
+  object-fit: contain;
+}
+
+.catalogArt .cardMana {
+  top: 3px;
+  left: 3px;
+  min-width: clamp(19px,5.4vw,29px);
+  height: clamp(19px,5.4vw,29px);
+  font-size: clamp(13px,3.9vw,19px);
+  border-radius: 5px;
+}
+
+.catalogArt .cardLevel { top: 3px; right: 3px; padding: 3px 2px; font-size: clamp(8px,2.3vw,11px); }
+
+.catalogCaption {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: 1fr auto;
+  align-items: start;
+  gap: 3px;
+  padding: 4px;
+}
+
+.catalogTags { justify-content: space-between; }
+
+.catalogCaption strong {
+  display: block;
+  color: #f7eee0;
+  font-size: clamp(11px, 2.9vw, 16px);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.catalogCaption small {
+  justify-self: start;
+  align-self: start;
+  padding: 2px 3px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: clamp(8px,2.5vw,10px);
+  line-height: 1.1;
+  font-weight: 750;
+}
+
+.catalogAction {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border-top: 1px solid #445465;
+  color: #bdc8d1;
+  font-size: clamp(10px,2.8vw,12px);
+}
+
+.catalogSelect {
+  min-width: 0;
+  min-height: 44px;
+  width: 100%;
+  padding: 4px;
+  color: #dfe9f1;
+  background: #253343;
+  border: 0;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.equipped .catalogSelect { color: #ccf4ef; background: #224147; }
+.swapCandidate .catalogSelect { color: #fff1d9; background: #4b3b29; }
+.deckEntry :is(.catalogCard,.catalogSelect):focus-visible { outline-offset: -3px; }
+
+#cardDialog {
+  width: min(100% - max(16px, env(safe-area-inset-left) + env(safe-area-inset-right)), 480px);
+  max-height: calc(100dvh - max(10px, env(safe-area-inset-top)) - max(10px, env(safe-area-inset-bottom)));
+  overflow: hidden;
+  padding: 0;
+  margin: auto;
+}
+
+#cardDialog[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
+.cardDetailHead, .cardDetailFooter { display: grid; align-items: center; gap: 8px; background: #202a36; }
+.cardDetailHead {
+  grid-template-columns: minmax(0,1fr) auto;
+  padding: 8px 12px;
+  border-bottom: 1px solid #515e6f;
+}
+
+#cardDialog .cardDetailHead h2 { font-size: clamp(16px,5vw,23px); margin: 0; overflow-wrap: anywhere; }
+.cardDetailHead .btn { padding: 4px 9px; min-height: 44px; }
+.cardDetailBody { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px; touch-action: pan-y; }
+.cardDetailBody .cardDetailIntro { margin-bottom: 12px; }
+.cardDetailBody .cardDetailIntro :is(#cardDetailMeta,#cardDetailEffect) { margin: 0 0 6px; overflow-wrap: anywhere; }
+.cardDetailBody #cardDetailRole { margin: 0 0 6px; }
+.cardDetailBody #cardDetailRole .cardRole { font-size: 12px; }
+.cardDetailBody #cardDetailMeta { font-size: 12px; color: #f5d69e; }
+.cardDetailBody #cardDetailEffect { font-size: 14px; }
+.cardStatsHead { flex-wrap: wrap; }
+.cardDetailFooter { border-top: 1px solid #515e6f; padding: 8px 12px; }
+#cardDialog .cardDetailFooter #tryCard { margin: 0; min-height: 44px; padding: 5px; }
+.relatedCard header > div, #relatedCardStats dt { min-width: 0; overflow-wrap: anywhere; }
+
+.summonIntro { padding: clamp(9px,3vw,16px); }
+.summonRates span { padding: 5px 2px; font-variant-numeric: tabular-nums; }
+#menuActions .summonActions { align-items: stretch; }
+#pullOut { scroll-margin-top: 5px; }
+#pullOut .cc .meta { line-height: 1.2; }
+#pullOut .pullCards { grid-template-columns: repeat(auto-fill,minmax(min(100%,82px),1fr)); }
+.growOverview { padding: 10px 12px; }
+.growList .item { padding: 6px; }
+.growList .item.ready { background: linear-gradient(100deg,#2f382f,#212e3a 70%); }
+.growList .growName { min-height: 44px; }
+.growList .growMeta { display: flex; flex-wrap: wrap; gap: 1px 6px; line-height: 1.28; }
+.growList .growState { background: #1a2431; padding: 4px; border-radius: 5px; }
+.growList .growState.maxed { color: #ffe5ae; border: 1px solid #816b4a; }
+#overlay .growList .growEmpty { padding: 12px; border: 1px dashed #657488; border-radius: 8px; }
+
+@media (min-width: 660px) {
+  .catalogCaption { padding: 7px; }
+  .deckLineup, .matchRoster { grid-template-columns: repeat(8,minmax(0,1fr)); }
+}
+
+@media (max-width: 370px) {
+  .screenHead .wallet span { font-size: 10px; }
+  #overlay .screenHead h1 { font-size: 23px; }
+}
+
+@media (max-width: 345px) {
+  .lineupMetrics { gap: 2px; padding-inline: 1px; }
+  .lineupMetrics .cardMana { min-width: 18px; }
+  .lineupMetrics .cardLevel { padding-inline: 2px; }
+  #tabBody .deckSetPicker { display: grid; gap: 3px; }
+  #tabBody .deckSetPicker select { width: 100%; }
+}
+
+@media (max-height: 660px) {
+  .cardDetailBody .cardDetailIntro #cardDetailArt .portrait { height: 100px; }
+}
+
+@media (orientation: portrait) and (max-width: 659px) {
+  #app:not(.playing) #overlay.appMenu[data-screen="deck"] { padding: 7px; gap: 6px; }
+  #overlay[data-screen="deck"] .screenHead h1 { font-size: 22px; line-height: 1.12; }
+  [data-screen="deck"] .screenHead { gap: 4px; }
+  [data-screen="deck"] .screenHead .wallet { flex-wrap: nowrap; align-items: center; gap: 4px; }
+  [data-screen="deck"] .screenHead .wallet span { padding: 4px; font-size: 10px; white-space: nowrap; }
+  [data-screen="deck"] .screenHead .shareGameBtn { min-width: 44px; }
+
+  [data-screen="deck"] #tabBody { gap: 5px; }
+  [data-screen="deck"] .deckPanel { padding: 6px; }
+  [data-screen="deck"] .deckPanelHead { gap: 6px; margin-bottom: 5px; }
+  [data-screen="deck"] .deckSummary {
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: baseline;
+    gap: 2px 5px;
+    min-width: 0;
+    margin: 0;
+    line-height: 1.22;
+  }
+  [data-screen="deck"] #deckCount { grid-column: 1 / -1; font-size: 14px; }
+  [data-screen="deck"] :is(#deckSetName,#deckStats > span) { font-size: 11px; }
+  [data-screen="deck"] #deckSetName { overflow-wrap: anywhere; }
+  [data-screen="deck"] #deckStats > span:not(:first-child) { display: none; }
+  [data-screen="deck"] #openDeckSettings { padding-inline: 6px; }
+  [data-screen="deck"] #deckLineup {
+    --lineup-art-height: clamp(30px,8.5vw,42px);
+    --deck-caption-height: 28px;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 4px;
+  }
+  [data-screen="deck"] #deckLineup > button {
+    position: relative;
+    grid-template-rows: var(--lineup-art-height) var(--deck-caption-height);
+  }
+  [data-screen="deck"] .lineupMetrics {
+    position: absolute;
+    z-index: 2;
+    inset: 2px 2px auto;
+    justify-content: space-between;
+    gap: 0;
+    padding: 0;
+    background: none;
+    pointer-events: none;
+  }
+  [data-screen="deck"] .lineupMetrics .cardMana { min-width: 19px; height: 19px; font-size: 14px; }
+  [data-screen="deck"] .lineupMetrics .cardLevel { font-size: 9px; }
+  [data-screen="deck"] #deckLineup .lineupCaption {
+    grid-template: auto / 15px minmax(0,1fr);
+    align-content: center;
+    justify-items: start;
+    text-align: left;
+    gap: 2px;
+    padding: 2px;
+    font-size: clamp(10px,2.75vw,12px);
+  }
+  [data-screen="deck"] #deckLineup .lineupTags { display: contents; }
+  [data-screen="deck"] #deckLineup .lineupTags .cardRole > span { display: none; }
+  [data-screen="deck"] #deckLineup .lineupTags .cardRole svg { width: 15px; height: 15px; padding: 1px; }
+  [data-screen="deck"] #deckLineup .deckLordSlot small {
+    position: absolute;
+    display: block;
+    inset: calc(var(--lineup-art-height) - 10px) 2px auto auto;
+    padding: 0 2px;
+    border-radius: 2px;
+    background: #382e1f;
+    font-size: 8px;
+    line-height: 10px;
+  }
+  [data-screen="deck"] #deckLineup .deckLordSlot .slotName { grid-column: 2; }
+  [data-screen="deck"] #deckLineup .slotName { overflow-wrap: anywhere; }
+
+  [data-screen="deck"] .deckCollection {
+    grid-template-columns: max-content minmax(0,.9fr) minmax(0,1.25fr);
+    grid-template-rows: 44px 44px minmax(0,1fr);
+    gap: 4px;
+  }
+  [data-screen="deck"] #tabBody #catalogTitle {
+    grid-area: 1 / 1;
+    align-self: center;
+    margin: 0;
+    padding-left: 5px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  [data-screen="deck"] .deckFilters { display: contents; }
+  [data-screen="deck"] .deckFilters #cardSearch {
+    grid-area: 1 / 2 / 2 / 4;
+    min-height: 44px;
+    padding: 6px 8px;
+    font-size: 16px;
+  }
+  [data-screen="deck"] .deckFilters #cardFilter { grid-area: 2 / 2; }
+  [data-screen="deck"] .deckFilters #cardSort { grid-area: 2 / 3; }
+  [data-screen="deck"] .deckFilters select { min-height: 44px; padding-inline: 4px; font-size: 13px; }
+  [data-screen="deck"] .deckFilters .ownedFilter {
+    grid-area: 2 / 1;
+    justify-self: stretch;
+    min-height: 44px;
+    padding-inline: 2px;
+    font-size: 11px;
+  }
+  [data-screen="deck"] .deckBrowse { grid-area: 3 / 1 / 4 / 4; }
+  [data-screen="deck"] .catalogCaption { padding: 3px; }
+  [data-screen="deck"] .catalogTags { gap: 2px; }
+  [data-screen="deck"] .catalogTags .cardRole { gap: 2px; font-size: 10px; }
+  [data-screen="deck"] .catalogTags .cardRole svg { width: 15px; height: 15px; padding: 1px; }
+  [data-screen="deck"] #tabBody .deckSwapBar {
+    position: static;
+    grid-column: 1 / -1;
+    padding: 3px 5px;
+    box-shadow: none;
+  }
+  [data-screen="deck"] #tabBody .deckSwapBar .btn { min-height: 44px; }
+  [data-screen="deck"] .deckCollection:has(.deckSwapBar:not([hidden])) .deckBrowse {
+    padding-bottom: 0;
+    scroll-padding-bottom: 8px;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 659px) and (max-height: 700px) {
+  [data-screen="deck"] #deckLineup { --lineup-art-height: 29px; --deck-caption-height: 26px; }
+  [data-screen="deck"] .catalogArt { aspect-ratio: 1.16; }
+  [data-screen="deck"] .catalogArt img { object-fit: cover; object-position: center 38%; }
+}
+
+@media (orientation: portrait) and (max-width: 360px) {
+  [data-screen="deck"] .screenHead .wallet { gap: 3px; }
+  [data-screen="deck"] .deckSummary { gap: 2px 3px; }
+  [data-screen="deck"] #openDeckSettings { font-size: 11px; }
+  [data-screen="deck"] .deckFilters select { font-size: 12px; }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  #app:not(.playing) #overlay.appMenu { gap: 8px; padding-top: 6px; padding-inline: 12px; }
+  #tabBody { gap: 8px; }
+  .deckPanel { padding: 7px; }
+  .deckSummary { margin-bottom: 6px; }
+  .cardDetailBody { padding-block: 8px; }
+}
+
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 535px) {
+  [data-screen="deck"] .screenHead .wallet { display: none; }
+  #overlay[data-screen="deck"] .screenHead h1 { font-size: 23px; line-height: 1.1; }
+  [data-screen="deck"] #tabBody {
+    position: relative;
+    grid-template-columns: minmax(245px,.53fr) minmax(0,.47fr);
+    grid-template-rows: minmax(0,1fr);
+  }
+  [data-screen="deck"] .deckSummary { gap: 2px; line-height: 1.25; }
+  [data-screen="deck"] #deckStats > span:not(:first-child) { display: none; }
+  [data-screen="deck"] #deckLineup {
+    --lineup-art-height: 33px;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+  }
+  [data-screen="deck"] #deckLineup > button {
+    position: relative;
+    grid-template-rows: var(--lineup-art-height) var(--deck-caption-height);
+  }
+  [data-screen="deck"] .lineupMetrics {
+    position: absolute;
+    z-index: 2;
+    inset: 2px 2px auto;
+    justify-content: space-between;
+    background: none;
+    padding: 0;
+  }
+  [data-screen="deck"] .lineupCaption { padding: 2px 1px; font-size: 10px; line-height: 1.05; }
+  [data-screen="deck"] .deckPanel { padding-block: 5px; overflow: auto; overscroll-behavior: contain; }
+  [data-screen="deck"] .deckBrowse { padding-inline-start: 2px; }
+  [data-screen="deck"] .deckSwapBar { padding: 3px 5px; }
+}
+
+@media (orientation: landscape) and (max-height: 355px) and (min-width: 535px) {
+  [data-screen="deck"] .deckPanel { padding-block: 3px; }
+  [data-screen="deck"] .deckSummary { margin-bottom: 3px; }
+  [data-screen="deck"] #deckLineup { --lineup-art-height: 27px; gap: 3px; }
+  [data-screen="deck"] #deckStats { display: none; }
+  [data-screen="deck"] #deckCount { font-size: 13px; }
+}
+
+/* Shared compact roster for sortie and deck editing. */
+#tabBody :is(.matchRoster,.deckLineup) {
+  --roster-row: clamp(66px, 18vw, 104px);
+  grid-template-columns: minmax(0, 1.36fr) repeat(4,minmax(0,1fr));
+  grid-auto-rows: var(--roster-row);
+  gap: 4px;
+}
+
+#tabBody :is(.matchRoster,.deckLineup) > button {
+  isolation: isolate;
+  position: relative;
+  grid-template-rows: minmax(0,1fr) auto;
+  min-height: 44px;
+  overflow: hidden;
+}
+
+#tabBody :is(.matchRoster,.deckLineup) > :is(.matchLord,.deckLordSlot) {
+  grid-row: span 2;
+  border-color: #b79b64;
+  background: #252630;
+}
+
+#tabBody :is(.matchRoster,.deckLineup) > button > .portrait {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-position: center 32%;
+  background-size: cover;
+}
+
+#tabBody :is(.matchLord,.deckLordSlot) > .portrait {
+  background-position: 50% 26%;
+}
+
+#tabBody :is(.matchRoster,.deckLineup) > button > .portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg,#0e15258c 0%,#0c101b00 34%,#11192933 50%,#131b29e8 86%,#131b29 100%);
+}
+
+#tabBody :is(.matchRoster,.deckLineup) .lineupMetrics {
+  position: absolute;
+  inset: 2px 2px auto;
+  justify-content: space-between;
+  gap: 1px;
+  padding: 0;
+  background: none;
+  pointer-events: none;
+}
+
+#tabBody :is(.matchRoster,.deckLineup) .lineupMetrics .cardMana {
+  min-width: 19px;
+  height: 20px;
+  font-size: 14px;
+}
+
+#tabBody :is(.matchRoster,.deckLineup) .lineupMetrics .cardLevel {
+  padding: 2px;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+#tabBody :is(.matchRoster,.deckLineup) .lineupCaption {
+  grid-row: 2;
+  grid-template: auto / minmax(0,1fr);
+  gap: 1px;
+  justify-items: center;
+  padding: 2px 1px 3px;
+  color: #fff7e9;
+  font-weight: 700;
+  font-size: clamp(9px,2.75vw,13px);
+  text-shadow: 0 1px 2px #090c12;
+}
+
+#tabBody :is(.matchRoster,.deckLineup) .lineupTags {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+#tabBody :is(.matchRoster,.deckLineup) .lineupTags .cardRole > span { display: none; }
+
+#tabBody :is(.matchRoster,.deckLineup) .lineupTags .cardRole svg {
+  width: 15px;
+  height: 15px;
+  padding: 1px;
+}
+
+#tabBody :is(.matchLord,.deckLordSlot) .lineupCaption {
+  font-size: clamp(11px,3vw,15px);
+  padding: 5px 2px 6px;
+  background: linear-gradient(180deg,#1c213000,#1c2130 55%);
+}
+
+#tabBody :is(.matchLord,.deckLordSlot) .lineupCaption small {
+  position: static;
+  padding: 0;
+  background: none;
+  color: #f3d49f;
+  font-size: 10px;
+  line-height: 1;
+}
+
+#tabBody :is(.matchLord,.deckLordSlot) .slotName { grid-column: 1; }
+#tabBody .deckLineup .lineupEmpty { grid-row: 1 / -1; place-self: center; }
+#tabBody .deckLineup > .deckLordControl {
+  display: block;
+  border-color: #8f7855;
+  background: linear-gradient(150deg,#354356,#1b2533 72%);
+  color: #f3deba;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+#overlay[data-screen="battle"] #tabBody { gap: 8px; }
+#overlay[data-screen="battle"] .matchRosterPanel { gap: 6px; padding: 7px; }
+#overlay[data-screen="battle"] .matchRosterHead { flex-wrap: nowrap; }
+#overlay[data-screen="battle"] .matchRosterHead h2 { font-size: clamp(14px,4vw,20px); }
+#overlay[data-screen="battle"] .matchAverage { margin-inline-start: auto; white-space: nowrap; }
+#overlay[data-screen="battle"] #editMatchDeck { min-height: 44px; padding: 4px 6px; font-size: 11px; white-space: nowrap; }
+#overlay[data-screen="battle"] .modePick { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+#overlay[data-screen="battle"] .modePick button { padding: 5px 7px; min-height: 50px; }
+#overlay[data-screen="battle"] .modePick b { font-size: 14px; }
+#overlay[data-screen="battle"] .modePick span { font-size: 11px; margin-top: 1px; }
+#overlay[data-screen="battle"] #tabBody > details { padding: 0 7px; }
+#overlay[data-screen="battle"] #tabBody > details > summary { min-height: 44px; align-content: center; }
+#overlay[data-screen="battle"] .draftNotice { margin: 0; }
+#tabBody :is(.matchRosterPanel,.deckPanel) .deckSetPicker { display: flex; gap: 5px; font-size: 12px; white-space: nowrap; }
+#tabBody :is(.matchRosterPanel,.deckPanel) #deckSetSelect { width: auto; min-height: 44px; padding: 3px 4px; }
+#tabBody .deckPanelHead .deckSetPicker > select { max-width: min(40vw, 188px); }
+#tabBody .deckPanelHead .deckSummary { flex: 1; }
+#tabBody .deckPanelHead #deckCount { font-size: clamp(11px,3.4vw,15px); }
+#tabBody .deckPanelHead #deckStats { font-size: 11px; }
+#tabBody .deckLineup { --roster-row: clamp(61px,16vw,87px); }
+
+@media (min-width: 660px) {
+  #tabBody :is(.matchRoster,.deckLineup) > button > .portrait { background-position: 50% 28%; }
+  #tabBody :is(.matchRoster,.deckLineup) .lineupTags .cardRole > span { display: inline; }
+}
+
+@media (max-width: 355px) {
+  #tabBody :is(.matchRoster,.deckLineup) { gap: 3px; grid-template-columns: minmax(0,1.21fr) repeat(4,minmax(0,1fr)); }
+  #tabBody :is(.matchRoster,.deckLineup) .lineupMetrics .cardLevel { font-size: 8px; padding-inline: 1px; }
+  #tabBody :is(.matchRoster,.deckLineup) .lineupMetrics .cardMana { min-width: 17px; height: 18px; font-size: 12px; }
+  #tabBody .deckPanelHead .deckSetPicker { font-size: 0; }
+  #overlay[data-screen="battle"] .matchAverage { font-size: 10px; }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  #tabBody .deckLineup { --roster-row: clamp(54px,17vh,67px); }
+  #tabBody .deckPanelHead { align-items: center; }
+  #tabBody .deckPanelHead .deckSetPicker { font-size: 0; }
+  #tabBody .deckPanelHead .deckSetPicker > select { max-width: 120px; font-size: 13px; }
+}
+/* The last roster cell opens editing; the active lord keeps a distinct caption. */
+#tabBody :is(.deckLineup,.matchRoster) > .deckLordControl {
+  display: block;
+  border-color: #8f7855;
+  background: linear-gradient(150deg,#354356,#1b2533 72%);
+  color: #f3deba;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+#tabBody :is(.deckLineup,.matchRoster) :is(.deckLordSlot,.matchLord) .lineupCaption {
+  grid-template: auto auto / minmax(0,1fr);
+  gap: 3px;
+  justify-items: center;
+}
+
+#tabBody .battleSettings summary {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto auto;
+  align-items: center;
+  gap: 5px;
+  list-style: none;
+}
+
+#tabBody .battleSettings summary::-webkit-details-marker { display: none; }
+#tabBody .battleSettings .matchSpell { display: grid; padding-block: 3px; line-height: 1.16; }
+#tabBody .battleSettings .matchSpell span { color: #cbcad0; font-size: 10px; }
+#tabBody .battleSettings .matchSpell strong { color: #f6edda; font-size: clamp(12px,3.9vw,16px); }
+#tabBody .matchSkillCost { color: #e1c7f6; font-size: 11px; white-space: nowrap; }
+#tabBody .matchChangeLord { color: #f1d39d; font-size: 11px; white-space: nowrap; }
+#tabBody .matchChangeLord::after { content: " ▾"; }
+#tabBody .battleSettings[open] .matchChangeLord::after { content: " ▴"; }
+#tabBody .battleSettings .lordPick { padding-block: 4px 7px; }
+#overlay #tabBody .matchSkillDescription {
+  margin: -4px 0 0;
+  padding: 4px 7px;
+  color: #cbd4df;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+#tabBody .deckLordChoice { position: relative; }
+#tabBody .deckLordChoice .pickedLord { display: none; }
+#tabBody .deckLordChoice[aria-pressed="true"] .pickedLord {
+  position: absolute;
+  display: block;
+  top: 3px;
+  right: 3px;
+  padding: 2px 3px;
+  border-radius: 3px;
+  background: #362a1c;
+  color: #ffdf9b;
+  font-size: 9px;
+}
+
+@media (orientation: portrait) and (min-height: 700px) {
+  #tabBody .matchRoster { --roster-row: clamp(90px,calc((100dvh - 596px) / 2),140px); }
+  #overlay[data-screen="battle"] .matchRosterPanel { padding: 9px; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  #tabBody .matchRoster { --roster-row: 75px; }
+}
+#tabBody :is(.matchRoster,.deckLineup) .lordArtImage {
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+
+#tabBody #deckLineup .deckLordSlot .lineupCaption { grid-template: auto auto / minmax(0,1fr); }
+#tabBody #deckLineup .deckLordSlot .slotName { grid-column: 1; }
+#tabBody .deckLordChoice > span:not(.portrait) { display: grid; place-items: center; padding: 2px; overflow-wrap: anywhere; }
+#tabBody .matchChangeLord { padding-inline-start: 5px; border-inline-start: 1px solid #627387; }
+
+@media (orientation: portrait) and (min-height: 700px) {
+  #app:not(.playing) #overlay.appMenu[data-screen="battle"] {
+    border-color: transparent;
+    background: linear-gradient(180deg,#1a222c,#121a23 77%,#121821);
+    box-shadow: none;
+    gap: 8px;
+  }
+  #tabBody .matchRoster { --roster-row: clamp(100px,calc((100dvh - 555px) / 2),158px); }
+}

@@ -1,0 +1,207 @@
+#titleGate {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  background: #101a31;
+  user-select: none;
+}
+
+#titleGate[hidden], #titleLight[hidden], #app[hidden] { display: none; }
+
+.titleStage {
+  position: relative;
+  isolation: isolate;
+  inline-size: min(100%, 65svh);
+  block-size: 100%;
+  overflow: hidden;
+  background: #121e38;
+}
+
+.titleArt {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 53% 24%;
+  z-index: -2;
+}
+
+.titleStage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, #070d224f, transparent 31%, transparent 61%, #080f2752 72%, #050a18dc 100%);
+}
+
+#titleLight {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.titleOrbGlow, .titleOrbMist, .titleBloom {
+  position: absolute;
+  inset-inline-start: var(--orb-x);
+  inset-block-start: var(--orb-y);
+  translate: -50% -50%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.titleOrbGlow {
+  inline-size: calc(.78 * var(--orb-glow));
+  background:
+    radial-gradient(circle closest-side, #f5fcff 0%, #a8ebffdb 8%, #6bc4ff83 23%, #348df337 49%, transparent 86%);
+  opacity: var(--gem-intensity, .35);
+  transform: scale(var(--gem-scale, 1));
+}
+
+.titleOrbMist {
+  inline-size: calc(1.48 * var(--orb-glow));
+  block-size: calc(1.23 * var(--orb-glow));
+  translate: -50% -57%;
+}
+
+.titleBloom {
+  inline-size: var(--bloom-size);
+  opacity: 0;
+  background: radial-gradient(circle closest-side, #e4f7ff 0%, #adddfa 13%, #73b7ed 29%,
+    #3c83cbf7 55%, #20569dca 66%, #173e7873 81%, transparent 100%);
+}
+
+.titleHomeReveal :is(.titleOrbGlow, .titleOrbMist) { display: none; }
+.titleOpening .titlePrompt { opacity: 0; }
+
+.titleIdentity {
+  position: absolute;
+  inset-inline: 1rem;
+  inset-block-start: max(calc(env(safe-area-inset-top) + 0.7rem), 8.8svh);
+  display: grid;
+  justify-items: center;
+  gap: clamp(0.4rem, 1.2svh, 0.8rem);
+  text-align: center;
+  pointer-events: none;
+}
+
+.titleCrest {
+  inline-size: clamp(2.05rem, 6svh, 3.2rem);
+  block-size: auto;
+  color: #f8d69d;
+  filter: drop-shadow(0 1px 6px #0009);
+}
+
+.titleIdentity h1 {
+  margin: 0;
+  padding-inline-start: .075em;
+  color: #fff1cf;
+  font: 800 clamp(1.65rem, 13.5vw, min(5.45rem, 11svh))/1.16 "Yu Mincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+  letter-spacing: .075em;
+  text-wrap: nowrap;
+  text-shadow: 0 2px #473153, 0 4px 12px #09081d, 0 0 26px #d5a86f52;
+}
+
+.titleFlourish {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  inline-size: min(53%, 11rem);
+  color: #dfbd89;
+}
+
+.titleFlourish::before, .titleFlourish::after {
+  content: "";
+  flex: 1;
+  block-size: 1px;
+  background: linear-gradient(90deg, transparent, currentColor);
+}
+.titleFlourish::after { transform: scaleX(-1); }
+.titleFlourish i {
+  inline-size: .3rem;
+  block-size: .3rem;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+#startGame {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  background: none;
+  color: #fff0c9;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.titlePrompt {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: max(calc(env(safe-area-inset-bottom) + 1.6rem), 8.4svh);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .7rem;
+  min-inline-size: min(18rem, calc(100% - 3rem));
+  min-block-size: 3.45rem;
+  padding: .65rem 1rem;
+  color: inherit;
+  background: linear-gradient(180deg, #26334fe8, #12182bef);
+  border: 1px solid #d6b47c;
+  border-radius: .45rem;
+  box-shadow: 0 5px 30px #0008, inset 0 0 0 3px #0b1327b8, inset 0 0 0 4px #ccab753e;
+  font-size: clamp(1rem, 4.5vw, 1.22rem);
+  font-weight: 750;
+  line-height: 1.4;
+  letter-spacing: .085em;
+  text-shadow: 0 2px 3px #000c;
+  white-space: nowrap;
+  transition: background .15s ease, box-shadow .15s ease, filter .15s ease, opacity .24s ease;
+}
+
+.titlePrompt::before, .titlePrompt::after {
+  content: "";
+  inline-size: .37rem;
+  block-size: .37rem;
+  border: 1px solid #e8c78a;
+  transform: rotate(45deg);
+}
+
+#startGame:focus-visible .titlePrompt, #startGame[data-gamepad-focus] .titlePrompt {
+  outline: 2px solid #fff5d6;
+  outline-offset: 5px;
+}
+#startGame:active .titlePrompt { filter: brightness(1.22); }
+
+@media (hover:hover) {
+  #startGame:hover .titlePrompt { box-shadow: 0 3px 30px #d5aa704d, inset 0 0 0 3px #0b1327b8, inset 0 0 0 4px #ccab757a; }
+}
+
+@media (min-width: 34rem) {
+  #titleGate::before {
+    content: "";
+    position: absolute;
+    inset: -1.5rem;
+    z-index: -1;
+    background: linear-gradient(90deg, #0d162be8, #07142a59, #0d162be8), url("title-arkprincess.webp") center 54% / cover;
+    filter: blur(18px);
+  }
+  .titleStage { box-shadow: 0 0 80px #0206129e; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .titlePrompt { transition: none; }
+}

@@ -1,0 +1,219 @@
+/* The same illustrated command glyphs identify each route in the lobby and dock. */
+.regalIcon{flex:none;display:inline-block;background:url('insignia.webp') no-repeat;
+  width:1em;aspect-ratio:1;background-size:300% 300%;filter:drop-shadow(0 2px 2px #020617a3);pointer-events:none}
+.regalIcon.deck{background-position:50% 0}
+.regalIcon.gacha{background-position:100% 0}
+.regalIcon.grow{background-position:0 50%}
+.regalIcon.crown{background-position:50% 50%}
+.regalIcon.home{background-position:100% 50%}
+.regalIcon.jewel{background-position:0 100%}
+.regalIcon.gold{background-position:50% 100%}
+.wallet .regalIcon{width:clamp(16px,4.9vw,24px)}
+#menuDock #menuNav .regalIcon{width:clamp(20px,3.8dvh,36px)}
+#menuDock #menuNav button{gap:1px;background:linear-gradient(#192b45,#0a152c 87%);border-radius:5px 5px 0 0}
+#menuDock #menuNav button.on{background:linear-gradient(#753442,#451528);box-shadow:inset 0 1px 0 #ffdf91,0 -1px 9px #eeaa453b;color:#fff1c6}
+#overlay[data-screen=home] .screenHead{padding-top:calc(env(safe-area-inset-top) + 3px)}
+#overlay.appMenu[data-screen=home] .wallet>span{background:linear-gradient(#0a1025e6,#122747d9);border:1px solid #b49158b0;border-radius:99px}
+#overlay.appMenu[data-screen=home] .wallet button{border-radius:50%;border-color:#b4915899}
+.courtSigil .crown{width:clamp(34px,11cqw,63px)}
+#overlay #tabBody #homeTitle{top:max(calc(44px + env(safe-area-inset-top)),8.5dvh);font-size:min(10.7cqw,6.45dvh)}
+.courtCommands{gap:clamp(6px,1.27dvh,14px);padding:0 3.4% max(1.5dvh,env(safe-area-inset-bottom))}
+.courtCommands::before{background:linear-gradient(transparent,#030a1a66 31%,#040b1de6 62%,#050b18 89%)}
+.royalRoster{background:linear-gradient(105deg,#061029ed,#162943e8 55%,#08132bec);
+ border:1px solid #d8b378;border-radius:9px;box-shadow:0 3px 14px #010516ac,inset 0 0 0 2px #060e23,inset 0 0 0 3px #9e85525e;padding:0 2.4%}
+.royalSwitcher{display:flex;align-items:center;gap:1cqw;height:clamp(44px,5.6dvh,56px);font-weight:bold}
+.royalSwitcher>span{color:#ffe3ab;font-family:var(--court-serif);font-size:clamp(14px,4cqw,21px);margin-right:.5cqw}
+.royalSwitcher small{margin-left:auto;font-size:clamp(11px,3cqw,16px);color:#e3dcfa;white-space:nowrap}
+.royalSwitcher b{color:#f1d3ff;font:700 1.48em Georgia,serif;vertical-align:-1px}
+.royalSwitcher button{width:clamp(44px,11.5cqw,62px);height:100%;background:none;border:0;box-shadow:none;isolation:isolate;
+ font:bold clamp(18px,4.9cqw,25px) Georgia,serif;color:#e3d5b8}
+.royalSwitcher button::before{content:"";position:absolute;inset:13% 14%;transform:rotate(45deg) scale(.82);z-index:-1;
+ background:linear-gradient(140deg,#344767,#112139 68%);border:1px solid #ac9060;border-radius:4px}
+.royalSwitcher button[aria-pressed=true]::before{background:linear-gradient(145deg,#fff2b9,#e0a04c);box-shadow:0 0 9px #ffc95591,inset 0 0 0 2px #fff5c7}
+.royalSwitcher button[aria-pressed=true]{color:#351810}
+.royalRoster .courtDeck{display:grid;grid-template-columns:1fr;gap:4px;box-shadow:none;width:100%;background:none;padding:0 0 max(5px,.95dvh);border:0}
+.royalRoster .courtLineup{width:100%;gap:.85cqw}
+.courtLineup>span{position:relative;min-width:0}
+.courtLineup>span img{display:block;height:clamp(39px,6.44dvh,74px);border-radius:5px 5px 3px 3px;border-width:1px}
+.courtLineup>span:not(:first-child) img.b-BR{border-color:#da9665}
+.courtLineup>span:first-child img{border-color:#ffd68c}
+.courtLineup>span b{position:absolute;bottom:0;left:0;display:grid;place-items:center;font-size:clamp(10px,2.85cqw,16px);line-height:1;
+  background:linear-gradient(135deg,#71468d,#381b67);border:1px solid #cea1fb;color:#fff9ff;min-width:1.35em;height:1.35em;border-radius:3px}
+.royalLord{display:flex;justify-content:space-between;align-items:center;font:700 clamp(13px,3.66cqw,20px)/1.35 var(--court-serif);color:#ffdfa3}
+.royalLord small{font:600 clamp(11px,3.05cqw,16px)/1.2 system-ui;color:#f9efdc}
+.royalLord small::after{content:"";display:inline-block;margin:0 4px 1px 5px;width:6px;height:6px;border:solid #f4cf80;border-width:1px 1px 0 0;transform:rotate(45deg)}
+.courtCommands .courtBattle{
+ height:clamp(53px,8.77dvh,97px);width:97%;justify-self:center;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(ellipse at 50% 0,#ffce7085,transparent 68%),linear-gradient(178deg,#ad2539,#86162a 51%,#650d25 52%,#a63032);
+ color:#fff4cc;border:2px solid #ffe3a4;border-radius:11px 4px;
+ box-shadow:0 2px 0 #704328,0 0 0 2px #93602c,inset 0 0 12px #330114,0 5px 21px #ac3c2466;
+ font-size:clamp(24px,7.1cqw,42px);letter-spacing:.19em;text-shadow:0 2px 2px #400315,0 0 8px #410013}
+.courtBattle .regalIcon{height:90%;width:auto}
+.courtBattle strong{margin-right:7%}
+.courtBattle::before{border-color:#fed586ad;border-radius:6px 1px}
+.courtBattle strong::after{content:"";position:absolute;top:42%;right:8%;width:.39em;height:.39em;transform:rotate(45deg);border:solid #ffe0a4;border-width:2px 2px 0 0}
+.courtLinks{gap:1.8cqw}
+.courtLinks button{height:clamp(82px,13dvh,145px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ background:radial-gradient(ellipse at 50% 28%,#416d99,#112540 60%,#091328 88%);border:1px solid #c29863;
+ box-shadow:inset 0 0 0 2px #0a1028,inset 0 0 0 3px #bd9a6066;padding:3px 0}
+.courtLinks button[data-tab=gacha]{background:radial-gradient(ellipse at 50% 25%,#935596,#32234a 59%,#0c1129 90%)}
+.courtLinks button[data-tab=grow]{background:radial-gradient(ellipse at 50% 25%,#1d8980,#0e3843 60%,#091728 89%)}
+.courtLinks button::before{display:none}
+.courtLinks .regalIcon{height:51%;width:auto}
+.courtLinks strong{font-size:clamp(16px,4.9cqw,25px)}
+@media(max-height:660px){
+ .royalRoster .courtDeck{gap:1px}
+ .courtLinks button{height:77px}
+ .courtLinks .regalIcon{height:43%}
+ .courtSigil .crown{width:31px}
+ .royalSwitcher{gap:0}
+}
+@media(orientation:landscape) and (min-width:690px){
+ #overlay #tabBody #homeTitle{font-size:10cqw}
+ .courtCommands{padding:0 2%;gap:2dvh}
+ .courtLinks button{height:clamp(74px,17dvh,146px)}
+ .courtBattle.homeBattle{height:clamp(55px,11dvh,95px)}
+ .royalRoster .courtLineup img{height:clamp(42px,10dvh,85px)}
+}
+/* A single row for each commander's health and most recent technique.
+   The full clock doubles as a thumb-sized pause button. */
+#app.playing{background:linear-gradient(#0d1a32,#060c1c 18%,#051022 80%,#0d1d32)}
+#app.playing #battleHud{gap:2px}
+#battleHud #top{display:grid;grid-template-columns:1fr auto 1fr;gap:3px;align-items:stretch;padding:1px 0 2px}
+#battleHud #top .team{
+ position:relative;min-height:45px;align-self:stretch;border:1px solid #a27d50;border-radius:5px;
+ padding:4px 3px 2px;line-height:17px;white-space:nowrap;font-size:clamp(11px,3.1vw,14px);
+ font-weight:650;box-shadow:inset 0 0 8px #090c2377}
+#battleHud #top .enemy{padding-left:clamp(36px,10.8vw,50px);background:linear-gradient(100deg,#7b2037,#260f23);border-color:#c7806f}
+#battleHud #top .ally{padding-right:clamp(36px,10.8vw,50px);background:linear-gradient(280deg,#194985,#091830);border-color:#739ccf}
+#top .team::before{content:"";position:absolute;inset:3px auto 3px 3px;width:clamp(29px,9.1vw,42px);
+ border-radius:3px 3px 42% 42%;border:1px solid #e4c384;box-shadow:0 1px 4px #0c0c14;
+ background:#192538 var(--commander) center 22%/cover no-repeat}
+#top .ally::before{left:auto;right:3px}
+#battleHud #top .coreHealth{margin:0 1px;width:clamp(24px,9.2vw,49px);height:8px;border-color:#dabb85aa}
+#top .stars{color:#ffd282;font-weight:800}
+#top .team .technique{font-size:clamp(10px,2.9vw,13px);line-height:17px;min-height:17px;letter-spacing:0;color:#ffe4ad}
+#top .team .technique:empty::before{content:attr(data-rest);color:#f1e5cc}
+#battleHud #pauseMatch{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;
+ padding:0 7px;min-height:44px;height:100%;min-width:74px;background:linear-gradient(#252f47,#10172c);
+ border:1px solid #c6a269;border-radius:5px;box-shadow:inset 0 0 0 2px #0b1426}
+#pauseMatch #timer{font:750 clamp(17px,4.9vw,23px)/1 system-ui;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#pauseMatch i{display:block;width:8px;height:12px;border-inline:3px solid #eec989}
+#top .battleClock{position:relative;gap:0}
+#top .battleClock:has(.manaBoost:not(.hidden)) #pauseMatch{padding-bottom:14px}
+#top .manaBoost{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);padding:1px 3px;pointer-events:none}
+#battleHud.practice #top .team{padding-inline:6px}
+#battleHud.practice #top .team::before{display:none}
+#battleHud #battleField #c{border-radius:5px;box-shadow:0 0 0 1px #c5a166,0 0 18px #020311}
+#app.playing #battleHud #info{min-height:21px;height:21px;font-size:clamp(11px,3vw,14px);background:linear-gradient(90deg,transparent,#182940,transparent);color:#ede5d8}
+#app.playing #battleHud #info[data-aiming=true]{font-weight:700;color:#bdfbef}
+#app.playing #battleHud #info[data-valid=false]{color:#ffb3a3}
+#battleHud #handRow{gap:5px;padding:4px 3px 1px;
+  border-radius:4px 4px 0 0;background:linear-gradient(180deg,#64452d,#11213b 6%,#051129 88%);border-color:#c89f66}
+#app.playing #battleHud #hand{gap:clamp(3px,1.4vw,7px);padding:0}
+#app.playing #battleHud #hand .card{
+ --edge:#e6b685;display:block;height:clamp(79px,11.9dvh,106px);border:1px solid var(--edge);border-radius:12px 12px 5px 5px;
+ overflow:visible;position:relative;padding:0;box-shadow:0 2px 5px #0009,inset 0 0 0 1px #111633;
+ background:#0a152e}
+#app.playing #battleHud #hand .rank-SR{--edge:#c9e1f7}
+#app.playing #battleHud #hand .rank-GR{--edge:#ffcf56}
+#app.playing #battleHud #hand .rank-LE{--edge:#ec9efe}
+#app.playing #battleHud #hand .card.sel,#app.playing #battleHud #lordBtn.sel{box-shadow:0 0 0 2px #fff3b6,0 -3px 14px #fdb635;transform:translateY(-4px)}
+#app.playing #battleHud #hand .card .portrait{position:absolute;inset:1px 1px 6px;width:auto;height:auto;min-height:0;
+ background-size:cover;background-position:center 27%;border-radius:11px 11px 4px 4px;overflow:hidden;box-shadow:inset 0 0 0 1px #ffe9ba66}
+#app.playing #battleHud #hand .card .lordArtImage,#battleHud #lordBtn .lordArtImage{object-fit:cover;object-position:50% 23%}
+#app.playing #battleHud #hand .card.poor .portrait{filter:brightness(.55) saturate(.55)}
+#app.playing #battleHud #hand .card .nm{
+ position:absolute;inset:auto 0 5px;min-height:27px;height:auto;display:flex;align-items:flex-end;justify-content:center;
+ color:#fff8e9;background:linear-gradient(transparent,#070e21eb 50%,#080d20 91%);margin:0;
+ padding:7px 0 3px;font-size:clamp(10px,2.85vw,13px);font-weight:700;line-height:1.13;text-shadow:0 1px 2px black;text-wrap:balance}
+#app.playing #battleHud #hand .card .nm:is([data-length="6"],[data-length="7"],[data-length="8"],[data-length="9"]){font-size:clamp(9px,2.4vw,11px)}
+#app.playing #battleHud #hand .cardCharge{position:absolute;bottom:0;left:0;right:0;height:6px;z-index:2;margin:0;box-shadow:0 0 2px #020613}
+#battleHud .cardCharge::before{background:linear-gradient(0deg,#8e49e1,#e5c7ff)}
+#battleHud .cardCharge[data-ready=true]::before{background:linear-gradient(0deg,#24acb1,#b8fcf2)}
+#app.playing #battleHud #hand .cardMana,#app.playing #lordBtn .lordCost{
+ position:absolute;z-index:3;top:-2px;left:-2px;margin:0;padding:0;display:grid;place-items:center;
+ height:clamp(22px,6.85vw,29px);min-width:0;width:clamp(22px,6.85vw,29px);border:0;
+ background:url('insignia.webp') 100% 100%/300% 300%;box-shadow:none;font:900 clamp(15px,4.1vw,19px)/1 system-ui;
+ color:white;text-shadow:0 1px 2px #190928,0 0 3px #160014,0 0 4px black;filter:drop-shadow(0 1px 1px #130717)}
+#app.playing #battleHud #hand .cardLevel{right:1px;top:2px;font-size:clamp(9px,2.6vw,12px);padding:2px 3px;background:#060f22d9;border:0;border-radius:4px 8px 4px 4px}
+#app.playing #hand .cardRole{position:absolute;right:1px;bottom:23px;display:grid;place-items:center;
+  width:17px;height:17px;border-radius:50%;background:#030b18ea;border:1px solid #ffe7afaa;z-index:1}
+#app.playing #hand .cardRole span{display:none}
+#app.playing #hand .cardRole svg{width:13px;height:13px;padding:0;background:none;box-shadow:none;border:0;color:#ffe7af;fill:currentColor}
+#app.playing #battleHud #lordBtn{flex-basis:17%;border-color:#d0aa65;border-radius:16px 16px 5px 5px;overflow:visible;position:relative;background:#230f1c}
+#battleHud #lordBtn .lordPortrait{display:block;position:relative;border-radius:15px 15px 0 0;min-height:0}
+#battleHud #lordBtn .lordPortraitFrame{display:block;width:100%;height:100%;overflow:hidden;border-radius:15px 15px 0 0}
+#battleHud #lordBtn .lordFooter{border-radius:0 0 5px 5px;background:linear-gradient(#692632,#241120);padding:1px 0 0;gap:1px}
+#battleHud #lordBtn .lordLabel{font-size:11px;color:#ffdfa4}
+#battleHud #lordBtn .lordState{font-size:10px;color:#fff6ea}
+#battleHud #manaRow{border-radius:0 0 4px 4px;background:linear-gradient(#09172d,#14213a);border-color:#c89f66;padding:2px 4px}
+#battleHud #manaBar{height:25px;border:1px solid #c4a0e5;border-radius:4px}
+#battleHud #manaBar:not(.isBoosted) #manaFill{background:linear-gradient(#9c66ed,#ddc2ff 21%,#9658ea 48%,#5d2bad 88%,#b08bea)}
+#manaRow #next .card .nm{font-size:10px;color:#ffefcc}
+@media(max-height:680px){
+ #app.playing #battleHud #hand .card{height:71px}
+ #app.playing #battleHud #hand .cardRole{display:none}
+ #battleHud #lordBtn .lordLabel{font-size:10px}
+ #app.playing #battleHud #info{min-height:18px;height:18px;font-size:10px}
+ #app.playing #battleHud #handRow{padding-top:2px}
+}
+@media(max-width:354px){
+ #battleHud #pauseMatch{min-width:62px;gap:4px;padding-inline:4px}
+ #battleHud #top .team{font-size:10px}
+ #top .team .technique{font-size:9px}
+ #battleHud #top .coreHealth{width:23px}
+ #app.playing #battleHud #hand .cardLevel{font-size:9px;padding:2px}
+ #app.playing #battleHud #lordBtn{flex-basis:15%}
+}
+@media(max-height:680px) and (orientation:landscape){
+ #app.playing #battleHud #hand .card{height:64px}
+}
+#sealFlight{position:absolute;inset:0;margin:auto;width:52px;height:52px;background:url('arcana.webp') 66.6667% 100%/400% 400%;opacity:0;pointer-events:none;z-index:6}
+#battleHud #lordBtn.sealed{z-index:4;box-shadow:0 0 9px #c075ff;border-color:#f3c3ff}
+#battleHud #lordBtn.sealed .lordFooter{background:linear-gradient(#733594,#28103c)}
+#battleHud #lordBtn.sealed .lordLabel{color:#ffd987}
+#battleHud #lordBtn.sealed .lordState{font-size:10px;color:white}
+#battleHud #lordBtn.sealed .lordPortrait::after{content:"";position:absolute;inset:auto 1px 1px auto;width:24px;height:24px;background:url('arcana.webp') 66.6667% 100%/400% 400%;pointer-events:none}
+#battleHud #lordBtn:not(.hidden) .lordPortraitFrame{max-height:100%}
+#app.playing #battleHud #hand .nm[data-length="7"],#app.playing #battleHud #hand .nm[data-length="8"]{letter-spacing:-.05em}
+#app.playing #battleHud #hand .card:has(.nm:is([data-length="7"],[data-length="8"],[data-length="9"])) .cardRole{bottom:31px}
+#app.playing #battleHud #hand .cardMana,#app.playing #lordBtn .lordCost{background-size:335% 335%;background-position:97% 97%;border-radius:40%}
+#battleHud #hand.dragging .card.sel{opacity:1;filter:brightness(1.13);box-shadow:0 0 0 2px #ffec99,0 -4px 10px #ffcb44}
+#app.playing #battleHud #hand .card.sel .nm{color:#fff7cd;background:linear-gradient(transparent,#65412b 62%,#5c3517)}
+#sealFlight{width:min(100%,52px);height:auto;aspect-ratio:1}
+#battleHud #pauseMatch:has(.ot){gap:7px}
+#battleHud #pauseMatch #timer.ot{font-size:clamp(15px,4.5vw,19px)}
+#app.playing #battleHud #hand .card .nm{overflow-wrap:normal;word-break:normal}
+@media(orientation:portrait) and (max-height:710px){
+ #app.playing #battleHud #battleField #c{width:min(100cqw,calc(100cqh * .69));height:min(100cqh,calc(100cqw * 1.82))}
+ #battleHud #top .team{min-height:42px;padding-block:2px}
+ #battleHud #pauseMatch{min-height:44px}
+ .royalSwitcher>button{width:44px}
+ .royalLord small{font-size:12px}
+ #app.playing #battleHud #info{height:19px}
+ #app.playing #battleHud #hand .card{height:70px}
+ #app.playing #battleHud.practice #hand .card{height:61px}
+ #app.playing #battleHud #handRow{padding-bottom:0}
+ #battleHud.practice #practiceBar button{padding-inline:4px}
+}
+@media(max-width:354px){
+ #battleHud #pauseMatch #timer.ot{font-size:14px}
+ #battleHud #pauseMatch:has(.ot){gap:7px;padding-inline:5px}
+ #battleHud #top .team{font-size:10px;letter-spacing:-.02em}
+ #battleHud #top .team .coreHealth{width:23px}
+ #battleHud #top .ally{padding-right:34px}
+ #battleHud #top .enemy{padding-left:34px}
+ #battleHud #top .team::before{width:26px}
+ #battleHud #top .team .technique{font-size:9px}
+}
+
+#tabBody [data-lord] b{display:flex;gap:6px;align-items:center}
+#tabBody .pickFace,#tabBody .royalLord .leaderMini{width:30px;height:30px;object-fit:cover;border:1px solid #deba80;border-radius:50%;flex:none}
+#tabBody .royalLord{justify-content:flex-start;gap:5px}
+#tabBody .royalLord small{margin-left:auto}
+#tabBody .royalLord .leaderMini{width:21px;height:21px}
+
+#matchDialog .versusGrid{align-items:stretch}
+#matchDialog .versusGrid .versusMark{align-self:center}
+#matchDialog .versusGrid .matchOpponent{justify-content:flex-start}

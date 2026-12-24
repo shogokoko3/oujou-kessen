@@ -1,0 +1,294 @@
+/* Royal edition. Reuse the game's own crests, commanders and card art. */
+#app #menuDock #menuNav .growBadge:not([hidden]){right:0;top:-6px;left:auto;min-width:0;line-height:16px;font-size:10px;border:1px solid #5cdbc6;white-space:nowrap;color:#002b2b}
+#app #menuDock #menuNav button:has(.growBadge:not([hidden])){overflow:visible}
+#app .homeOrders .homeDeck{border-color:#94b4d273;background:linear-gradient(105deg,#0c1629eb,#112641eb);box-shadow:inset 0 1px #ddeeff2e}
+.homeOrders .rosterStrip{gap:6px}
+.homeOrders .editStrip{font:700 12px/1.35 system-ui;display:grid;justify-content:center;align-content:center;grid-template-columns:1fr;gap:2px;padding:4px;width:50px;height:100%;min-height:43px;border:1px solid #bfa87699;background:linear-gradient(#2d4867,#132746);border-radius:5px}
+.editStrip svg{display:none}
+.homeOrders .boundCard{position:absolute;top:0;left:0;right:0;color:#2d1709;background:#ffdd94;font:bold clamp(9px,2.55cqw,12px) system-ui;border-radius:3px 3px 0 0}
+.homeOrders .homeBattle{background:linear-gradient(110deg,#680d20ba,#b12833b8,#5c0c21df),url('../citadel.jpg') center 45% / cover;box-shadow:0 0 12px #e2994645,inset 0 0 0 3px #571119,inset 0 0 0 4px #f6bd71a8,inset 0 1px 14px #ffa44999}
+.homeOrders .homeBattle span{font-size:clamp(12px,3.4vw,16px);padding-left:10px}
+#deckSettingsDialog{--lord-hue:#f0a582;--lord-base:#5d202a}
+#deckSettingsDialog[data-lord=frost]{--lord-hue:#b5eaff;--lord-base:#254471}
+#deckSettingsDialog[data-lord=guard]{--lord-hue:#ffdd85;--lord-base:#65461e}
+#deckSettingsDialog[data-lord=tide]{--lord-hue:#94f7ea;--lord-base:#15525f}
+#app .commanders button[aria-pressed=true]{color:var(--lord-hue);border-color:var(--lord-hue);background:var(--lord-base);box-shadow:0 0 0 1px var(--lord-hue)}
+#app .commanders button[aria-pressed=true]:after{content:"";position:absolute;top:3px;right:3px;width:13px;height:13px;border:2px solid var(--lord-hue);border-radius:50%;background:var(--lord-base) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m2 8 4 4 8-9' fill='none' stroke='white' stroke-width='2.5'/%3E%3C/svg%3E") center/contain}
+#app #commanderInfo .uniqueCard{border:1px solid var(--lord-hue);background:linear-gradient(100deg,var(--lord-base),#091428);color:var(--lord-hue)}
+#app #commanderInfo .uniqueCard img{border:1px solid var(--lord-hue)}
+#app #commanderInfo .spellRead h3,#app #commanderInfo .planText{color:var(--lord-hue)}
+#app #commanderInfo .commanderView{border-left:3px solid var(--lord-hue)}
+#app #commanderInfo .commanderView span{width:max-content;background:#050a1bc2;padding:3px;border-radius:4px}
+#app #tabBody #matchTechnique{border:0;border-radius:0;background:linear-gradient(90deg,#43406a99,#1524411f);border-left:2px solid #c2b4ff;cursor:default}
+#app #matchBrief small,#app #guideTactic small{display:none}
+#app #matchGuide[open]{padding:0;display:flex;flex-direction:column;max-height:91dvh;overflow:hidden}
+#app #matchGuide>header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule);padding:8px 13px}
+#app #matchGuide h2{font:700 22px var(--court-serif);color:#fff0bd;border:none;margin:0}
+.guideBody{overflow:auto;overscroll-behavior:contain;padding:0 14px 12px}
+#app #matchGuide .fieldLessons{padding:0;list-style:none;margin:5px 0;counter-reset:step}
+#app .fieldLessons li{display:grid;grid-template-columns:21% 1fr;gap:12px;align-items:center;border-bottom:1px solid #accbf73b;padding:9px 0;font:500 14px/1.55 system-ui;counter-increment:step}
+.fieldLessons img{width:100%;border-radius:6px;background:radial-gradient(#753c44,transparent);filter:drop-shadow(0 2px 3px #0009)}
+.fieldLessons b{display:block;font:700 16px/1.6 var(--court-serif);color:#ffe6ac}
+.fieldLessons b:before{content:counter(step);font:700 14px Georgia;padding:1px 5px;background:var(--crest);border-radius:50%;margin-right:6px;color:var(--ink)}
+#app #matchGuide details summary{color:#f9d699;cursor:pointer;padding-block:10px}
+#app #matchGuide #guideTactic p{font-size:14px}
+#overlay .matchResult .resultHero{border-bottom:2px solid var(--result-crest);box-shadow:inset 0 -12px 28px #110b1baa}
+#overlay .matchResult .resultHero .resultPortrait{width:83%;mask-image:linear-gradient(90deg,transparent 10%,black 58%)}
+#overlay .matchResult .resultDetails{background:linear-gradient(90deg,#40152d57,transparent 48%,#173b6966);padding-top:0;gap:7px}
+#overlay .matchResult .resultScores .resultScore{border-radius:0 0 7px 7px;border-top:2px solid #76dcff}
+#overlay .matchResult .resultScores .resultScore:first-child{border-top-color:#ff8677}
+#overlay .resultCurrency span{display:flex;justify-content:center;align-items:center;gap:4px;background:none;border:0;font-weight:600}
+.resultCurrency i{width:23px}
+#overlay .matchResult .resultRewards{background:#091328bf;border:1px solid #b692575c}
+#overlay .matchResult .resultSpoils{display:flex;gap:5px;justify-content:center}
+#overlay .matchResult .resultSpoils li{padding:0;width:32%;min-width:0;border:0;display:grid;background:none}
+#overlay .matchResult .resultSpoils button{display:grid;justify-items:center;align-content:start;gap:3px;background:linear-gradient(#243656,#101b32);border:1px solid #ac8c57a6;border-radius:5px;cursor:pointer;font:inherit;color:#f2ede1;padding:6px 1px}
+#overlay .resultSpoils button small{font:700 11px system-ui;color:#aad4ff}
+#overlay .resultSpoils button .canTrain{color:#96fede}
+#overlay .matchResult .resultSpoils button .portrait{width:46px;height:46px;border:1px solid #e5c785}
+@media(max-height:685px){
+ #app #tabBody #deckSettingsDialog .sheetScroll{padding:7px 10px}
+ #app #deckSettingsDialog :is(header,footer){padding:5px 10px}
+ #app #deckSettingsDialog #commanderInfo{margin-top:7px}
+ #app #deckSettingsDialog .commanderView{min-height:74px;padding:5px 9px;background-position:center 17%}
+ #app #deckSettingsDialog .commanderView h3{font-size:20px}
+ #app #deckSettingsDialog .spellRead h3{margin:6px 0 3px;font-size:15px}
+ #app #tabBody #deckSettingsDialog #commanderInfo p{font-size:13px;line-height:1.36;margin:4px 0}
+ #app #deckSettingsDialog .uniqueCard{margin:5px 0;gap:5px}
+ #app #deckSettingsDialog .uniqueCard span,#app #deckSettingsDialog .uniqueCard b{font-size:12px}
+ #app #deckSettingsDialog .uniqueCard img{width:36px;height:36px}
+ #app #overlay[data-screen=battle] #tabBody #matchBrief{display:block;margin:0;padding:5px 8px}
+ #app #overlay[data-screen=battle] #matchBrief :is(header,p){display:none}
+ #app #overlay[data-screen=battle] #matchBrief small{display:block;color:#b0f0de;font-size:13px;line-height:1.35}
+ #app #overlay[data-screen=battle] #matchBrief small:before{content:"戦術　";font-weight:bold;color:#ffe19e}
+ #overlay .matchResult .resultSpoils button .portrait{width:30px;height:30px}
+ #overlay .matchResult .resultSpoils button{padding:3px 0;gap:1px}
+ #overlay .matchResult .resultDetails{gap:4px;padding:0 5px 5px}
+ #overlay .matchResult .resultCurrency{padding:0;margin:0}
+}
+
+#overlay .matchResult .resultSpoils li{width:auto;flex:1;justify-items:stretch}
+#overlay .matchResult .resultSpoils button{width:100%;padding:5px 1px}
+#overlay .matchResult .resultSpoils button .canTrain{border-radius:3px;background:#11505a;color:#d5fff5;padding:1px 6px}
+#overlay .matchResult .rewardHeading small{color:#badaf0;font-size:11px}
+#overlay .matchResult .resultSpoils button .portrait{width:52px;height:52px}
+#overlay .matchResult .resultSpoils li:only-child button{grid-template-columns:30% auto;align-items:center}
+#overlay .matchResult .resultSpoils li:only-child .portrait{grid-row:1/4}
+@media(max-height:685px){
+ #app #matchGuide .fieldLessons li{margin:2px 0;padding:6px 0;font-size:13px}
+ #app #matchGuide .fieldLessons b{font-size:15px}
+ #app #matchGuide #guideTactic{padding:5px 0}
+ #overlay .matchResult .resultSpoils button .portrait{width:34px;height:34px}
+ #overlay .matchResult .resultSpoils button{padding:2px}
+ #overlay .matchResult .rewardHeading small{font-size:10px}
+}
+
+/* Deck inspection and card frames */
+#app [data-tier=BR],#app .b-BR,#app .summonResultCard[data-rarity=BR]{--metal:#ecac76;--deep:#61341e}
+#app [data-tier=SR],#app .b-SR,#app .summonResultCard[data-rarity=SR]{--metal:#c4e2ff;--deep:#385476}
+#app [data-tier=GR],#app .b-GR,#app .summonResultCard[data-rarity=GR]{--metal:#ffde75;--deep:#895322}
+#app [data-tier=LE],#app .b-LE,#app .summonResultCard[data-rarity=LE]{--metal:#f3baff;--deep:#7540ac}
+#app #tabBody :is(#matchRoster,#deckLineup) button[data-tier],#app .trainArt,#app #cardDetailArt,#app #tabBody .deckEntry:not(.equipped,.swapCandidate),#app #summonSummary #pullOut .summonResultCard{
+ border:1px solid var(--metal);border-radius:7px 3px;outline-offset:1px;
+ box-shadow:inset 0 0 0 2px var(--deep),0 2px 5px #0006
+}
+#app :is(.catalogArt,.trainArt,#cardDetailArt,.summonResultPortrait),#app .deckEntry{position:relative}
+#app :is(.catalogArt,.trainArt,#cardDetailArt,.summonResultPortrait):after,
+#app #tabBody :is(#matchRoster,#deckLineup) button[data-tier]:after{
+ content:"";pointer-events:none;position:absolute;inset:0;z-index:1;
+ background:linear-gradient(135deg,var(--metal),#fff9d2 35%,var(--deep) 55%,var(--metal) 80%,white);
+ clip-path:polygon(0 0,27% 0,15% 3px,9px 3px,3px 9px,0 26%,0 0,74% 0,100% 0,100% 28%,calc(100% - 4px) 11px,calc(100% - 10px) 3px,74% 0,0 0,0 73%,4px calc(100% - 9px),11px calc(100% - 3px),26% 100%,0 100%,0 73%,0 100%,74% 100%,calc(100% - 10px) calc(100% - 3px),calc(100% - 4px) calc(100% - 9px),100% 74%,100% 100%,74% 100%,0 100%)
+}
+#app #tabBody :is(#matchRoster,#deckLineup) .lineupCaption{z-index:2;pointer-events:none}
+#app #tabBody #deckLineup .deckSlot[aria-pressed=true] .lineupCaption{background:#703515}
+#app #deckPanel #deckLineup .deckSlot[aria-pressed=true]{outline:2px solid #ffdf7a;outline-offset:-2px}
+#app #tabBody #deckLineup .lineupMetrics .cardLevel{font-size:clamp(10px,2.8vw,13px)}
+#app #tabBody #deckLineup .lineupMetrics .cardMana{font-size:clamp(13px,3.7vw,16px)}
+#app #tabBody #deckLineup.receiving .deckSlot .soulLine{display:none}
+#app #deckLineup .manaPreview{position:absolute;z-index:3;inset:auto 0 0;background:var(--crest);color:#280e32;font:bold clamp(10px,2.7vw,13px)/15px system-ui}
+#app #deckBrowse .deckEntry[data-average] .catalogSelect{background:linear-gradient(#704a37,#492518);color:#ffe9af}
+#app #deckBrowse [data-average] .catalogSelect small{display:block;font-size:11px}
+#app #tabBody #deckPanel #deckLineup.receiving .deckSlot{outline:2px solid #ffc856}
+#app #deckPanel #deckLineup .chief{border-color:#ffdc79}
+#app #tabBody .deckCollection .shelfTools{grid-template-rows:auto}
+#app #appliedFilters:not([hidden]){display:flex;align-items:center;grid-area:2/1/3/-1;gap:8px;padding-left:8px;background:#183545;border-left:2px solid #8fe5eb;color:#bbf3ef;font:700 13px/1.3 system-ui}
+#app #appliedFilters>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app #appliedFilters button{margin-left:auto;color:#ffdfaa;background:#081427;border:1px solid #bda36970;border-radius:4px;min-height:34px;min-width:58px;cursor:pointer}
+#app #tabBody .deckCollection:has(#appliedFilters:not([hidden])){grid-template-rows:auto auto auto minmax(0,1fr)}
+#app #tabBody .deckCollection:has(#appliedFilters:not([hidden])) #deckBrowse{grid-row:4}
+#app #tabBody .deckCollection:has(#appliedFilters:not([hidden])) #deckSwapBar:not([hidden]){grid-row:3}
+#app #tabBody #filterFields [hidden]{display:none}
+#app #catalogFilter header h2:before{content:"";display:inline-block;vertical-align:middle;width:25px;height:25px;margin-right:6px;background:url('insignia.webp') center top/300% 300%}
+#app #filterFields fieldset{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:8px 0 0;min-inline-size:0;border:0;border-top:1px solid var(--rule)}
+#app #filterFields legend{font-weight:bold;color:#ffe7b9;padding-right:7px}
+#filterFields [data-choice]{display:grid;place-items:center;min-height:39px;border:1px solid #617797;color:#fff;background:#101f3a;border-radius:6px;padding:4px;flex:1 0 22%}
+#filterFields .stonePick [data-choice]{font:bold 17px Georgia;flex:1 0 16%;border-color:#b891da;background:radial-gradient(at 40% 0%,#7845a3,#271e50 90%)}
+#app #filterFields [data-choice][aria-pressed=true]{background:var(--crest);color:#251424;border-color:#fff1b5;box-shadow:0 0 9px #ffbf5070}
+#app #filterFields .rolePick .cardRole{display:flex;align-items:center;font:700 13px system-ui;gap:4px;color:inherit}
+#app #filterFields .rolePick .cardRole svg{width:19px;height:19px}
+#app #cardDialog #cardDetailArt{position:relative;align-self:stretch;aspect-ratio:auto;min-height:100%;border-radius:7px;overflow:hidden}
+#cardDetailArt .cardMana,#cardDetailArt .artRank{position:absolute;z-index:3}
+#app #cardDetailArt .cardMana{left:4px;top:4px;font:bold 21px system-ui;line-height:29px;min-width:30px;height:30px}
+.artRank{bottom:5px;left:5px;background:#050d22df;border:1px solid currentColor;border-radius:4px;font-size:13px;padding:3px 6px}
+#app #actionSample #sampleHint:after{content:"　再生";color:#b5d9ff}
+#app #actionSample[aria-pressed=true] #sampleHint:after{content:"　停止";color:#a7ffe5}
+#app #cardDialog .detailProgress{display:flex;align-items:center;justify-content:space-between;padding-block:4px}
+#app #cardDialog #cardDetailLevel{margin:0;line-height:1.43}
+.detailProgress b{font-size:15px}
+#app #cardDialog .detailProgress #jumpTrain{min-height:40px;color:#a7fff0;background:#0f323d;border:1px solid #64bbaf;font-size:13px;padding:4px 7px}
+#app #cardDialog #cardDetailStats>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px;padding:6px}
+#app #cardDialog #cardDetailStats .prime{background:linear-gradient(110deg,#4a2b32,#2a192b);border-color:#c9995f}
+#app #cardDialog #cardDetailStats .prime dd{color:#ffe1a2}
+#app #cardDialog #cardDetailStats dd{margin:0}
+#app .trainRow .trainNext{gap:3px}
+#app .trainNext .goldKey small{display:block;font-size:11px;color:#412814}
+#app .trainRow .gains{display:grid;justify-content:start;gap:2px}
+#app .gains span{color:#becee1;font-variant-numeric:tabular-nums}
+#app .gains b{font-weight:600;display:inline-block;min-width:2.1em;color:#e6efff}
+#app .gains em{color:#9bf2d3;font-style:normal;font-weight:700;white-space:nowrap}
+#app .trainRow .trainName b{color:var(--metal)}
+#app #tabBody #growStatus:not([hidden]){display:grid;grid-template-columns:1fr auto;background:linear-gradient(100deg,#174646,#172c3c);border:1px solid #96d8c9ab;gap:4px;font-size:14px}
+#app #growStatus .gains{grid-row:2;font-size:12px;gap:2px 12px}
+#app #growStatus .gains span{white-space:nowrap}
+#growStatus button{grid-area:1/2/3/3;color:#f9e4b5;background:#213149;border:1px solid #607991;border-radius:4px;cursor:pointer;min-height:36px}
+#app .targetTraining{border:2px solid #ffda82;box-shadow:inset 0 0 16px #dfaa4457}
+@media(max-height:700px){
+ #app #tabBody #deckPanel #deckLineup:not(.receiving) button .soulLine{height:3px}
+ #app #tabBody #deckPanel #deckLineup:not(.receiving) button .soulLine small{display:none}
+ #app #tabBody #deckPanel #deckLineup:not(.receiving) button .lineupCaption{padding-bottom:5px}
+ #app #tabBody #deckPanel #deckLineup:not(.receiving) .lineupTags{bottom:19px}
+ #app #cardDialog .demoPair{grid-template-columns:39% minmax(0,1fr);margin-bottom:3px}
+ #app #cardDialog #cardDetailEffect{font-size:13px;line-height:1.4}
+ #app #cardDialog #cardDetailStats{gap:3px}
+ #app #cardDialog #cardDetailStats>div{padding:3px 4px}
+ #app #cardDialog #cardDetailStats dd{font-size:13px}
+ #app #cardDialog #cardDetailStats dt{font-size:11px}
+ #app #cardDialog #cardDetailBody{padding:6px 8px}
+ #app #cardDialog .cardDetailHead,#app #cardDialog .cardDetailFooter{padding-block:5px}
+ #app #filterFields .rolePick [data-choice]{flex-basis:29%}
+}
+
+#app #tabBody #deckPanel #deckLineup.receiving button.deckSlot .lineupCaption{padding:2px 0 17px;background:linear-gradient(transparent,#061025df 25%)}
+#app #tabBody #deckLineup.receiving .deckSlot .lineupTags{bottom:32px}
+#app #tabBody #deckLineup #deckLordSlot{outline:1px solid #f6cf83;outline-offset:-2px;border-radius:8px 3px}
+#app #tabBody #deckLineup #deckLordSlot .lineupTags small{background:linear-gradient(#a21429,#540920);color:white;font:bold 9px/1.25 system-ui;border-inline:1px solid #facc76;padding:0 2px}
+#app .trainRow [data-up] small{white-space:nowrap;font:600 11px/1.5 system-ui}
+@media(max-height:680px),(max-width:359px){
+ #app #tabBody #deckLineup.receiving .deckSlot .lineupTags{display:none}
+ #app #tabBody #deckLineup.receiving .deckSlot .lineupCaption .slotName{line-height:1.17}
+ #app #tabBody #deckLineup #deckLordSlot .lineupTags .cardRole{display:none}
+ #app #tabBody #filterFields{gap:6px;padding-block:6px}
+ #app #tabBody #filterFields fieldset{margin-block:1px;padding-block:2px}
+}
+
+/* Summoning hall */
+#app .gateRow button{--gem:#ffcf83;--shade:#582711;border-top:2px solid var(--gem);background:linear-gradient(#0a0d1e3d,#080b1efc),var(--door) center 44%/cover}
+#app .gateRow button[data-summon-gate=frost]{--gem:#86e7ff;--shade:#113b6c}
+#app .gateRow button[data-summon-gate=ember]{--gem:#ff9e79;--shade:#811829}
+#app .gateRow button b{color:var(--gem)}
+#app .gateRow button[aria-pressed=true]{border-color:var(--gem);background:linear-gradient(#070f2254,var(--shade)),var(--door) center 46%/cover;box-shadow:inset 0 0 0 2px #ffe7b465,0 0 10px var(--shade)}
+#app .gateRow button[aria-pressed=true] b{color:white}
+#app .gateRow button[aria-pressed=true]:after{background:var(--gem)}
+#app #gatePoster:before{left:31%;background-position:50% 28%}
+#app #gatePoster:after{background:linear-gradient(70deg,#080e26ef,#0d112751 46%,transparent 64%),linear-gradient(0deg,#03081d77,transparent 30%)}
+#app #gatePoster[data-gate=frost]{border-color:#96dfff}
+#app #gatePoster[data-gate=ember]{border-color:#ff9976}
+#app #gatePoster #summonTitle{font-size:clamp(23px,6.4vw,34px);margin:1px 0 6px}
+#app #tabBody #gateLead{background:#132640bd;border:1px solid #efd49a91;color:#fff1c7;min-height:36px;padding:2px 13px;font-weight:700;font-size:13px}
+#app .pityTrack small,#app #summonPreviewTitle small{font:600 12px system-ui;color:#c0d7ef;white-space:nowrap;margin-left:4px}
+#app #tabBody #rateSheet header h2{font-size:clamp(17px,5vw,22px)}
+.rateControls{padding:9px 12px;background:#081124;flex:none;border-bottom:1px solid var(--rule)}
+#rateSheet :is(.rateMode,#rateJump){display:flex;gap:5px}
+#rateSheet .rateMode{margin-bottom:6px}
+#app #rateSheet .rateControls button{flex:1;background:#142741;border:1px solid #6a738c99;min-height:38px;border-radius:5px;font:700 13px system-ui;padding:3px 0}
+#app #rateSheet .rateMode button{color:#cadcf1}
+#app #rateSheet .rateMode [aria-pressed=true]{background:var(--crest);color:#201024}
+#app #rateSheet #rateJump button{color:var(--metal);border-bottom:2px solid var(--metal);font:bold 15px Georgia}
+#app #rateSheet #rateJump b{display:block;color:#fffae5;font:700 14px system-ui}
+#app #rateSheet #rateJump [aria-pressed=true]{background:linear-gradient(120deg,#12213a,var(--deep));border:1px solid var(--metal);border-bottom-width:3px;box-shadow:inset 0 0 0 2px #0a10215e}
+#app #tabBody #rateSheet #rateHelp{font-size:13px;color:#c5d7ea;margin:0 0 10px}
+#app #summonPool .summonPoolTier{padding:0;border:0}
+#app #summonPool .summonPoolTier h3{display:flex;align-items:center;justify-content:space-between;font:800 18px var(--court-serif);background:linear-gradient(90deg,#101833dd,#36234155),url('../summon-vault.webp') center 50%/cover;border-block:1px solid currentColor;padding:8px 10px;text-shadow:0 2px 4px #05070c}
+#app #summonPool h4{font:700 14px system-ui;margin:11px 0 0;color:#ffe7ab}
+#app #summonPool h4 small{margin-left:6px;font:600 13px system-ui;color:#b5e4fe}
+#app #summonPool .poolGrid{grid-template-columns:100%}
+#app #summonPool .poolGrid button{padding:4px 10px 4px 5px;gap:10px;font-size:14px;border-left:2px solid #b59c73}
+#app #summonPool .poolGrid img{width:43px;border:1px solid #81745a}
+#app #summonPool .poolGrid strong{margin-left:auto;color:#ffe099;font:700 16px system-ui;font-variant-numeric:tabular-nums}
+#app #summonPool .poolGrid small.already{color:#88efd6;font-weight:700}
+#app #summonSummary #pullOut .summonResultHead{background:linear-gradient(65deg,#101532fa,#240d2599),url('../summon-vault.webp') center 52%/cover}
+#app #summonSummary #pullOut #summonResultArt{mask-image:linear-gradient(90deg,transparent 15%,black 68%)}
+#app #summonResultArt .featuredFull{width:72%;object-fit:cover;object-position:50% 27%}
+#app #summonSummary .summonResultGuide{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+#nextLegend{color:#f4da9d}
+#app #summonSummary #pullOut .summonResultCard{padding:3px 2px 2px;background:linear-gradient(150deg,var(--deep),#081020 78%);box-shadow:inset 0 0 9px var(--deep),0 0 7px #0006}
+#app #summonSummary #pullOut .summonResultCard[data-lead=true]{box-shadow:0 0 9px var(--metal)}
+#app #pullOut .summonResultCard .nm{font:700 clamp(10px,2.86vw,14px)/1.24 system-ui;text-wrap:balance;padding:2px 0;min-height:2.7em;overflow-wrap:anywhere}
+#app #pullOut .summonResultCard .summonResultMeta{padding:3px 1px;gap:0;font-weight:600}
+#app #pullOut .summonNewCard{background:#8e2836;border-radius:3px;color:white;padding:0 2px}
+#app #pullOut .canGrow{background:#07524b;color:#a4ffdc;font:700 10px/1.3 system-ui}
+#app #shareDialog{padding:12px}
+#app #shareDialog header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#app #shareDialog h2{margin:0;font:800 20px var(--court-serif);color:#ffe5ae}
+#app #shareDialog .inviteArt{background:linear-gradient(80deg,#0c1529ee,transparent 70%),url('../title-arkprincess.webp') center 27%/cover;border:1px solid var(--rule);border-radius:5px;padding:12px;height:clamp(95px,19dvh,195px);display:grid;align-items:end;font:bold 28px var(--court-serif);text-shadow:0 2px 4px black;color:#fff1ce}
+#app #shareDialog p{line-height:1.65;font-size:14px;margin:10px 0}
+#app #shareDialog>button{width:100%;min-height:44px}
+#app #shareDialog label{display:block;margin-top:12px}
+#app #shareDialog textarea{resize:none;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-all;line-height:1.42;display:block;background:#050f2185;color:#cce1fc;font:500 13px system-ui;width:100%;padding:8px;margin:4px 0 9px;border-radius:4px;border:1px solid #72809966}
+#app #shareDialog #shareStatus:empty,#app #shareNative[hidden],#app #pullDisplay[hidden]{display:none}
+@media(max-height:700px){
+ #app #gatePoster:before{left:38%;background-position:50% 23%}
+ #app #gatePoster{padding:5px 9px;min-height:100px}
+ #app #gatePoster #gateTheme{font-size:12px}
+ #app #gatePoster #summonTitle{font-size:21px;margin:0 0 3px}
+ #app #tabBody #gateLead{min-height:34px}
+ #app #summonPreviewTitle{font-size:15px}
+ #app #summonSummary #pullOut .summonResultHead{min-height:15dvh}
+ #app #summonSummary #summonSummaryBody{padding:6px}
+}
+
+#app #shareDialog textarea{line-height:1.45}
+#app #shareDialog .inviteArt{background:url('../title-arkprincess.webp') center 29%/cover}
+#app #pullOut .canGrow:empty{height:13px;background:linear-gradient(0deg,#06132755,transparent);border-bottom:1px solid var(--deep)}
+#app #pullOut .summonResultCard .summonResultMeta{padding:3px 4px 5px}
+#app #pullOut #summonResultArt .featuredFull{object-position:50% 19%}
+#app #pullOut #summonResultArt[data-key=dragonking] .featuredFull{object-position:50% 3%}
+#app #pullOut .summonResultCard .summonResultRank{letter-spacing:0}
+#app #summonSummary #pullOut .summonResultHead{min-height:clamp(105px,22dvh,230px)}
+#overlay .matchResult[data-outcome=draw] .resultHero{padding-right:32%}
+#overlay .matchResult[data-outcome=draw] .resultHero .resultPortrait{width:68%}
+#overlay .matchResult[data-outcome=draw] h1{font-size:clamp(32px,10vw,53px);letter-spacing:.06em}
+@media(max-height:700px){
+ #app #gatePoster{min-height:clamp(128px,24dvh,163px)}
+ #app #summonSummary #pullOut .summonResultHead{min-height:17dvh}
+}
+@media(max-width:357px){
+ #app #pullOut .summonResultCard .summonResultMeta{font-size:9px}
+ #app #pullOut .summonResultCard .summonResultRank{font-size:9px}
+}
+
+/* Place the two lords across the countdown, with the same framing as their team bars. */
+#app #matchDialog[open]{grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr) auto}
+#app #matchDialog .matchActions{grid-area:1/2;padding:max(6px,env(safe-area-inset-top)) 10px 6px 0;border:0}
+#app #matchDialog .matchActions button{min-height:42px;min-width:66px;padding:5px 10px}
+#app #matchDialog h2{padding:max(6px,env(safe-area-inset-top)) 0 6px;align-self:center;border:0;font-size:clamp(15px,4.35vw,19px)}
+#app #matchDialog .versusGrid{grid-area:2/1/3/3;border-block:1px solid #d7ac6a}
+#app #matchDialog .versusGrid .matchOpponent:before{
+ scale:-1 1;inset:0 0 -8%;background:linear-gradient(35deg,#040f27f5,transparent 60%),linear-gradient(0deg,#12387788,transparent 80%),var(--mine) center top/cover}
+#app #matchDialog .versusGrid .opposition:before{
+ scale:1 1;inset:-3% 0 0;background:linear-gradient(120deg,#35071bea,transparent 60%),linear-gradient(0deg,#8a152740,transparent 75%),var(--theirs) center 10%/cover}
+#app #matchDialog .versusGrid .matchOpponent:not(.opposition){padding-bottom:max(7%,env(safe-area-inset-bottom))}
+#app #matchDialog .versusGrid .versusMark{display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,25px);transform:translateY(-50%);font-size:clamp(34px,6.6dvh,59px);padding:4px 0}
+#app #matchDialog .versusMark:before{inset:0 -5%;background:linear-gradient(105deg,#881420ab,#280d1cee 31%,#071933f7 65%,#105c94a6);transform:skewY(-2deg);border-block:1px solid #ffdea2;box-shadow:0 1px 9px #ffcd7a6b}
+#app #matchDialog .versusMark #matchAutoStart{display:flex;align-items:center;gap:7px;color:#fff5d3;text-shadow:0 1px 4px black;font:700 clamp(15px,2.3dvh,22px) var(--court-serif);margin:0;padding-left:clamp(16px,4vw,26px);border-left:1px solid #ffde997a}
+#app #matchCountdown{color:#fff4b4;text-shadow:0 0 12px #fdbb44;font:700 clamp(34px,6.1dvh,56px)/1 Georgia;display:inline-block;width:1ch;height:auto;border:0}
+
+/* The guard looks to his right in the original portrait. */
+#app #matchDialog[data-opponent=guard] .versusGrid .opposition:before,
+#app #matchDialog[data-player=guard] .versusGrid .matchOpponent:not(.opposition):before{
+ inset:0 30% -8% 0;scale:1 1;background-position:right top;background-size:cover;mask-image:linear-gradient(90deg,#000 67%,transparent)}
+#app #matchDialog[data-opponent=guard] .versusGrid .opposition:before{
+ inset:0 0 -7% 30%;scale:-1 1;background-image:linear-gradient(0deg,#5a0b2077,transparent 78%),var(--theirs)}
+#app #matchDialog[data-player=guard] .versusGrid .matchOpponent:not(.opposition):before{background-image:linear-gradient(0deg,#1b488677,transparent 75%),var(--mine)}
+#app #matchDialog .versusGrid .matchOpponent:not(.opposition):before{top:4%}
+#app #matchDialog .versusMark:before{animation-duration:.44s}

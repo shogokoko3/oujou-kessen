@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#15171c">
+<title>カードイラスト確認 | 王城決戦</title>
+<link rel="icon" type="image/png" sizes="48x48" href="./app-icons/icon-48.png">
+<style>
+:root {
+  color-scheme: dark;
+  font-family: system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+  background: #15171c;
+  color: #f4efe4;
+  --muted: #c2bbc0;
+  --line: #424047;
+  --gold: #e9c98e;
+  --gold-light: #ffdc9d;
+  --card: #22252d;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+body:has(dialog[open]) { overflow: hidden; }
+button, select, input, textarea { font: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; }
+.wrap { width: min(100% - 32px, 1120px); margin-inline: auto; }
+.masthead {
+  background: linear-gradient(90deg, #171920 25%, #17192091 70%, #1a1c24aa),
+    url("./citadel.jpg") 65% 42% / cover;
+  border-bottom: 1px solid #594c3d;
+}
+.masthead .wrap { padding-block: 16px 24px; }
+.topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.game-title { color: var(--gold); font-family: "Yu Mincho", "Hiragino Mincho ProN", serif; font-weight: 700; letter-spacing: .12em; }
+.back { display: inline-flex; align-items: center; min-height: 44px; color: #f3e7cf; text-underline-offset: .25em; font-size: .875rem; white-space: nowrap; }
+h1 { margin: 8px 0; font: 700 clamp(1.6rem, 4vw, 2.6rem)/1.32 "Yu Mincho", "Hiragino Mincho ProN", serif; letter-spacing: .035em; }
+.intro { max-width: 38em; margin: 0; color: #e4dcd4; font-size: .875rem; line-height: 1.7; }
+main { padding-block: 20px max(30px, env(safe-area-inset-bottom)); }
+.tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.tools label:first-child { grid-column: 1 / -1; }
+.field-label { display: block; color: #e7ddcf; font-size: .8125rem; font-weight: 650; margin-bottom: 5px; }
+input, select, textarea {
+  width: 100%; padding: 10px 12px; min-height: 46px; border-radius: 8px;
+  border: 1px solid #5b565d; background: #20232b; color: #f4efe4;
+}
+input::placeholder, textarea::placeholder { color: #b8b2ba; }
+.status-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block: 14px; }
+.count { margin: 0; color: var(--muted); font-size: .875rem; }
+.action { min-height: 44px; border: 1px solid #59535b; border-radius: 8px; padding: 7px 13px; background: #282b33; color: #f6efe4; font-weight: 650; }
+.action:hover { border-color: var(--gold); }
+.action.primary { background: var(--gold); color: #231b14; border-color: var(--gold); font-size: .875rem; }
+.action:disabled { opacity: .55; cursor: default; }
+.notice { margin: 0 0 12px; color: var(--gold); font-size: .875rem; overflow-wrap: anywhere; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.review-card {
+  display: flex; flex-direction: column; align-items: stretch; min-width: 0; padding: 0;
+  border: 1px solid var(--line); border-radius: 10px; overflow: hidden; isolation: isolate;
+  background: var(--card); color: inherit; text-align: left;
+}
+.review-card:hover { border-color: #ac936b; }
+.review-card[data-commented="true"] { border-color: #c9ab73; }
+.card-image { display: block; aspect-ratio: 1; width: 100%; height: auto; object-fit: cover; background: #24252e; }
+.card-body { display: flex; flex-direction: column; gap: 5px; flex: 1; padding: 8px 9px 10px; }
+.card-name { font-size: .9375rem; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+.card-label, .card-note { font-size: .75rem; line-height: 1.4; }
+.card-label { color: var(--muted); }
+.card-note {
+  color: var(--gold-light); display: -webkit-box; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; white-space: pre-line;
+}
+.empty { padding: 24px 12px; border: 1px solid var(--line); border-radius: 8px; text-align: center; color: var(--muted); }
+dialog {
+  width: min(calc(100% - 24px), 780px); max-height: 90dvh; padding: 14px;
+  background: #1f2129; color: inherit; border: 1px solid #9b815d; border-radius: 14px; overflow: auto;
+}
+dialog::backdrop { background: #08090bd9; }
+.dialog-top, .dialog-nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.dialog-top h2 { margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
+.dialog-top .action { flex: none; }
+.detail-layout { display: grid; gap: 12px; margin-block: 12px 8px; }
+.detail-image { display: block; width: min(100%, 340px, 36dvh); height: auto; margin-inline: auto; border-radius: 8px; background: var(--card); }
+.detail-meta { margin: 0 0 10px; color: var(--muted); font-size: .875rem; }
+.detail-effect { margin: 0 0 12px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.detail-effect h3 { margin: 0 0 4px; color: var(--gold); font-size: .8125rem; }
+.detail-effect p { margin: 0; font-size: .875rem; line-height: 1.55; }
+textarea { resize: vertical; min-height: 110px; line-height: 1.5; }
+.save-state { display: block; min-height: 1.3em; margin-top: 4px; color: var(--gold); font-size: .8125rem; }
+.position { font-size: .875rem; color: var(--muted); }
+.export-dialog { max-width: 560px; }
+.export-dialog textarea { min-height: 200px; }
+@media (min-width: 600px) {
+  .wrap { width: min(100% - 56px, 1120px); }
+  .masthead .wrap { padding-block: 20px 32px; }
+  .tools { grid-template-columns: minmax(200px, 2fr) repeat(2, minmax(130px, 1fr)); gap: 12px; }
+  .tools label:first-child { grid-column: auto; }
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .card-body { padding: 11px; }
+  .detail-layout { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+  .detail-image { width: 100%; }
+  dialog { padding: 20px; }
+}
+@media (min-width: 940px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+</style>
+<script src="./card-art-catalog.js?v=2" defer></script>
+<script src="./card-art-review.js?v=2" defer></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <div class="topline"><span class="game-title">王城決戦</span><a class="back" href="./">ゲームへ戻る</a></div>
+    <h1>カードイラスト確認</h1>
+    <p class="intro">カードを開くと、イラストと効果を確認できます。コメントはこのブラウザに保存されます。</p>
+  </div>
+</header>
+<main class="wrap">
+  <div class="tools" role="search" aria-label="カードの絞り込み">
+    <label><span class="field-label">カード名・効果</span><input type="search" id="search" placeholder="例：槍小鬼の砦" autocomplete="off"></label>
+    <label><span class="field-label">種類</span><select id="kind"><option value="">全種類</option><option value="unit">使い魔</option><option value="spell">スペル</option><option value="building">タワー</option><option value="lord">ロード専用</option></select></label>
+    <label><span class="field-label">コメント</span><select id="comment-filter"><option value="">すべて</option><option value="written">記入済み</option><option value="unwritten">未記入</option></select></label>
+  </div>
+  <div class="status-line">
+    <p class="count" id="count" aria-live="polite">カードを読み込み中</p>
+    <button class="action primary" id="copy" type="button" disabled>コメントをコピー</button>
+  </div>
+  <p class="notice" id="notice" role="status" hidden></p>
+  <div class="grid" id="grid" aria-label="カード一覧"></div>
+  <p class="empty" id="empty" hidden>条件に合うカードがありません。</p>
+  <noscript><p class="empty">カードを表示するにはJavaScriptを有効にしてください。</p></noscript>
+</main>
+
+<dialog id="detail" aria-labelledby="detail-name">
+  <div class="dialog-top">
+    <h2 id="detail-name"></h2>
+    <form method="dialog"><button type="submit" class="action" autofocus>閉じる</button></form>
+  </div>
+  <div class="detail-layout">
+    <img class="detail-image" id="detail-image" width="256" height="256" alt="">
+    <div>
+      <p class="detail-meta" id="detail-meta"></p>
+      <section class="detail-effect" aria-labelledby="detail-effect-title">
+        <h3 id="detail-effect-title">カード効果</h3>
+        <p id="detail-effect"></p>
+      </section>
+      <label for="comment" class="field-label">イラストへのコメント</label>
+      <textarea id="comment" rows="4" maxlength="3000" placeholder="変えてほしいところや、残したいところを書いてください。"></textarea>
+      <span class="save-state" id="save-state" aria-live="polite"></span>
+    </div>
+  </div>
+  <div class="dialog-nav">
+    <button type="button" class="action" id="prev">前のカード</button>
+    <span class="position" id="position"></span>
+    <button type="button" class="action" id="next">次のカード</button>
+  </div>
+</dialog>
+
+<dialog id="export-dialog" class="export-dialog" aria-labelledby="export-title">
+  <div class="dialog-top">
+    <h2 id="export-title">カードへのコメント</h2>
+    <form method="dialog"><button type="submit" class="action">閉じる</button></form>
+  </div>
+  <p class="intro">テキストを選択してコピーしてください。</p>
+  <textarea id="export-text" readonly aria-label="コピー用のコメント"></textarea>
+  <button type="button" class="action" id="select-text">テキストを選択</button>
+</dialog>
+</body>
+</html>

@@ -3,7 +3,8 @@
 //   node tools/sync-dist.js --check  差分があれば終了コード1（コピーしない）
 const fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..'),DIST=path.join(ROOT,'dist');
-const SKIP=new Set(['dist','docs','tools','windows','Unity-Battle-Prototype','README.md','node_modules']);
+// mobile/ is the independently deployed Sites build. Keep it out of the desktop build.
+const SKIP=new Set(['dist','mobile','docs','tools','windows','Unity-Battle-Prototype','README.md','node_modules']);
 const checkOnly=process.argv.includes('--check');
 const stale=[];
 function sync(from,to){

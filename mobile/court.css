@@ -1,0 +1,264 @@
+/* Royal court. Keep the command area independent of the illustration's aspect ratio. */
+:root{
+  --court-ink:#070f20;
+  --court-gold:#edcc8d;
+  --court-serif:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;
+  --court-panel:linear-gradient(122deg,#172d48ed,#0a172de8 78%);
+  --court-metal:linear-gradient(174deg,#fff2bf,#eac37f 47%,#dca65c 51%,#f9db99);
+}
+body{background:radial-gradient(ellipse at center top,#192e4e,#060c18 73%) fixed}
+.courtIcon{height:22px;width:22px;display:inline-block;flex:none;vertical-align:middle}
+#app.menuOpen{
+  background:linear-gradient(#081328b8,#071328ed 58%,#060f20),url('citadel.jpg') center 15%/cover;
+  padding:env(safe-area-inset-top) 0 0;
+  box-shadow:0 0 42px #010615;
+}
+#app:not(.playing) #overlay.appMenu{
+  border:0;border-radius:0;background:transparent;box-shadow:none;
+  padding:6px clamp(8px,2.65vw,18px) 10px;
+}
+#overlay.appMenu .screenHead{
+  gap:6px;margin:0;padding:0 0 5px;border:0;
+  background:linear-gradient(90deg,#f2d090,#b79261aa,transparent) left bottom/100% 1px no-repeat;
+}
+#overlay.appMenu #screenTitle{
+  font:700 clamp(21px,6vw,29px)/1.2 var(--court-serif);
+  letter-spacing:.06em;color:#ffedc9;text-shadow:0 2px 6px #03050d;
+}
+#overlay.appMenu .screenHead .wallet{align-items:center;flex-wrap:nowrap;gap:5px}
+#overlay.appMenu .wallet span,#overlay.appMenu .wallet button{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  border-radius:5px;border:1px solid #d7bb8066;background:#061127cf;
+  padding:0 8px;min-height:31px;color:#ffe0a4;
+}
+#overlay.appMenu .wallet span b{font-size:clamp(11px,3.2vw,14px);color:#fff2d3;line-height:1.2}
+#overlay.appMenu .wallet span .courtIcon{width:17px;height:17px;fill:#daa12f52}
+#overlay.appMenu .wallet span:first-child .courtIcon{color:#9deaff;fill:#217dea99}
+#overlay.appMenu .wallet button{height:44px;width:44px;padding:0;background:#0b1b34aa}
+#app.menuOpen.atCourt{width:min(100%,610px,69dvh);grid-template-rows:minmax(0,1fr);padding:0;background:#091629}
+#app:not(.playing) #overlay.appMenu[data-screen=home]{
+  display:block;position:relative;overflow:hidden;height:100%;padding:0;
+  background:radial-gradient(ellipse at 50% 86%,#1e3654,transparent 59%),#050d1d;
+}
+#overlay[data-screen=home] #screenTitle{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#overlay.appMenu[data-screen=home] .screenHead{
+  position:absolute;z-index:3;top:0;left:0;right:0;display:flex;
+  justify-content:flex-end;padding:calc(env(safe-area-inset-top) + 6px) 3.4% 11px;
+  background:linear-gradient(#03091aae,transparent);
+}
+#overlay[data-screen=home] #tabBody{
+  display:flex;position:relative;height:100%;overflow:hidden;flex-direction:column;justify-content:flex-end;
+  padding:0;gap:0;margin:0;container-type:inline-size;
+}
+.courtScene{position:absolute;inset:0;pointer-events:none}
+.courtArt{
+  position:absolute;top:clamp(0px,calc(41dvh - 70cqw),12dvh);
+  left:0;width:100%;aspect-ratio:2/3;
+  mask-image:linear-gradient(transparent,#000 10%,#000 80%,transparent);
+}
+.courtArt img{width:100%;height:100%;display:block}
+.courtStar{position:absolute;left:43.3%;top:45.3%;width:21%;aspect-ratio:1;transform:translate(-50%,-50%);
+  background:radial-gradient(closest-side,#fff 1%,#d3fcff 5%,#5ad5ffaa 18%,#156cff5c 51%,transparent);
+  mix-blend-mode:screen;animation:heartLight 3.7s ease-in-out infinite}
+.courtStar::after,.courtStar::before{
+  content:"";position:absolute;inset:49% 5%;background:linear-gradient(90deg,transparent,#ecffff,transparent);transform:rotate(-8deg);
+}
+.courtStar::before{transform:rotate(82deg)}
+@keyframes heartLight{0%,100%{opacity:.32;transform:translate(-50%,-50%) scale(.73)}52%{opacity:1;transform:translate(-50%,-50%) scale(1.24)}}
+#overlay #tabBody #homeTitle{
+  position:absolute;top:calc(max(54px,11dvh) + env(safe-area-inset-top) * .48);left:4.4%;
+  color:#fff0c5;margin:0;padding:0;display:block;text-align:center;border:0;
+  font:700 10.6cqw/1.3 var(--court-serif);letter-spacing:.045em;
+  text-shadow:0 2px 2px #221425,0 0 13px #051432,0 0 22px #08132a;
+}
+.courtSigil{display:flex;align-items:center;gap:7px;justify-content:center;color:#ffdb92}
+.courtSigil .courtIcon{width:7.2cqw;height:7.2cqw;stroke-width:1.35;filter:drop-shadow(0 1px 3px #051227)}
+.courtSigil::before,.courtSigil::after,#overlay #tabBody #homeTitle::after{content:"";display:block;width:29%;height:1px;background:linear-gradient(90deg,transparent,#ebc17d)}
+.courtSigil::after{transform:rotate(180deg)}
+#overlay #tabBody #homeTitle::after{
+  margin:.13em auto;width:94%;background:linear-gradient(90deg,transparent,#fcda97,transparent);
+}
+.courtCommands{
+  position:relative;display:grid;gap:clamp(8px,1.45dvh,18px);width:100%;isolation:isolate;
+  padding:0 4% max(2.4dvh,env(safe-area-inset-bottom));color:#fff4db;
+}
+.courtCommands::before{content:"";position:absolute;inset:-12dvh 0 0;z-index:-1;pointer-events:none;
+  background:linear-gradient(transparent,#050f24c9 30%,#060e20 76%,#071326)}
+.courtCommands button{
+  font:inherit;cursor:pointer;color:inherit;position:relative;overflow:hidden;
+  border:1px solid #b6945f;border-radius:7px;min-width:0;background:var(--court-panel);padding:0;
+  -webkit-tap-highlight-color:transparent;box-shadow:0 4px 12px #01051085;
+}
+.courtCommands button:active{filter:brightness(1.24);transform:translateY(1px)}
+.courtCommands .courtDeck{
+  background:linear-gradient(100deg,#08142be8,#163051b5,#07152de0);
+  padding:clamp(6px,1.05dvh,12px) 2.5%;border-color:#d0b6829c;
+  display:grid;gap:clamp(5px,1dvh,10px);
+}
+.courtTeam{display:flex;align-items:center;gap:2.4cqw;line-height:1.2}
+.courtTeam>b{color:var(--court-gold);font-size:clamp(12px,3.15cqw,16px);border-right:1px solid #e1cb9d78;padding-right:2.4cqw}
+.courtTeam strong{font:700 clamp(14px,4.25cqw,22px)/1.25 var(--court-serif);letter-spacing:.04em}
+.courtTeam small{margin-left:auto;font-size:clamp(11px,3cqw,15px);color:#e2def7}
+.courtTeam small b{font-size:1.3em;color:#f1d4ff}
+.courtTeam::after{content:"";width:6px;height:6px;transform:rotate(-45deg);border:solid var(--court-gold);border-width:0 1.5px 1.5px 0;margin-right:3px}
+.courtLineup{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:1cqw}
+.courtLineup img{width:100%;height:clamp(31px,6.1dvh,72px);object-fit:cover;object-position:50% 32%;border:1px solid #b78764;border-radius:4px}
+.courtLineup img.b-SR{border-color:#c4d6ed}
+.courtLineup img.b-GR,.courtLineup img:first-child{border-color:#ffd780}
+.courtLineup img.b-LE{border-color:#e4aaff}
+.courtCommands .courtBattle{
+  display:flex;align-items:center;justify-content:center;gap:3cqw;
+  height:clamp(52px,8.65dvh,88px);width:100%;border:1px solid #ffe8ae;
+  background:radial-gradient(ellipse at 50% -40%,#fffad6a6,transparent 67%),var(--court-metal);
+  color:#372119;box-shadow:inset 0 0 0 2px #ffefb988,inset 0 0 17px #99481878,0 4px 13px #0007;
+  font:700 clamp(21px,6.4cqw,35px)/1 var(--court-serif);letter-spacing:.16em;text-shadow:0 1px #fff2ce;
+}
+.courtBattle::before,.courtBattle::after{content:"";position:absolute;pointer-events:none;inset:4px;border:1px solid #8051209c;border-radius:3px}
+.courtBattle::after{inset:0;background:linear-gradient(60deg,transparent 41%,#fffad2ad 50%,transparent 59%);border:none;transform:translateX(-120%);animation:glaze 6s 1.2s ease-in-out infinite}
+@keyframes glaze{0%{transform:translateX(-115%)}27%,100%{transform:translateX(115%)}}
+.courtBattle .courtIcon{width:1.25em;height:1.25em;stroke-width:1.55}
+.courtLinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.25cqw}
+.courtLinks button{
+  isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
+  height:clamp(82px,15.4dvh,165px);padding:0 0 clamp(7px,1.1dvh,12px);gap:3px;text-shadow:0 1px 3px #000;
+}
+.courtLinks button::before,.courtLinks img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 27%;z-index:-2}
+.courtLinks button::before{content:"";z-index:-1;background:linear-gradient(transparent 28%,#050d20db 71%,#071226)}
+.courtLinks strong{font:700 clamp(16px,4.9cqw,24px)/1.2 var(--court-serif);letter-spacing:.09em}
+.courtLinks small{font-size:clamp(11px,3.05cqw,15px);color:#f1d595;line-height:1.3}
+@media(max-height:680px){
+  #overlay #tabBody #homeTitle{font-size:9.4cqw;top:calc(47px + env(safe-area-inset-top))}
+  .courtArt{width:min(100%,57dvh);left:auto;right:0}
+  .courtCommands{gap:7px;padding-bottom:max(9px,env(safe-area-inset-bottom))}
+  .courtCommands .courtDeck{padding-block:5px;gap:4px}
+}
+@media(min-aspect-ratio:1/1) and (min-width:700px){
+  #app.menuOpen.atCourt{width:min(100%,144dvh)}
+  .courtScene{width:54%;container-type:inline-size}
+  .courtArt{top:0;width:100%;height:auto;mask-image:linear-gradient(90deg,#000 86%,transparent)}
+  #overlay[data-screen=home] #tabBody{justify-content:center}
+  #overlay #tabBody #homeTitle{top:10%}
+  .courtCommands{width:49%;margin-left:auto;container-type:inline-size;padding:5dvh 3% 0 2%;gap:2.5dvh}
+  .courtCommands::before{display:none}
+  .courtLinks button{height:24dvh}
+  .courtLineup img{height:9dvh}
+  .courtCommands .courtBattle{height:12dvh}
+}
+@media(prefers-reduced-motion:reduce){.courtStar,.courtBattle::after{animation:none}}
+
+/* Shared secondary screens and thumb controls */
+#app.menuOpen #menuDock{border:0;border-top:1px solid #c8aa70a6;border-radius:0;background:linear-gradient(#10213a,#050c1b)}
+#menuDock #menuNav{gap:1px;padding:0 3px}
+#menuDock #menuNav button{
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;
+  min-height:clamp(51px,7.55dvh,70px);border:0;border-radius:0;
+  font-size:clamp(11px,3.3vw,14px);color:#c1d4f0;letter-spacing:.035em;
+}
+#menuDock #menuNav .courtIcon{height:clamp(20px,3dvh,27px);width:auto;stroke-width:1.6}
+#menuDock #menuNav button.on{
+  background:radial-gradient(ellipse at 50% -10%,#a17435a8,transparent 88%);
+  color:#ffdb91;box-shadow:inset 0 2px #ffe3a1;text-shadow:0 0 9px #ffda7259;
+}
+#menuDock #menuActions :is(.battleActions,.summonActions){background:linear-gradient(115deg,#142d4b,#0a182d);border-radius:0;border-color:#bd995b57}
+#menuDock #menuActions :is(#pull10,#startMatch),#tabBody .growUpgrade{
+  border-radius:6px;background:var(--court-metal);color:#321d11;box-shadow:inset 0 0 0 2px #fceec98f,0 2px 5px #02061299;
+  border:1px solid #ffde99;font-weight:800;letter-spacing:.05em
+}
+#tabBody :is(.deckPanel,.matchRosterPanel,.growOverview,.summonIntro){
+  border:1px solid #a88e617d;border-radius:8px;background:var(--court-panel);
+  box-shadow:inset 0 1px #d9ca9c30,0 3px 10px #0206104d;
+}
+#overlay.appMenu :is(select,input[type=search]){
+  color:#e6f0ff;background-color:#0a1931;border-color:#859ab577;border-radius:5px
+}
+#tabBody :is(.matchRoster,.deckLineup) button:not(.empty){border-radius:5px;box-shadow:inset 0 1px #ffe7b740;background-color:#071225}
+#tabBody :is(.matchRoster,.deckLineup,.catalogArt,.growPortrait) .cardMana,#battleHud #hand .card .cost{
+  background:radial-gradient(ellipse at 34% 0%,#9f70e6,#642f9e 55%,#301156);
+  border-color:#e5d6ff;color:#fff;text-shadow:0 1px 3px #150329;box-shadow:0 1px 4px #040313ab;
+}
+#tabBody .deckEntry{border-radius:6px;background:#081428;border-color:#a87a5f}
+#tabBody .deckEntry.b-SR{border-color:#9eb2cf}
+#tabBody .deckEntry.b-GR{border-color:#ffcd68}
+#tabBody .deckEntry.b-LE{border-color:#d995fb}
+#tabBody .deckEntry.equipped{border-color:#65d3d9}
+#tabBody .deckEntry.swapCandidate{border-color:#ffd378}
+#tabBody .catalogAction{background:#0a192f}
+#tabBody .equipped .catalogAction{color:#bbfff4;background:linear-gradient(#174452,#103748)}
+#tabBody .catalogSelect{background:linear-gradient(#284877,#12284b);color:#f7dfad}
+#tabBody .catalogSelect[aria-pressed=true]{background:var(--court-metal);color:#241a10}
+#tabBody :is(.modePick,.growFilters) button{border-radius:6px;background:var(--court-panel);border:1px solid #8ca3c172;color:#d6e4f6}
+#tabBody :is(.modePick button.on,.growFilters button[aria-pressed=true]){
+  background:linear-gradient(105deg,#13536a,#0e304d);border-color:#77d5eb;color:#ddfaff;box-shadow:inset 0 0 0 1px #76c5d755
+}
+#tabBody .growList .item{background:var(--court-panel);border-radius:6px;border-color:#708bac70;border-left-color:#bd9b60}
+#tabBody .growList .item.ready{background:linear-gradient(115deg,#544225,#182847 69%);border-color:#e1b45f}
+#tabBody .growList .growName{font:700 clamp(14px,4vw,19px)/1.3 var(--court-serif);color:#fff1ce}
+#tabBody .growMeta{font-size:clamp(11px,3vw,14px);color:#d1e0f3}
+#tabBody .growState{background:#08172c;color:#c4d5ea}
+#tabBody .growMeter{background:#030c1c;box-shadow:0 1px #8dacc733}
+#tabBody .growMeter span{background:linear-gradient(90deg,#2488bc,#7ef0e3)}
+#tabBody .growOverview{background:linear-gradient(96deg,#0c1e37 34%,#07132696),url(cards/dragonking.webp) 100% 37%/54% auto no-repeat,#0c1e37}
+#tabBody .growOverview p{text-shadow:0 1px 4px #02030c;color:#d9e5f5}
+#tabBody .summonIntro{background:linear-gradient(#070f24e3,#08162bca),url(summon-sanctuary.webp) center 44%/cover}
+#tabBody .summonGateChoice{background:#09152b;padding:3px 3px 8px;border-color:#657995}
+#tabBody .summonGateThumb{--thumb-height:clamp(72px,19dvh,215px)}
+#tabBody .summonGateChoice[aria-pressed=true]{
+  border-color:var(--gate-accent);background:linear-gradient(#101226,#292843);box-shadow:inset 0 0 0 1px var(--gate-accent),0 0 12px #fff0bb30;
+}
+#tabBody .summonGateChoice[aria-pressed=true] .summonGateThumb img{filter:brightness(1.18) drop-shadow(0 0 5px #ffeec470)}
+#tabBody .summonGateName{padding:6px 0 3px;font-family:var(--court-serif);font-size:clamp(13px,3.7vw,20px)}
+#tabBody .summonPreviewCards button{min-height:clamp(85px,18dvh,190px);border-radius:6px;border-color:#b3925c}
+#tabBody .summonPreviewCards button img{object-position:center 24%}
+#tabBody .summonPreview{margin-top:5px}
+#battleHud #top .team.enemy{background:linear-gradient(108deg,#4b2232,#1c182a);border-color:#b35a60}
+#battleHud #top .team.ally{background:linear-gradient(252deg,#0b3c60,#101e33);border-color:#61b6cf}
+#battleHud #handRow,#battleHud #manaBar{background-color:#0b172c;border-color:#ae905b}
+#battleHud #hand .card{background-color:#071529}
+#battleHud #manaFill{background:linear-gradient(180deg,#d6a9ff,#975ddd 27%,#6230ad 86%,#8e5fc4)}
+#battleHud #pauseMatch{background:#101e31;border-color:#917a5b;color:#ffe5af}
+@media(max-height:720px){
+  #tabBody .summonGateThumb{--thumb-height:clamp(63px,13dvh,94px)}
+  #tabBody .summonPreviewCards button{min-height:88px}
+  #menuDock #menuNav button{min-height:44px;flex-direction:row;gap:2px}
+  #menuDock #menuNav .courtIcon{height:17px}
+}
+@media(max-width:360px){
+  #overlay.appMenu .wallet span{padding:0 5px;gap:3px}
+  #overlay.appMenu .wallet span .courtIcon{width:15px;height:15px}
+  #menuDock #menuNav button{letter-spacing:0}
+}
+
+#tabBody .deckEntry.equipped .catalogSelect[aria-pressed=false]{
+  background:linear-gradient(150deg,#17515b,#0b2b40);color:#bcfff7
+}
+#tabBody .deckEntry.swapCandidate{box-shadow:inset 0 0 0 2px #ffffce,0 0 9px #ffb44491}
+#tabBody .deckEntry.swapCandidate .catalogArt{filter:brightness(1.18)}
+#tabBody .deckPanelHead #deckSetSelect{background-color:#102541;border-color:#bda064a8;font-size:clamp(13px,3.7vw,16px)}
+#tabBody :is(.matchRoster,.deckLineup) .deckLordControl{background:linear-gradient(140deg,#354968,#152849);color:#ffe5a7;border-color:#b89962}
+#tabBody :is(.matchRoster,.deckLineup) .deckLordControl::before{
+  content:"";display:block;width:16px;height:1px;margin:0 auto 4px;
+  background:linear-gradient(90deg,transparent,var(--court-gold),transparent)
+}
+#app :is(#matchDialog,#cardDialog,#pauseDialog){
+  border:1px solid #c7a15f;border-radius:10px;color:#f3eedf;
+  background:radial-gradient(ellipse at 65% 0%,#203e61,#0b182f 61%,#071023);
+  box-shadow:inset 0 0 0 3px #78542539,0 9px 32px #010412bb;
+}
+#app :is(#matchDialog,#cardDialog,#pauseDialog)::backdrop{background:#020817c9}
+#app #cardDialog .cardDetailHead{background:#0a1529a3;border-bottom:1px solid #c7a15f7d}
+#app #cardDetailName,#app #matchDialog h2{font-family:var(--court-serif);color:#ffe3a5;letter-spacing:.04em}
+#app #cardDetailEffect{line-height:1.65}
+#app #cardDetailStats>div{border-color:#6c84a36b;background:#05122791}
+#app #cardDetailArt .portrait{border:1px solid #c7a15f8f;border-radius:6px}
+#app #matchDialog .matchOpponent{background:linear-gradient(100deg,#0c3457,#0c1932);border-color:#6aa1ca}
+#app #matchDialog .matchOpponent.opposition{background:linear-gradient(100deg,#541d2d,#1c1626);border-color:#b97473}
+#app #matchDialog .versusMark{font-family:var(--court-serif);font-style:italic;text-shadow:0 0 12px #e9ac45}
+#app #matchCountdown{color:#ffe2a3;text-shadow:0 0 10px #e79642}
+@media(min-width:361px) and (max-height:710px){
+  #overlay #tabBody #homeTitle{font-size:9.5cqw}
+}
+@media(max-height:495px) and (max-aspect-ratio:1/1){
+  #app:not(.playing) #overlay.appMenu[data-screen=home]{overflow-y:auto}
+  #overlay[data-screen=home] #tabBody{min-height:485px}
+}
+

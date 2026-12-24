@@ -1,0 +1,533 @@
+/* Portrait court. Scale the chrome with the viewport; keep small screens scrollable. */
+:root{
+ --snow:#fff6dd;--gilt:#f4d593;--brass:#a8814c;--rule-gold:#cda06177;
+ --vellum:#c4cad7;--slate:#0b101d;--abyss:#060a13;--line:#a7bad338;
+ --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif;
+ --court-serif:var(--serif);--regal-line:linear-gradient(90deg,transparent,#c79754 24%,#ffebbb 50%,#c79754 76%,transparent);
+ --rivet:linear-gradient(160deg,#f9e5b0,#ac7849 37%,#674827 60%,#d9ad69);
+ --inset:linear-gradient(#253045b3,#111926e0);
+ --notch:polygon(0 8px,8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px));
+ --gem:radial-gradient(ellipse at 52% 2%,#aa90ff,#6337b0 40%,#38216e 68%,#854ace);
+}
+html,body{background-color:var(--abyss);overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:linear-gradient(#04061099,#050710ed),url('../citadel.jpg') center 20%/cover fixed}
+button,select,input,summary{-webkit-tap-highlight-color:transparent}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #ffdf99;outline-offset:-2px}
+.insignia{width:30px;height:30px;flex:none;display:block;filter:drop-shadow(0 2px 2px #0009)}
+#app.menuOpen,#app.menuOpen.atCourt{--ink:var(--abyss);--plate:var(--inset);--rule:var(--rule-gold);--parchment:var(--gilt);--crest:linear-gradient(165deg,#ffefba,#deb370 68%,#c89249);
+ width:min(100%,600px);height:100dvh;margin-inline:auto;background:var(--abyss);box-shadow:0 0 46px #000b;isolation:isolate;overflow:hidden}
+#app.menuOpen #overlay.appMenu:not([data-screen=home]){
+ background:linear-gradient(#070b15d9,#0a1325c4 20%,#080d19ed 60%,#070b15 95%),url('../citadel.jpg') 52% 18%/cover;
+ --gap:clamp(5px,1.08dvh,12px);--rail:clamp(9px,3.2vw,18px);padding:0 var(--rail) var(--gap);gap:var(--gap);scrollbar-width:none}
+#app.menuOpen #overlay.appMenu:not([data-screen=home]) .screenHead{
+ margin:0;min-height:clamp(47px,6.6dvh,66px);height:auto;gap:3px;background:none;align-items:center;padding:1px 0 2px}
+#app.menuOpen #overlay.appMenu:not([data-screen=home]) .screenHead:after{background:var(--regal-line);opacity:.72}
+#app.menuOpen #overlay #screenTitle{font:700 clamp(20px,5.3vw,27px)/1.25 var(--serif);letter-spacing:.065em;gap:7px;color:var(--snow)}
+#app #screenTitle .insignia{color:var(--gilt);width:1.25em;height:1.25em}
+#app #overlay .screenHead .wallet{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;min-width:0;justify-content:end}
+#app #overlay .wallet>span{border:0;box-shadow:inset 0 -1px #dba46159;border-radius:0;height:28px;min-height:28px;background:linear-gradient(90deg,transparent,#040712ad);padding:0 6px 0 1px;gap:4px}
+#app #overlay .wallet>span b{font:650 clamp(12px,3.35vw,15px)/1.2 system-ui;color:#fff9eb;font-variant-numeric:tabular-nums}
+#app #overlay .wallet>span i{width:20px;filter:drop-shadow(0 1px 2px #0008)}
+#app #overlay .wallet button{min-height:44px;height:44px;width:44px;padding:0;border:none;box-shadow:none;background:none;color:#ffdfab}
+#app #overlay .wallet button svg{width:23px;height:23px}
+#app.menuOpen #menuDock{border:0;background:linear-gradient(#121b2a,#070b14 75%);box-shadow:0 -3px 16px #0006;z-index:5}
+#app #menuDock #menuNav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;max-width:100%;gap:0;position:relative;background:linear-gradient(#141f30,#080e19 75%);padding:0 1% max(2px,env(safe-area-inset-bottom));border:0}
+#app #menuDock #menuNav:before{content:"";position:absolute;inset:0 0 auto;background:var(--regal-line);height:1px;opacity:.73}
+#app #menuDock #menuNav button{
+ display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:0;position:relative;gap:3px;
+ padding:6px 0 4px;min-height:clamp(56px,8.2dvh,80px);background:transparent;box-shadow:none;overflow:visible;
+ font:600 clamp(13px,3.45vw,16px)/1.25 system-ui;color:#b8c1d0;letter-spacing:.03em;transition:color .18s}
+#app #menuDock #menuNav button+button:before{top:23%;bottom:23%;background:linear-gradient(transparent,#f7dfad39,transparent)}
+#menuDock #menuNav button .insignia{width:clamp(24px,3.7dvh,37px);height:auto;color:#96a6bc}
+#app #menuDock #menuNav button.on{box-shadow:none;background:radial-gradient(ellipse at 50% 0,#c7925052,transparent 74%);color:#ffe6b1}
+#menuDock #menuNav button.on .insignia{color:#ffdd92;filter:drop-shadow(0 0 6px #e19b435a)}
+#app #menuDock #menuNav button.on:after{content:"";position:absolute;inset:-1px 1% auto;height:6px;background:var(--regal-line);clip-path:polygon(0 0,100% 0,100% 32%,56% 32%,50% 100%,44% 32%,0 32%)}
+#app #menuDock #menuNav button .growBadge:not([hidden]){top:3px;right:12%;min-width:18px;font:bold 12px/16px system-ui;color:white;background:#a32737;border:1px solid #ffc67a;z-index:3}
+#app.menuOpen :is(.softKey,#filterCards,#editMatchDeck,#openGuide,#foldLineup),#app dialog .softKey{
+ border:1px solid var(--rule-gold);border-radius:4px;background:var(--inset);color:#ffe0a6;font:650 14px/1.3 system-ui;box-shadow:inset 0 1px #fbdbad19;min-height:44px}
+#app.menuOpen #tabBody .goldKey,#app dialog .goldKey{border-radius:4px;color:#2a1c12;background:var(--crest);border:1px solid #ffedba;box-shadow:inset 0 0 0 2px #5b341630}
+#app.menuOpen #tabBody #openGuide{display:flex;align-items:center;padding:0 9px;min-height:40px}
+#app #menuDock #menuActions>:is(.battleActions,.summonActions){background:linear-gradient(0deg,#090d18,#161d2b);box-shadow:none;border-radius:0;border:none;border-top:1px solid var(--rule-gold);padding:6px 3%;gap:6px}
+#app #menuDock #menuActions :is(#startMatch,#pull10),#app .audience .sortie{
+ display:grid;align-content:center;justify-items:center;gap:1px;position:relative;isolation:isolate;overflow:visible;background:none;border:none;border-radius:0;
+ color:#fff6d9;box-shadow:none;filter:drop-shadow(0 2px 7px #0009);text-shadow:0 2px 3px #4a080d,0 0 6px #5e0916;
+ min-height:clamp(54px,7.2dvh,69px);font:800 clamp(18px,5vw,24px)/1.22 var(--serif);padding:4px;letter-spacing:.05em}
+#app #menuDock #menuActions :is(#startMatch,#pull10):before,#app .audience .sortie:before{
+ content:"";position:absolute;inset:0;z-index:-1;background:url(enamel.svg) center / 100% 100% no-repeat}
+#app #menuDock #menuActions :is(#startMatch,#pull10):before{inset:0}
+#app #menuDock #menuActions #matchSelection{font:600 12px/1.2 system-ui;letter-spacing:0;color:#ffe6bc}
+#app .presetBar button[data-preset]{width:clamp(40px,11vw,54px);min-width:0;height:44px;border:none;box-shadow:none;border-radius:0;background:linear-gradient(0deg,#29354a7a,#26324914);border-bottom:2px solid #8b9fbd40;color:#e2e7f2;font:600 21px/1.1 Georgia}
+#app .presetBar button[data-preset][aria-pressed=true]{background:linear-gradient(0deg,#a7753766,transparent);border-color:#fcd283;color:#ffe4a0;text-shadow:0 0 9px #ffcc7361}
+#app .presetBar button[data-preset][aria-pressed=true]:after{content:"";position:absolute;bottom:-4px;width:6px;height:6px;left:calc(50% - 3px);background:#ffe3a5;transform:rotate(45deg)}
+#app .presetBar b{color:#ffebbf;font-size:14px;white-space:nowrap}
+#app.menuOpen button{cursor:pointer}
+@media(max-width:360px){
+ #app #screenTitle .insignia{display:none}
+ #app #overlay .wallet button{width:40px}
+ #app #overlay .wallet>span{gap:2px;padding-right:3px}
+ #app #overlay .wallet>span i{width:17px}
+ #app #menuDock #menuActions #matchSelection{font-size:11px}
+}
+
+/* The court */
+#app.menuOpen.atCourt #overlay[data-screen=home] #tabBody{justify-content:flex-end;min-height:0;overflow:hidden;background:#070d17}
+#app.menuOpen #overlay[data-screen=home] .screenHead{z-index:2;background:linear-gradient(#030817bd,transparent);padding:6px 2.6% 23px;pointer-events:none}
+#app #overlay[data-screen=home] .wallet{pointer-events:auto}
+#app #overlay[data-screen=home] #tabBody .courtArt{inset:0;width:100%;height:100%;mask-image:none;background:#0b1120}
+#app #overlay[data-screen=home] #tabBody .courtArt img{margin:0;width:100%;height:calc(100% - clamp(95px,14dvh,135px));mask-image:none;object-fit:cover;object-position:70% 12%;margin-top:26px;mask-image:linear-gradient(transparent,#000 8%)}
+#app #overlay #tabBody .courtArt[data-commander=frost] img{object-position:76% 12%}
+#app #overlay #tabBody .courtArt[data-commander=guard] img{object-position:77% 12%}
+#app #overlay #tabBody .courtArt[data-commander=tide] img{object-position:79% 12%}
+#app #overlay #tabBody .courtArt:after{background:linear-gradient(180deg,#04091770,transparent 18%,transparent 42%,#0609155c 59%,#070c16 87%),linear-gradient(55deg,#060b17a1,transparent 55%)}
+#app #overlay #tabBody #homeTitle{display:flex;gap:6px;align-items:center;position:absolute;z-index:3;inset:6px auto auto 4%;height:44px;border:0;background:none;color:#fff3d0;letter-spacing:.09em;font:900 clamp(19px,5.35cqw,28px)/1.2 var(--serif);margin:0;padding:0;text-shadow:0 2px 5px black}
+#app #overlay #tabBody #homeTitle:after,#app #overlay #tabBody #homeTitle:before{content:none}
+#homeTitle .insignia{color:#f3ce89;width:1.25em;height:1.25em}
+#overlay #tabBody .audience{position:relative;display:grid;isolation:isolate;width:100%;gap:clamp(8px,1.45dvh,18px);padding:0 5% clamp(10px,1.85dvh,24px);margin:0}
+.audience:before{content:"";position:absolute;z-index:-1;inset:-16dvh 0 0;background:linear-gradient(transparent,#060b18aa 45%,#080e19 74%,#090e19)}
+#app .audience button{touch-action:manipulation}
+#app .audience #homeLord{display:flex;align-items:flex-end;justify-content:space-between;background:none;color:#fff2db;padding:0 1% 4px;border:0;min-width:0;text-align:left;filter:drop-shadow(0 2px 4px #030817)}
+.identity{display:grid;gap:6px;text-shadow:0 2px 6px #050915}
+.identity small{display:flex;gap:9px;align-items:center;font:700 13px/1.32 var(--serif);letter-spacing:.17em;color:#ffda90}
+.identity small:after{content:"";height:1px;width:48px;background:linear-gradient(90deg,#d6a459,transparent)}
+.identity b{font:800 clamp(34px,9.9cqw,50px)/1.26 var(--serif);letter-spacing:.09em}
+.identity .lordAbility{display:flex;align-items:center;gap:7px;font:600 clamp(14px,4cqw,19px)/1.3 system-ui;letter-spacing:.045em;color:#f9ecd6}
+.lordAbility i{background:var(--gem);border:1px solid #e0c8ff;border-radius:55% 55% 55% 20%;font:700 17px/23px Georgia;text-align:center;width:24px;color:white}
+.changeLord{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid #e1c48c99;border-radius:3px;background:linear-gradient(#28304191,#0913269e);font:bold 14px system-ui;color:var(--gilt)}
+.changeLord .insignia{width:22px;height:22px}
+.squadBar{display:flex;align-items:center;justify-content:space-between;gap:5px;position:relative;min-height:clamp(57px,8dvh,81px);
+ background:linear-gradient(90deg,transparent,#2e3b5269 40%,#4253704a 76%,transparent)}
+.squadBar:before,.squadBar:after{content:"";position:absolute;inset:0 -4% auto;height:1px;background:var(--regal-line);opacity:.48}
+.squadBar:after{inset:auto -4% 0}
+#app .squadBar .presetBar{gap:clamp(2px,.85cqw,7px)}
+#app .squadEdit{flex:auto;min-height:50px;background:none;color:var(--snow);display:flex;align-items:center;justify-content:flex-end;gap:5cqw;padding:0 2% 0 0;font:700 clamp(14px,4.1cqw,18px)/1.4 var(--serif);border:0}
+.squadEdit small{display:block;color:#d8d0f8;font:550 12px system-ui;white-space:nowrap}
+.squadFan{width:8.5cqw;aspect-ratio:.83;position:relative;display:block;isolation:isolate;transform:translateY(-4%)}
+.squadFan img{width:78%;height:90%;object-fit:cover;position:absolute;inset:5% auto auto 10%;border:1px solid #e1c489;box-shadow:0 1px 4px #000c;border-radius:3px;transform-origin:50% 115%}
+.squadFan img:first-child{transform:rotate(-23deg) translate(-10%,8%)}
+.squadFan img:nth-child(2){transform:rotate(23deg) translate(10%,8%)}
+#app .audience .sortie{min-height:clamp(72px,10.4dvh,101px);margin:0 -2%;position:relative;filter:drop-shadow(0 0 12px #e65a202b)}
+#app .audience .sortie strong{font:800 clamp(24px,7.1cqw,34px)/1.18 var(--serif);letter-spacing:.16em;padding-left:.16em}
+.sortie small{font:600 clamp(12px,3.39cqw,16px)/1.35 system-ui;letter-spacing:.02em;color:#ffdfa8}
+#app input[type=search]{font-size:16px}
+@media(max-width:369px){
+ #app #homeTitle .insignia{display:none}
+ #app #overlay[data-screen=home] .wallet>span:nth-child(2) b{font-size:12px}
+ #app .squadBar .presetBar button{width:37px}
+ #app .squadEdit{gap:4cqw;padding-right:0}
+ .squadFan{width:8cqw}
+}
+@media(max-height:650px){
+ #overlay #tabBody .audience{padding-bottom:6px;gap:6px}
+ .identity{gap:3px}.identity b{font-size:30px}.squadBar{min-height:52px}
+ #app .audience .sortie{min-height:66px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #app .audience .sortie:before{animation:furnace 4s ease-in-out infinite}
+ #app.menuOpen #tabBody>:is(.audience,.deckCollection,.gateShowcase,.trainingScroll,.matchRosterPanel){animation:arrive .27s ease-out}
+ #app dialog[open]:is(.courtSheet,#cardDialog,#pauseDialog,#shareDialog,#matchGuide){animation:arrive .2s ease-out}
+ #app button:active{filter:brightness(1.25)}
+ @keyframes furnace{0%,100%{filter:brightness(1)}55%{filter:brightness(1.18) drop-shadow(0 0 10px #ffac4940)}}
+ @keyframes arrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+}
+
+/* Deck craft. Full-bleed illustrations, consistent mana jewels and a pinned editor. */
+#app.menuOpen #overlay[data-screen=deck] #tabBody{min-height:0;gap:5px}
+#app #overlay #tabBody #deckPanel,#app #overlay #tabBody .matchRosterPanel{border:none;box-shadow:none;background:none;padding:0;gap:7px}
+#app #overlay #deckPanel .deckPanelHead{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:nowrap;min-height:44px}
+#app #deckPanel .deckPanelHead .presetBar{order:1;gap:4px}
+#app #deckPanel .presetBar b{display:none}
+#app #deckPanel .deckPanelHead .deckSummary{flex:1;justify-items:center;min-width:0;line-height:1.25;text-align:center}
+#app #tabBody #deckPanel :is(#deckCount,#deckStats){display:block;font-size:clamp(12px,3.2vw,16px);white-space:nowrap;letter-spacing:0}
+#app #tabBody #deckPanel #deckStats{color:#d3caea}
+#app #deckPanel #foldLineup{order:3;padding:0 9px;font-size:13px;white-space:nowrap}
+#app #deckPanel #foldLineup[aria-expanded=false]{background:var(--crest);color:#2d180e}
+#app #tabBody #deckPanel #deckLineup[hidden]{display:none}
+#app #tabBody #deckLineup,#app #tabBody #matchRoster{gap:clamp(4px,1.3vw,9px);--roster-row:clamp(65px,min(11.2dvh,24vw),126px);grid-template-columns:minmax(0,1.25fr) repeat(4,minmax(0,1fr))}
+#app #tabBody :is(#deckLineup,#matchRoster) .chief{border-radius:4px;overflow:hidden;color:#fff0c5;font:750 clamp(13px,3.5vw,20px)/1.45 var(--serif);padding:0}
+#app #tabBody :is(#deckLineup,#matchRoster) .chief span{display:none}
+#app #tabBody :is(#deckLineup,#matchRoster) .chief small{color:#ffecbe;margin-top:3px;font:650 clamp(11px,3vw,14px)/1.5 system-ui;padding:2px 0}
+#app #tabBody :is(#deckLineup,#matchRoster) button[data-tier]{border-radius:5px;isolation:isolate;background:#080f1d;overflow:hidden}
+#app #tabBody :is(#deckLineup,#matchRoster) button[data-tier]>.portrait{position:absolute;inset:0;width:100%;height:100%;background-size:cover;background-position:50% 30%;border:0;border-radius:0;mask-image:none}
+#app #tabBody :is(#deckLineup,#matchRoster) button[data-tier] .lordArtImage{width:100%;height:100%;object-fit:cover}
+#app #tabBody #deckPanel #deckLineup:not(.receiving) button[data-tier] .soulLine{height:3px;bottom:0}
+#app #tabBody #deckPanel #deckLineup button .soulLine small,#app #deckBrowse .catalogArt .soulLine small{display:none}
+#app #tabBody #deckPanel #deckLineup:not(.receiving) button[data-tier] .lineupCaption,
+#app #tabBody #matchRoster .matchPortrait .lineupCaption{
+ position:absolute;inset:auto 0 0;padding:12px 1px 6px;display:flex;flex-flow:column;align-items:center;justify-content:flex-end;
+ min-height:0;background:linear-gradient(transparent,#060912e6 51%,#070b14);gap:1px;color:white}
+#app #tabBody :is(#deckLineup,#matchRoster) button .lineupCaption .lineupTags{position:static;align-self:flex-start;gap:2px;line-height:1;display:flex}
+#app #tabBody :is(#deckLineup,#matchRoster) button .lineupCaption .lineupTags .cardRole svg{width:15px;height:15px}
+#app #tabBody :is(#deckLineup,#matchRoster) button .lineupCaption .lineupTags small{padding:2px 3px;font-size:10px;border-radius:2px}
+#app #tabBody #matchRoster .matchPortrait .lineupCaption .slotName,
+#app #tabBody #deckPanel #deckLineup button .lineupCaption .slotName{font:650 clamp(11px,3.06vw,16px)/1.16 system-ui;letter-spacing:-.035em;text-align:center;white-space:normal;text-wrap:balance;overflow:visible;text-shadow:0 1px 2px #000;overflow-wrap:anywhere}
+#app #tabBody #deckPanel #deckLineup .deckSlot[aria-pressed=true] .lineupCaption{background:linear-gradient(transparent,#9d3916 65%)}
+#app #tabBody #deckPanel #deckLineup.receiving .deckSlot .lineupCaption{position:absolute;inset:auto 0 0}
+#app :is(.catalogCard,.trainArt,.lineupMetrics,#cardDetailArt,#hand) .cardMana,#app.playing #battleHud #hand .card .cardMana,
+#app #tabBody :is(#deckLineup,#matchRoster) button .lineupMetrics .cardMana{
+ color:white;background:var(--gem);border:1px solid #ecd5ff;border-radius:55% 55% 55% 19%;box-shadow:inset 1px 1px 2px #fff6,0 2px 3px #070518e5;
+ text-align:center;display:grid;place-items:center;font:bold 18px/1 system-ui;min-width:24px;height:25px;padding:0;text-shadow:0 1px 3px #110624}
+#app #tabBody :is(#deckLineup,#matchRoster) button .lineupMetrics{inset:1px 1px auto;align-items:flex-start}
+#app #tabBody :is(#deckLineup,#matchRoster) button .lineupMetrics .cardMana{min-width:clamp(19px,5.5vw,29px);height:clamp(20px,5.8vw,29px);font-size:clamp(14px,4vw,19px)}
+#app #tabBody :is(#deckLineup,#matchRoster) button .lineupMetrics .cardLevel,
+#app #deckBrowse .catalogArt .cardLevel{background:#050a15d9;border:none;border-radius:2px;min-width:0;padding:2px 3px;font:700 clamp(10px,2.84vw,13px)/1.2 system-ui;letter-spacing:0}
+#app #tabBody .deckCollection .shelfTools{position:relative;grid-template-columns:auto auto auto minmax(0,1fr);gap:6px;min-height:48px;padding:2px 0;border-block:1px solid #cfb27b55;background:#0c1321}
+#app #tabBody .shelfTools #catalogTitle{display:grid;font-size:13px}
+#app #tabBody .shelfTools #filterCards,#app #tabBody .shelfTools #cardSort{min-height:42px;padding-inline:8px;font-size:13px;background-color:#131d2d;color:#fce7bb;border:1px solid #b6935a77;border-radius:4px}
+#app #tabBody .shelfTools #cardSort{padding-right:23px}
+#app #tabBody .shelfTools #filterCards.filtered{color:#ffd977;border-color:#ffd977;background:#483022}
+#app #tabBody .ownedToggle{font-size:13px;gap:5px}
+#app #tabBody #deckBrowse{scrollbar-width:none}
+#app #tabBody #deckBrowse .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,1.75vw,10px)}
+#app #tabBody #deckBrowse .grid .deckEntry{
+ min-width:0;border-radius:5px;border:1px solid var(--metal);overflow:hidden;box-shadow:0 3px 6px #0009;background:#0a1020}
+#app #tabBody #deckBrowse .grid .deckEntry .catalogCard{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;padding:0;gap:0;width:100%;align-content:stretch;min-height:0;background:#0a101e}
+#app #tabBody #deckBrowse .catalogCard .catalogArt{position:relative;aspect-ratio:1.02;isolation:isolate;width:100%;border:0;border-radius:0;height:auto;display:block;overflow:hidden}
+#app #tabBody #deckBrowse .catalogArt>img{width:100%;height:100%;object-fit:cover;object-position:center 24%;mask-image:none}
+#app #tabBody #deckBrowse .catalogArt .soulLine{height:3px}
+#app #tabBody #deckBrowse .catalogArt:after{clip-path:none;background:linear-gradient(transparent 68%,#0a101ec4)}
+#app #tabBody #deckBrowse .catalogCaption{padding:3px 3px 5px;display:flex;flex-direction:column;justify-content:space-between;gap:3px;background:none;border:none;text-align:center}
+#app #tabBody #deckBrowse .catalogCaption strong{font:650 clamp(12px,3.35vw,16px)/1.22 system-ui;color:#fff9ef;white-space:normal;overflow-wrap:anywhere;letter-spacing:-.025em;text-wrap:balance}
+#app #tabBody #deckBrowse .deckEntry .catalogTags{display:flex;justify-content:space-between;gap:1px;align-items:center;margin:0}
+#app #tabBody #deckBrowse .catalogTags .cardRole{gap:2px}
+#app #tabBody #deckBrowse .deckEntry .catalogTags .cardRole>span{font-size:clamp(11px,3.1vw,14px);color:#d8deea}
+#app #tabBody #deckBrowse .catalogTags small{font:700 12px Georgia;padding:0;border:none;background:none}
+#app #tabBody #deckBrowse .deckEntry .catalogAction{background:#131c2b;border-top:1px solid #b9986144;min-height:40px;display:grid;align-items:stretch;justify-items:stretch;align-content:center}
+#app #tabBody #deckBrowse .deckEntry .catalogSelect{min-height:41px;font-size:14px;color:#b2f2e7;background:#133133;border:none;border-radius:0}
+#app #tabBody #deckBrowse .deckEntry.equipped{border-color:#74d4c6}
+#app #tabBody #deckBrowse .deckEntry.swapCandidate{border-color:#ffdf99}
+@media(max-width:369px){
+ #app #deckPanel .presetBar button[data-preset]{width:35px}
+ #app #deckPanel #foldLineup{padding:0 4px;font-size:12px}
+ #app #tabBody .shelfTools #catalogTitle{display:none}
+ #app #tabBody .deckCollection .shelfTools{grid-template-columns:auto auto minmax(0,1fr);gap:4px}
+ #app #tabBody .shelfTools #filterCards{padding-inline:4px;font-size:12px}
+ #app #tabBody #deckBrowse .catalogTags .cardRole svg{width:14px;height:14px}
+ #app #tabBody #deckBrowse .grid{gap:4px}
+ #app #tabBody #deckBrowse .catalogArt .cardMana{min-width:20px;height:21px;font-size:15px}
+}
+@media(max-height:695px){
+ #app #overlay #tabBody #deckPanel{gap:4px}
+ #app #tabBody #deckLineup{--roster-row:clamp(62px,10.7dvh,74px)}
+ #app #tabBody #deckBrowse .catalogCard .catalogArt{aspect-ratio:1.32}
+ #app #tabBody #deckPanel #deckLineup button .lineupCaption .slotName{font-size:10px}
+}
+
+/* Sortie briefing */
+#app #overlay[data-screen=battle] #tabBody{gap:var(--gap);display:flex;flex-flow:column;flex:1 0 auto}
+#app #overlay #tabBody .matchRosterPanel{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
+#app #tabBody #matchRule{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#app #overlay #tabBody .modePick{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+#app #overlay #tabBody .modePick button{min-width:0;border-radius:3px;background:#0c1627c7;gap:2px 8px;min-height:clamp(53px,7.1dvh,72px);padding:6px 8px;color:#c2cbdd;text-align:left;border:1px solid #ccd6f637}
+#app #overlay #tabBody .modePick button.on{color:#ffe7ad;background:linear-gradient(92deg,#75533595,#241c1ada),url('../citadel.jpg') center 40%/cover;box-shadow:inset 0 0 0 2px #21132480;border-color:#f7ca82}
+#app #overlay #tabBody .modePick .insignia{grid-row:1/3;width:26px;height:26px}
+#app #overlay #tabBody .modePick span{font-size:clamp(11px,3.14vw,14px);color:#e3e7ee;letter-spacing:-.035em;margin:0;line-height:1.2}
+#app #overlay #tabBody .modePick button.on span{color:#ffedd1}
+#app #overlay #tabBody .matchPicker{display:flex;justify-content:space-between;gap:5px;padding:0;align-items:center}
+#app #overlay #tabBody .matchPicker .matchAverage{display:grid;gap:1px;text-align:center;line-height:1.24;color:#d5c5ef;font-size:12px;margin:0}
+#app #overlay #tabBody .matchPicker #matchAverage{font:700 20px/1 Georgia;color:#f0e5ff}
+#app #overlay #tabBody .matchPicker :is(#editMatchDeck,#openGuide){padding:0 11px;font:650 14px system-ui;min-height:42px;height:42px;white-space:nowrap}
+#app #overlay #tabBody .matchPicker #openGuide:after{content:none}
+#app #overlay #tabBody #matchRoster{--roster-row:clamp(70px,14.5dvh,148px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(clamp(100px,16.5dvh,177px),auto) repeat(2,var(--roster-row));gap:clamp(5px,1.6vw,10px)}
+#app #overlay #tabBody #matchRoster #matchChief{
+ display:grid;grid-area:1/1/2/-1;grid-template-columns:auto 1fr;align-content:center;justify-items:start;gap:4px 10px;
+ isolation:isolate;position:relative;min-height:0;padding:9px 3.5%;border:0;border-block:1px solid #eac784a3;border-radius:2px;
+ background:linear-gradient(90deg,#0a1222e0,#0a122246),url('../citadel.jpg') 50% 20%/cover;text-align:left}
+#app #matchRoster #matchChief:after{background:linear-gradient(90deg,#060f1e9c,transparent),linear-gradient(0deg,#02091ac4,transparent 43%);box-shadow:none}
+#app #tabBody #matchRoster #matchChief img{inset:0 0 0 auto;object-position:66% 5%;width:74%;mask-image:linear-gradient(90deg,transparent,#000 53%);z-index:-2}
+#app #tabBody #matchRoster #matchChief b{font:700 clamp(19px,5.4vw,27px)/1.25 var(--serif);letter-spacing:.05em;color:#ffeecc}
+#app #tabBody #matchRoster #matchChief small{display:block;width:auto;padding:3px 7px;font-size:12px;color:#ffe3ac;background:#0b1123a8;border:1px solid #dfc29499;margin:0;border-radius:3px}
+#app #tabBody #matchRoster #matchChief span{grid-column:span 2;display:block;font:600 clamp(13px,3.6vw,17px)/1.4 system-ui;color:#ebc582;text-shadow:0 1px 4px black;padding:0}
+#app #tabBody #matchRoster #matchChief #matchLordEffect{display:block;width:71%;font:500 clamp(12px,3.42vw,16px)/1.44 system-ui;color:#fbf7ee;text-align:left;text-wrap:pretty}
+#app #tabBody #matchRoster .matchPortrait .lineupCaption .slotName{font-size:clamp(12px,3.44vw,17px)}
+#app #tabBody #matchRoster .matchPortrait .lineupCaption .lineupTags .cardRole svg{width:18px;height:18px}
+#app #tabBody #matchRoster button .lineupMetrics .cardMana{height:25px;min-width:24px;font-size:17px}
+#app #overlay[data-screen=battle] #tabBody #matchBrief{margin:0;gap:4px;border:0;border-top:1px solid var(--rule-gold);border-radius:0;padding:9px 4px 4px;background:linear-gradient(#29374d70,transparent);box-shadow:none}
+#app #tabBody #matchBrief header b{font:700 16px var(--serif);color:#f9d998}
+#app #menuDock #menuActions .battleActions{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:10px}
+#app #menuDock #menuActions .difficultyPick{display:grid;position:relative;min-width:0;align-items:center;color:#ffe2b0}
+.difficultyPick span{position:absolute;top:5px;left:12px;pointer-events:none;font:600 12px/1.1 system-ui}
+#app #menuDock #menuActions .battleActions #aiDifficulty{appearance:none;min-height:50px;padding:16px 23px 0 11px;font-size:16px;border-radius:4px;background:var(--inset);color:#fffbf5;border-color:#c5a77885;cursor:pointer}
+.difficultyPick:after{content:"";position:absolute;right:13px;top:36%;width:7px;height:7px;border:solid #f6d496;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+#app #menuDock #menuActions #startMatch{min-height:clamp(58px,8.4dvh,78px)}
+#app #menuDock #menuActions #startMatch strong{letter-spacing:.09em}
+#app #tabBody #deckBrowse .deckEntry .catalogCard .catalogCaption{align-items:stretch;text-align:left}
+#app #tabBody #deckBrowse .deckEntry .catalogTags{width:100%}
+#app #tabBody #deckBrowse .deckEntry .catalogTags small{margin-left:auto}
+#app #tabBody #deckBrowse .deckEntry .catalogAction{align-items:center;text-align:center;font-size:13px}
+#app .squadBar .squadFan{margin-left:9px}
+@media(max-width:415px){
+ #app #overlay #tabBody .matchPicker .presetBar b{display:none}
+ #app #overlay #tabBody .matchPicker .presetBar{gap:3px}
+}
+@media(max-width:369px){
+ #app #overlay #tabBody .modePick button{gap:2px 4px;padding:4px}
+ #app #overlay #tabBody .modePick .insignia{width:20px}
+ #app #overlay #tabBody .matchPicker .presetBar button{width:37px}
+ #app #overlay #tabBody .matchPicker :is(#editMatchDeck,#openGuide){padding-inline:6px;font-size:13px}
+ #app #overlay #tabBody #matchRoster .matchPortrait .lineupCaption .slotName{font-size:11px}
+ #app #overlay #tabBody #matchRoster #matchChief #matchLordEffect{width:75%}
+}
+@media(max-height:759px){
+ #app #overlay[data-screen=battle] #tabBody #matchBrief{display:none}
+ #app #overlay #tabBody #matchRoster{--roster-row:clamp(72px,14.5dvh,104px);grid-template-rows:minmax(98px,auto) repeat(2,var(--roster-row))}
+ #app #overlay #tabBody #matchRoster #matchChief{gap:3px 7px;padding-block:6px}
+ #app #overlay #tabBody #matchRoster #matchChief #matchLordEffect{font-size:12px;line-height:1.32}
+}
+@media(max-height:620px){
+ #app #overlay #tabBody #matchRoster{--roster-row:clamp(62px,calc((100dvh - 410px) / 2),85px)}
+ #app #overlay #tabBody #matchRoster .matchPortrait .lineupCaption .lineupTags .cardRole svg{width:14px;height:14px}
+ #app #overlay #tabBody #matchRoster button .lineupMetrics .cardMana{height:21px;min-width:20px;font-size:14px}
+ #app.menuOpen #overlay.appMenu:not([data-screen=home]){--gap:5px}
+}
+
+/* Summoning hall. Relate the gate selector to the illustrated banner and keep the price and odds in view. */
+#app.menuOpen #overlay.appMenu[data-screen=gacha] #tabBody{flex:1 0 auto;display:grid;align-items:stretch;grid-template-rows:minmax(0,1fr)}
+#app #tabBody .gateShowcase{--light:#ffcd73;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(144px,1fr) auto auto auto;gap:var(--gap)}
+#app #tabBody .gateShowcase[data-gate=frost]{--light:#93e5ff}
+#app #tabBody .gateShowcase[data-gate=ember]{--light:#ff9463}
+#app #tabBody .gateShowcase #gatePoster{
+ grid-row:1;height:auto;min-height:0;margin:calc(-1 * var(--gap)) calc(-1 * var(--rail)) 0;padding:0 4% 4%;border:0;border-radius:0;
+ border-bottom:1px solid var(--light);background-position:center 38%;align-items:end}
+#app #tabBody .gateShowcase #gatePoster:before{left:10%;background-position:50% 27%;mask-image:linear-gradient(90deg,transparent,#000 42%);background-size:cover}
+#app #tabBody .gateShowcase #gatePoster:after{background:linear-gradient(0deg,#050b18dc,transparent 55%),linear-gradient(65deg,#0a0d1af2,transparent 59%);box-shadow:none}
+#app #tabBody #gatePoster .gateHalo{position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 5px at 48% 100%,var(--light),transparent);opacity:.8}
+#app #tabBody #gatePoster #gateTheme{font:700 clamp(13px,3.7vw,18px)/1.2 var(--serif);color:var(--light);letter-spacing:.1em}
+#app #tabBody #gatePoster #summonTitle{font:800 clamp(27px,7.8vw,45px)/1.35 var(--serif);color:#fff1d2;letter-spacing:.075em;margin:3px 0 7px}
+#app #tabBody #gatePoster #gateLead,#app #tabBody #gatePoster #summonSound{min-height:42px;border-radius:3px;background:#080e1aa1;color:#fff4df;padding-inline:12px;font-size:14px}
+#app #tabBody #gatePoster #summonSound[aria-pressed=true]{background:#1c3a4edb;border-color:#7cd9f1}
+#app #tabBody .gateShowcase .gateRow{grid-row:2;gap:6px}
+#app #tabBody .gateRow button{min-height:clamp(57px,8.2dvh,85px);border-radius:3px;color:white;gap:3px;padding:4px 0;filter:saturate(.78)}
+#app #tabBody .gateRow button b{font-size:clamp(15px,4.34vw,23px)}
+#app #tabBody .gateRow button[aria-pressed=true]{border-color:var(--gem);box-shadow:inset 0 0 0 2px #ffddae3b,0 0 10px #ffce6d29;filter:none}
+#app #tabBody .gateRow button[aria-pressed=true]:after{top:-5px;bottom:auto;left:calc(50% - 4px);box-shadow:0 0 7px var(--gem)}
+#app #tabBody .gateShowcase .pityTrack{grid-row:4;gap:5px;padding:5px 0 1px;border-top:1px solid var(--rule)}
+#app #tabBody .pityTrack progress{height:7px}
+#app #tabBody .gateShowcase .focusGallery{grid-row:3}
+#app #tabBody .gateShowcase .focusGallery header{margin-bottom:5px}
+#app .focusGallery #summonPreviewTitle{font-size:16px;padding-left:0;border:none}
+#app #tabBody .focusGallery #poolLink{background:none;border:0;box-shadow:none;color:#ffd998;padding:0 3px;font-size:13px;min-height:42px;text-decoration:underline;text-underline-offset:5px}
+#app #tabBody .focusGallery #summonGatePreviews button{height:clamp(93px,16dvh,184px);border-radius:4px;justify-items:center}
+#app #tabBody #summonGatePreviews button>span[class^=r-]{font:700 13px Georgia;border:none;border-bottom:1px solid currentColor;border-radius:0;left:0;top:0}
+#app #tabBody .focusGallery #summonGatePreviews button b{font:700 clamp(14px,4.1vw,20px)/1.25 var(--serif);color:#ffefce}
+#app #tabBody .gateShowcase .focusGallery p{font-size:13px;margin:5px 0 0}
+#app #menuDock #menuActions .summonActions{grid-template-columns:minmax(0,1fr) minmax(0,1.53fr);gap:9px;padding:6px 3%}
+#app #menuDock #menuActions #summonActionGate{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#app #menuDock #menuActions #pull1{border:1px solid #e1bf7980;background:var(--inset);font:700 clamp(16px,4.4vw,23px) var(--serif);color:var(--gilt);border-radius:4px;min-height:49px}
+#app #menuDock #menuActions #pull10{font-size:clamp(17px,4.6vw,22px);letter-spacing:.015em}
+@media(max-height:680px){
+ #app #tabBody .gateShowcase{grid-template-rows:minmax(99px,1fr) auto auto auto;gap:4px}
+ #app #tabBody .gateShowcase #gatePoster{padding:5px 3% 6px}
+ #app #tabBody #gatePoster #summonTitle{font-size:23px;margin:0 0 4px}
+ #app #tabBody .gateRow button{min-height:50px}
+ #app #tabBody .gateShowcase .focusGallery header{margin:0}
+ #app #tabBody .focusGallery #summonGatePreviews button{height:clamp(70px,13.6dvh,94px);padding:4px}
+ #app #tabBody .gateShowcase .focusGallery p{font-size:12px;margin-top:3px}
+ #app #tabBody .gateShowcase .pityTrack{gap:3px;padding-top:3px;font-size:13px}
+}
+@media(max-width:359px){
+ #app #tabBody .gateShowcase .gateRow{gap:4px}
+ #app #tabBody .gateShowcase .focusGallery #summonPreviewTitle{font-size:14px}
+ #app #tabBody .gateShowcase .focusGallery #summonPreviewTitle small{font-size:11px}
+ #app #tabBody .gateShowcase .focusGallery #poolLink{font-size:12px}
+}
+/* Training is a comparison list. Progress and action share a column at every width. */
+#app #overlay[data-screen=grow] #tabBody{gap:0}
+#app #tabBody .trainingHead{isolation:isolate;position:relative;margin:calc(-1 * var(--gap)) calc(-1 * var(--rail)) 0;background:linear-gradient(90deg,#0a1020,#0a1020a1 42%,#11152615),url('hero-guard.webp') 64% 22%/cover;
+ border-radius:0;border:0;border-bottom:1px solid var(--rule);min-height:clamp(85px,14.8dvh,156px);padding:clamp(10px,3.6vw,25px)}
+#app #tabBody .trainingHead #growCount{font-size:clamp(17px,4.7vw,23px);text-shadow:0 2px 6px #000}
+#app #tabBody .trainingHead #growCount b{font:700 1.37em var(--serif);color:#ffe1a0}
+#app #tabBody .trainingHead #earnSouls{background:#090f1bd6;color:#ffe1a0;min-height:44px}
+#app #tabBody .trainingTabs{padding:0;background:transparent;border:none;border-bottom:1px solid var(--line);box-shadow:none;border-radius:0}
+#app #tabBody .trainingTabs button{min-height:clamp(45px,6dvh,63px);font:700 clamp(14px,3.8vw,18px) var(--serif);color:#ced8e7;border:0;border-radius:0}
+#app #tabBody .trainingTabs button[aria-pressed=true]{background:linear-gradient(0deg,#b175323d,transparent);box-shadow:inset 0 -2px #f9d692;color:#ffdb99}
+#app #tabBody .trainingScroll{padding:4px 0 24px;scrollbar-width:none}
+#app #tabBody #growList{gap:0}
+#app #tabBody #growList .trainRow{border:0;border-radius:0;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#8199cb12,transparent);padding:10px 2px;box-shadow:none}
+#app #tabBody #growList .trainReady{background:linear-gradient(90deg,#1e404b99,#2a6c711a)}
+#app #tabBody #growList .targetTraining{box-shadow:inset 0 0 0 2px #f1be67}
+#app #tabBody .trainRow .trainCard{grid-template-columns:clamp(65px,21.8vw,122px) minmax(0,1fr);gap:clamp(7px,3vw,16px)}
+#app #tabBody .trainRow .trainName b{font:700 clamp(16px,4.4vw,22px)/1.35 var(--serif)}
+#app #tabBody .trainRow .gains{font-size:clamp(13px,3.48vw,16px)}
+#app #tabBody .trainRow .trainNext strong{font-size:20px}
+#app #tabBody .trainRow .trainNext button{min-height:50px;padding:4px 0;font-size:15px}
+#app #tabBody .trainRow .trainMeter{height:6px;border-radius:0;border-bottom:1px solid #54617b}
+@media(max-width:360px){
+ #app #tabBody .trainingHead p{font-size:12px}
+ #app #tabBody .trainingHead #earnSouls{font-size:13px;padding:0 6px}
+ #app #tabBody .trainRow .trainNext strong{font-size:17px}
+}
+
+/* Battle controls: fixed clearance for the palm, maximal usable playfield. */
+#app.playing{background:linear-gradient(#141a22,#080c13 18%,#080c14 82%,#111828);box-shadow:0 0 30px #0008}
+#app.playing #battleHud #top{gap:2px;padding:0 0 2px}
+#app.playing #battleHud #top .team{border:none;box-shadow:none;min-height:47px;line-height:18px;align-content:center;padding-block:4px;border-radius:0}
+#app.playing #battleHud #top .team.enemy{background:linear-gradient(95deg,#7d2532eb,#46101f61);border-bottom:2px solid #ba585a}
+#app.playing #battleHud #top .team.ally{background:linear-gradient(265deg,#19507e,#07233e44);border-bottom:2px solid #4ebbe3}
+#app.playing #battleHud #top .team:before{border-radius:3px 3px 44% 44%;border-color:#e0bb76}
+#app.playing #battleHud #top .team .technique{font:650 clamp(11px,3.13vw,14px)/1.45 system-ui;text-shadow:0 1px 2px black}
+#app.playing #battleHud #top .team .stars{font:700 14px/1.24 system-ui;color:#ffde85}
+#app.playing #battleHud #top .battleClock{align-self:stretch}
+#app.playing #battleHud:not(.extra) #top #pauseMatch{border:1px solid #bc985dba;box-shadow:inset 0 1px 0 #fff2;border-radius:3px;background:radial-gradient(ellipse at top,#384157,#0a0e1b 80%)}
+#app.playing #battleHud #pauseMatch #timer{font:750 clamp(19px,5.2vw,25px)/1 system-ui;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#app.playing #battleHud #pauseMatch #timer.ot{font-size:clamp(14px,3.8vw,18px)}
+#app.playing #battleHud #pauseMatch i{height:13px;width:9px;border-width:2px}
+#app.playing #battleHud #battleField{background:linear-gradient(0deg,#0d2547a1,transparent 44%,#73342354),url('../citadel.jpg') center/cover;isolation:isolate}
+#app.playing #battleHud #battleField:before{content:"";position:absolute;pointer-events:none;inset:0;background:#040818a8;z-index:-1}
+#app.playing #battleHud #battleField #c{border-radius:2px;box-shadow:0 0 0 1px #cbaa73,0 3px 12px #000c}
+#app.playing #battleHud.extra #battleField #c{box-shadow:0 0 0 2px #e48549,0 0 12px #ff3017}
+#app.playing #battleHud #info{display:flex;align-items:center;justify-content:center;text-align:center;letter-spacing:.03em;font-size:13px;min-height:22px;line-height:1.24;padding:0 3px;background:linear-gradient(90deg,transparent,#24334d62,transparent);color:#eee1c6}
+#app.playing #battleHud #info[data-aiming=true]{font-size:clamp(11px,3.1vw,14px);letter-spacing:-.025em}
+#app.playing #battleHud #handRow{border:0;background:linear-gradient(180deg,#322e3159,#0a0f1d 95%);box-shadow:none;padding:5px 2px 1px;gap:clamp(5px,1.55vw,9px)}
+#app.playing #battleHud #hand .card{border-radius:5px;box-shadow:0 3px 6px #000b;border-color:var(--edge)}
+#app.playing #battleHud #hand .card.sel,#app.playing #battleHud #lordBtn.sel{box-shadow:0 0 0 2px #ffe5a2,0 0 12px #ffad37b8}
+#app.playing #battleHud #hand .card .portrait{border-radius:4px}
+#app.playing #battleHud #hand .card .nm,#app.playing #battleHud #hand .card .nm[data-length]{
+ font:700 clamp(11px,3.02vw,14px)/1.16 system-ui;letter-spacing:-.035em;padding:8px 1px 4px;background:linear-gradient(transparent,#080b16e8 40%,#050918)}
+#app.playing #battleHud #hand .card .nm[data-length]:is([data-length="7"],[data-length="8"],[data-length="9"]){font-size:clamp(10px,2.8vw,13px)}
+#app.playing #battleHud #hand .card .cardLevel{border-radius:2px;top:1px;right:1px;padding:2px 3px;line-height:1.1;font-size:clamp(10px,2.7vw,13px)}
+#app.playing #battleHud #hand .card .cardMana,#app.playing #battleHud #lordBtn .lordCost{border:1px solid #eedcff;box-shadow:0 1px 2px #070916ad;color:white;background:var(--gem);border-radius:55% 55% 55% 18%;width:clamp(22px,6.65vw,31px);min-width:0;height:clamp(22px,6.65vw,31px);font-size:clamp(16px,4.55vw,20px)}
+#app.playing #battleHud #lordBtn .lordCost{background:radial-gradient(ellipse at top,#c07953,#7f1c21 68%,#4b141f);border-color:#fada90}
+#app.playing #battleHud #hand .card:has(.nm[data-length="6"],.nm[data-length="7"],.nm[data-length="8"],.nm[data-length="9"]) :is(.handKind,.cardRole){bottom:36px}
+#app.playing #battleHud #hand .card .cardCharge{height:7px;border-radius:0 0 3px 3px;border:1px solid #526884;background:#040611}
+#app.playing #battleHud #hand .card .cardCharge[data-ready=true]{border-color:#96f1ec}
+#app.playing #battleHud #manaRow{border:none;padding:2px 3px 3px;background:none;min-height:36px}
+#app.playing #battleHud #manaRow #manaBar{height:19px;border-radius:0 3px 3px 0}
+#app.playing #battleHud #manaRow #manaText{border-color:#ffe4ae;box-shadow:inset 0 0 0 2px #3e1e60,0 0 8px #c281ff33}
+#app.playing #battleHud #manaRow #next .card .nm{font-size:clamp(10px,2.82vw,13px)}
+#app.playing #battleHud.practice #top .team .stars{display:none}
+#app.playing #battleHud.practice #practiceBar{gap:3px}
+#app.playing #battleHud.practice #practiceBar button{font-size:clamp(12px,3.2vw,15px);min-height:38px;padding-inline:6px}
+#app.playing #battleHud.practice #practiceBar button[aria-pressed=true]{color:#280f0e;background:linear-gradient(#fff0bc,#d69c53)}
+@media(max-width:370px){
+ #app.playing #battleHud #top .team .stars{font-size:11px}
+ #app.playing #battleHud #top .team .technique{font-size:10px}
+ #app.playing #battleHud #top .team .coreHealth{width:21px}
+ #app.playing #battleHud #top #pauseMatch{min-width:62px}
+ #app.playing #battleHud #hand .card .nm[data-length]{font-size:10px}
+ #app.playing #battleHud #hand .card .cardLevel{font-size:9px}
+ #app.playing #battleHud.practice #practiceBar button{padding-inline:4px}
+}
+@media(max-height:670px){
+ #app.playing #battleHud #top .team{min-height:40px;padding-block:2px}
+ #app.playing #battleHud #top #pauseMatch{min-height:41px}
+ #app.playing #battleHud #handRow{padding-top:2px}
+ #app.playing #battleHud #hand .card{height:clamp(66px,11.6dvh,77px)}
+ #app.playing #battleHud #info{min-height:19px;font-size:11px}
+ #app.playing #battleHud #hand .card .handKind{display:none}
+}
+/* Touch sheets and first screen */
+#app :is(dialog.courtSheet,#pauseDialog,#cardDialog,#shareDialog,#matchGuide){background:radial-gradient(ellipse at top,#202f48,transparent 59%),#0a101d;color:#ebedf5;border:1px solid #caab74;border-radius:10px;box-shadow:0 6px 45px #010513ad}
+#app :is(dialog.courtSheet,#cardDialog,#matchGuide)>header{background:linear-gradient(120deg,#273448,#121a29);border-bottom:1px solid var(--rule-gold)}
+#app :is(dialog.courtSheet,#cardDialog)>footer{background:#0e1421;border-top:1px solid var(--rule-gold)}
+#app #cardDialog .cardDetailFooter .btn,#app #pauseDialog .btn,#app #cardDialog #jumpTrain,#app #cardDialog .cardDetailHead button{min-height:44px;border-radius:4px}
+#app #cardDialog .demoPair{gap:6px}
+#app #cardDialog #cardDetailEffect{font-size:15px;line-height:1.55}
+#app #cardDialog #cardDetailStats>div{border-color:#b1c7ed30;border-radius:3px;background:#101b2e;padding:6px}
+#app #cardDialog #cardDetailStats>div.prime{border-color:var(--rule-gold);background:linear-gradient(115deg,#49252b,#241b28)}
+#app #cardDialog #cardDetailStats dt{font-size:13px}
+#app #cardDialog #cardDetailStats dd{font-size:15px}
+#app #cardDialog #cardDetailStats .prime dd{font-size:17px}
+#app #cardDialog #cardStatNote{font-size:13px}
+#app #cardDialog #cardStatMode{min-height:42px;font-size:16px}
+#app #tabBody .courtSheet .commanders button b{font-size:clamp(12px,3.2vw,16px)}
+#app #tabBody #deckSettingsDialog #commanderInfo .commanderView{background-position:center 12%}
+#app #overlay.matchSummary .matchResult{background:var(--slate);border-color:#d8af6c;box-shadow:0 0 0 3px #25181090,0 8px 50px #030512}
+#app #overlay.matchSummary .resultScores .resultScore{border-radius:0 0 3px 3px}
+#app #overlay.matchSummary .resultActions .btn{border-radius:4px}
+#app #overlay.matchSummary .resultActions #againBtn{background:linear-gradient(#ffeab8,#dfad62);color:#31130f}
+#titleGate .titleIdentity h1{letter-spacing:.1em;text-shadow:0 2px 0 #8d6442,0 3px 5px #160d11,0 0 25px #ffebb743}
+#titleGate #startGame .titlePrompt{background:url(enamel.svg) center / 100% 100% no-repeat;box-shadow:none;border:0;inline-size:min(90%,390px);padding:8px 0;min-block-size:clamp(60px,9.3dvh,83px);color:#fff1d7;letter-spacing:.06em;font:800 clamp(16px,4.7vw,23px) var(--serif);text-shadow:0 1px 2px #4b0718;filter:drop-shadow(0 2px 10px #240714ae)}
+#titleGate #startGame .titlePrompt:before,#titleGate #startGame .titlePrompt:after{content:none}
+#app #tabBody #deckBrowse .deckEntry .catalogAction{justify-content:stretch;text-align:center;display:flex;justify-content:center}
+#app #tabBody #deckBrowse .deckEntry .catalogAction>button{width:100%}
+#app #tabBody .deckCollection:has(#deckSwapBar:not([hidden])) #deckBrowse{scroll-padding-top:5px}
+
+/* Bottom sheets leave the confirmation controls within reach. */
+#app :is(dialog.courtSheet,#cardDialog,#shareDialog,#matchGuide)>header{position:relative;touch-action:none;cursor:grab}
+#app :is(dialog.courtSheet,#cardDialog,#shareDialog,#matchGuide)>header:active{cursor:grabbing}
+#app :is(dialog.courtSheet,#cardDialog,#shareDialog,#matchGuide)>header:before{content:"";position:absolute;inset:5px auto auto 50%;width:38px;height:3px;transform:translateX(-50%);border-radius:3px;background:#dac39599}
+@media(orientation:portrait),(max-width:640px){
+ #app #tabBody dialog.courtSheet[open],#app #cardDialog[open],#app #shareDialog[open],#app #matchGuide[open]{
+  position:fixed;inset:auto 0 0;margin:0 auto;max-width:100%;width:min(100%,560px);max-height:95dvh;
+  border:0;border-radius:15px 15px 0 0;border-top:1px solid #e2bb78;box-shadow:0 -7px 33px #040816b5;
+  background:linear-gradient(165deg,#1d2738,#0c1220 46%,#0a0e18);padding-bottom:env(safe-area-inset-bottom)}
+ #app #tabBody .courtSheet[open]>header,#app #cardDialog[open]>header,#app #matchGuide[open]>header{background:none;min-height:60px;border-bottom:1px solid var(--rule-gold);padding:12px 14px 6px}
+ #app #tabBody .courtSheet[open]>footer,#app #cardDialog[open]>footer{padding:8px 12px 11px;background:#0b111d}
+ #app #tabBody #filterFields{padding:11px 14px}
+ #app #tabBody #deckSettingsDialog[open] .sheetScroll{padding:10px 14px}
+ #app #tabBody .courtSheet[open] .commanders button{gap:4px;justify-items:center}
+ #app #tabBody #deckSettingsDialog .commanderView{border:0;border-radius:0;border-block:1px solid var(--rule);min-height:clamp(99px,19dvh,185px)}
+ #app #tabBody #deckSettingsDialog .commanderView h3{font-size:clamp(21px,6.2vw,27px)}
+ #app #tabBody #deckSettingsDialog .uniqueCard{border-radius:3px}
+ #app #tabBody #deckSettingsDialog .spellRead h3{margin-top:12px}
+ #app #tabBody #deckSettingsDialog .spellRead p{line-height:1.55}
+ #app #cardDialog[open] .demoPair{grid-template-columns:44% minmax(0,1fr)}
+ #app #cardDialog[open] #cardDetailBody{padding:12px 14px 14px}
+ #app #cardDialog[open] #cardDetailName{font:700 21px/1.3 var(--serif)}
+ #app #cardDialog[open] #cardDetailStats{gap:5px}
+ #app #cardDialog[open] .cardDetailFooter .btn{min-height:48px}
+ #app :is(#shareDialog,#matchGuide)>header form button{min-height:44px}
+ @media(prefers-reduced-motion:no-preference){
+  #app #tabBody dialog.courtSheet[open],#app #cardDialog[open],#app #shareDialog[open],#app #matchGuide[open]{animation:drawSheet .23s cubic-bezier(.15,.76,.31,1)}
+  @keyframes drawSheet{from{transform:translateY(70px);opacity:.5}to{transform:none;opacity:1}}
+ }
+}
+#app #overlay #tabBody #matchRoster #matchChief #matchLordEffect{text-wrap:balance}
+#app #overlay #tabBody #matchRoster #matchChief img[data-commander=tide]{object-position:center 11%}
+#app #tabBody #deckSettingsDialog[data-lord=inspire] .commanderView{background-position:center 2%}
+#app #overlay #tabBody .matchPicker [data-preset][aria-pressed=true]:after{bottom:1px}
+#app #tabBody .presetBar button[data-preset]:after{pointer-events:none}
+#app #overlay #tabBody .presetBar button[data-preset][aria-pressed=true]{box-shadow:none}
+#app #tabBody #deckPanel .deckPanelHead{padding-bottom:1px}
+#app #tabBody #deckPanel .deckPanelHead .presetBar button[aria-pressed=true]:after,#app .squadBar .presetBar button[aria-pressed=true]:after{bottom:1px}
+#app #tabBody .deckCollection:has(#deckSwapBar.active) .shelfTools{border-bottom:none}
+#app #deckSwapBar .btn{min-width:48px;min-height:40px}
+#app #tabBody .gateShowcase .pityTrack{padding-bottom:0}
+#app #summonSummary #pullOut .summonResultHead{border-radius:4px}
+#app #summonSummary .summonSummaryActions{background:#0b101b;border-top:1px solid var(--rule-gold)}
+#app #summonSummary .summonSummaryActions button{border-radius:4px;min-height:48px}
+#app #summonSummary #summonAgain{background:linear-gradient(#ffecba,#dfa960);color:#381e0f}
+#app #tabBody .deckEntry .catalogCaption strong{text-wrap:balance}
+#app #tabBody .trainNext button{touch-action:manipulation}
+@media(max-height:680px){
+ #app #tabBody #deckSettingsDialog[open] .sheetScroll{padding:6px 10px}
+ #app #tabBody #deckSettingsDialog .commanderView{min-height:80px}
+ #app #tabBody #deckSettingsDialog .spellRead h3{margin-top:5px}
+ #app #cardDialog[open] #cardDetailBody{padding:8px 10px}
+ #app #cardDialog[open] .cardDetailFooter .btn{font-size:13px}
+}
+
+/* Keep prompts legible on larger phones and in the small browser viewport. */
+#app #overlay #tabBody #matchRoster #matchChief>span{pointer-events:none}
+#app #tabBody #deckBrowse .deckEntry .catalogAction>button{border:0}
+#app #tabBody #deckBrowse .deckEntry .catalogArt .cardMana{z-index:2}
+#app #tabBody #deckBrowse .deckEntry.equipped .catalogAction{background:#18332e}
+#app #tabBody #deckBrowse .deckEntry.swapCandidate .catalogAction{background:#dca25d}
+#app #tabBody .trainingScroll,#app .sheetScroll,#app #cardDetailBody,#app #summonSummaryBody{scrollbar-width:thin;scrollbar-color:#c3a87877 transparent}
+#app #overlay[data-screen=gacha] .gateShowcase #gatePoster[data-gate=ember]:before{background-position:center 14%}
+#app #tabBody .gateShowcase #gatePoster[data-gate=royal]:before{background-position:center 22%}
+#app #overlay[data-screen=home] .squadBar,#app #overlay[data-screen=home] .audience{overflow:visible}
+#app #menuDock #menuActions select option{background:#112033;color:white}
+#app #overlay #tabBody .squadBar button.squadEdit{min-width:0}
+#app #tabBody .deckEntry .catalogCard:focus-visible{outline:2px solid #fff0c0}
+@media(max-width:369px){
+ #app #tabBody .squadBar .presetBar button{width:38px;min-width:0}
+ #app #tabBody .squadBar .squadFan{width:7.4cqw;margin-left:6px}
+ #app #tabBody #matchRoster #matchChief small{font-size:12px}
+ #app #tabBody .squadEdit{padding:0;gap:4.5cqw}
+ #app #tabBody #deckPanel .deckPanelHead .presetBar{gap:2px}
+ #app #tabBody #deckPanel .deckPanelHead .presetBar button{width:37px}
+}
+@media(min-height:720px) and (max-width:600px){
+ #app #tabBody .commanders button b{font-size:14px}
+ #app #tabBody #deckSettingsDialog .commanderView h3{font-size:25px}
+ #app #tabBody .deckCollection .shelfTools :is(#filterCards,#cardSort){font-size:14px}
+ #app #tabBody .trainingScroll .trainNext strong{font-size:21px}
+}
+@media(min-width:600px) and (orientation:portrait){
+ #app.playing{width:min(100%,600px)}
+ #app.playing #battleHud #hand .card{height:clamp(106px,12dvh,143px)}
+ #app.playing #battleHud #hand .card .nm[data-length]{font-size:15px}
+ #app.playing #battleHud #info{font-size:16px;min-height:25px}
+}
+

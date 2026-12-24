@@ -554,6 +554,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <script src="royal/heraldry.js?v=122"></script>
 <link rel="stylesheet" href="royal/pieces.css?v=131">
 <link rel="stylesheet" href="royal/atelier.css?v=133">
+<link rel="stylesheet" href="royal/sanctum.css?v=134">
 <script src="royal/pieces.js?v=131"></script>
 <script src="royal/field-figures.js?v=133"></script>
 </head>
@@ -5592,8 +5593,8 @@ function tabDeck(el){
   sortDeck();
   filterDeck();
 }
-const SUMMON_CHARGE_TIME=1510,SUMMON_TRAVEL_TIME=815,SUMMON_STRIKE_TIME=1750;
-const SUMMON_GATE_TIME=3820,SUMMON_LIFT_TIME=440;
+const SUMMON_CHARGE_TIME=1410,SUMMON_TRAVEL_TIME=780,SUMMON_STRIKE_TIME=1530;
+const SUMMON_GATE_TIME=3250;
 const SUMMON_FOCUS_RATE=.60;
 const SUMMON_GATES=[
   {id:'royal',name:'王城の門',theme:'兵団・守備',hall:'summon-vault.webp',door:'summon-bronze-doors.webp',
@@ -5614,8 +5615,6 @@ const SUMMON_GATES=[
   return {...gate,focus,pools};
 });
 // 3枚、3枚、4枚を、少し間を置いた連続した波で放つ。
-const SUMMON_RELEASE_BEATS=[0,150,305,585,740,900,1180,1335,1490,1650];
-const SUMMON_OMEN_TIME=485,SUMMON_ASCENT_TIME=758;
 const SUMMON_EFFECTS={
   BR:{label:'ブロンズ',turn:670,impact:355,glow:950},
   SR:{label:'シルバー',turn:870,impact:480,glow:1240},
@@ -5750,10 +5749,10 @@ function tabGacha(el){
   <div id="pullDisplay" hidden><section id="pullOut" aria-labelledby="pullResultTitle" hidden>
     <header class="summonResultHead">
       <div id="summonResultArt" aria-hidden="true"></div>
+      <p id="summonResultGate"></p>
       <h2 id="pullResultTitle">召喚結果</h2>
       <p id="summonResultLead"></p>
     </header>
-    <p id="summonResultGate"></p>
     <dl class="summonResultStats" id="pullStatus" aria-label="獲得の内訳"></dl>
     <p class="summonResultGuide"><span>タップで詳細</span><strong id="nextLegend"></strong></p>
     <div id="pullCards"></div>
@@ -5764,13 +5763,9 @@ function tabGacha(el){
     <button class="btn sub" id="pull1" type="button">無料で1回</button>
     <button class="btn" id="pull10" type="button">無料で10連</button>
   </div>
-  <dialog id="summonReveal" aria-labelledby="summonRevealTitle">
+  <dialog id="summonReveal" class="ritual" aria-labelledby="summonRevealTitle">
     <canvas class="revealInvocation" aria-hidden="true"></canvas>
-    <header class="revealHeader">
-      <h2 id="summonRevealTitle"></h2><span id="revealCount" aria-live="polite"></span>
-      <progress id="revealProgress" aria-labelledby="revealCount"></progress>
-    </header>
-    <div class="revealPanel">
+    <div class="riteRoom">
       <div class="revealBackdrop" aria-hidden="true"><div class="revealHall">
         <div class="revealGate">
           <div class="revealGateLeak"></div>
@@ -5781,40 +5776,35 @@ function tabGacha(el){
         </div>
       </div></div>
       <canvas class="revealVaultMiasma" aria-hidden="true"></canvas>
-      <div class="revealStage" data-scene="gate">
-        <div class="revealRealm" aria-hidden="true"></div>
-        <div class="revealMist" aria-hidden="true"></div>
-        <div class="revealHalo" aria-hidden="true"></div>
-        <div class="revealFlare" aria-hidden="true"></div>
-        <div class="revealSparks" aria-hidden="true">${Array.from({length:18},(_,index)=>
-          `<i style="--angle:${index*20}deg;--distance:${36+index%4*15}px;--spark-delay:${(index%3)*12}ms"></i>`).join('')}</div>
-        <canvas class="revealAtmosphere" aria-hidden="true"></canvas>
-        <div class="revealShowcase" aria-hidden="true">
-          <div class="revealCard"><span class="revealBack"><span class="revealSealFracture"><i></i><i></i></span><span id="revealSealMark" hidden></span></span><span class="revealFront" id="revealArt"></span></div>
-        </div>
-        <button class="revealAdvance" id="revealAdvance" type="button" aria-label="次の封印を解く" hidden><span aria-hidden="true">次の封印</span></button>
-        <div class="revealReadout" role="status" aria-atomic="true">
-          <p id="revealHint"></p>
-          <div id="revealReward" hidden><span id="revealRarity"></span><strong id="revealName"></strong><span id="revealGain"></span></div>
-        </div>
-      </div>
-      <div class="revealTrayWrap" id="revealTrayWrap" hidden>
-        <div class="revealTrayGuide"><span>封印をタップ・なぞって連続開封</span><strong id="revealQueue" hidden></strong></div>
-        <div id="revealTray" aria-label="召喚した駒" role="group" inert></div>
-      </div>
-      <div class="revealFlight" aria-hidden="true"></div>
     </div>
-    <footer class="revealFooter"><button class="btn" type="button" id="revealResults">結果を見る</button></footer>
+    <div class="riteSky" aria-hidden="true"></div>
+    <canvas class="riteWeather" aria-hidden="true"></canvas>
+    <header class="riteTop">
+      <div><small id="ritePlace"></small><h2 id="summonRevealTitle"></h2></div>
+      <button type="button" id="revealResults">結果を見る</button>
+      <progress id="revealProgress" aria-labelledby="revealCount"></progress>
+    </header>
+    <div id="riteHero">
+      <div id="riteFocus" aria-hidden="true"></div>
+      <div class="riteFoot" aria-hidden="true"></div>
+      <div id="riteLegend" role="status" aria-atomic="true"></div>
+      <button type="button" id="riteSelect" aria-label="封印を解く" tabindex="-1"></button>
+    </div>
+    <div class="riteCascade" aria-hidden="true"></div>
+    <section class="riteOffering" id="revealTrayWrap" hidden>
+      <div class="riteHelper"><span id="revealCount" aria-live="polite"></span><span id="revealHint"></span><strong id="revealQueue" hidden></strong></div>
+      <div id="revealTray" aria-label="召喚した駒" role="group" inert></div>
+    </section>
+    <footer class="riteBase">
+      <button type="button" id="revealAdvance" hidden><span>封印を解く</span></button>
+      <button type="button" id="riteFinish" hidden>召喚結果へ</button>
+    </footer>
   </dialog>
   <dialog id="summonSummary" aria-labelledby="pullResultTitle">
     <div class="summonSummaryBody" id="summonSummaryBody"></div>
     <footer class="summonSummaryActions"><button id="summonBack" class="btn sub" type="button">ガチャへ戻る</button><button id="summonAgain" class="btn" type="button"></button></footer>
   </dialog>`;
-  for(const texture of [
-    ...SUMMON_GATES.flatMap(({hall,door})=>[hall,door]),'summon-seal.webp','summon-eclipse.webp',
-    ...RARITIES.map(rarity=>`summon-frame-${rarity.toLowerCase()}.webp`),
-    'summon-socket-rim.webp','summon-socket-core.webp',
-  ])new Image().src=texture;
+  for(const texture of ['royal/sanctums.webp','royal/reliquaries.webp','summon-socket-rim.webp','summon-socket-core.webp'])new Image().src=texture;
   const reveal=bindSummonReveal($('summonReveal'),showResults);
   const summary=$('summonSummary'),result=$('pullOut');
   const sound=$('summonSound');
@@ -5868,6 +5858,8 @@ function tabGacha(el){
     if(card)showCardDetails(card.dataset.poolCard);
   };
   function renderGate(){
+    for(const url of [selected.hall,selected.door])new Image().src=url;
+    $('gatePoster').dataset.sanctum=selected.id;
     for(const button of gateButtons)button.setAttribute('aria-pressed',String(button.dataset.summonGate===selected.id));
     setText('summonActionGate',selected.name+'で召喚');
     const key=selected.examples[0],lead=CARDS[key];
@@ -5921,23 +5913,31 @@ function tabGacha(el){
     const featured=CARDS[lead.k];
     const resultLead=$('summonResultLead');
     $('pullOut').dataset.rarity=featured.rarity;
-    resultLead.textContent=`${SUMMON_EFFECTS[featured.rarity].label} · ${featured.name}`;
+    summary.dataset.gate=lastSummonGate.id;
+    summary.dataset.count=lastPull.length;
+    resultLead.innerHTML='<small>'+SUMMON_EFFECTS[featured.rarity].label+'</small><strong>'+featured.name+'</strong>';
     setText('nextLegend',`レジェンド確定まで あと${PITY-P.pity}回`);
     const focused=lastPull.filter(entry=>lastSummonGate.focus.has(entry.k)).length;
     setText('summonResultGate',`${lastSummonGate.name} · 注目 ${focused}個`);
     $('summonResultArt').dataset.key=lead.k;
-    $('summonResultArt').innerHTML=`<img class="featuredFull" src="cards/${individualArt.get(featured)||lead.k}.webp" alt="">`;
-    $('pullStatus').innerHTML=[['新規',`${newCount}個`],['昇格',`${promotions}個`],[`重複 ${lastPull.length-newCount}個のソウル`,`+${souls}`]]
+    $('summonResultArt').innerHTML=figurine(featured);
+    $('pullStatus').innerHTML=[['新規',`${newCount}個`],['昇格',`${promotions}個`],['獲得ソウル',`+${souls}`]]
       .map(([label,value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
     const ready=DECK_KEYS.filter(k=>P.cards[k]&&upgradeReady(k)).length;
     $('pullGrow').textContent=ready?'所持駒のうち '+ready+'種が強化可能　育成へ':'所持駒を育成で見る';
     $('pullGrow').onclick=()=>{summary.close();growthView=ready?'ready':'all';showMenu('grow');};
     $('pullCards').innerHTML=`<div class="grid pullCards ${lastPull.length===1?'single':''}">${lastPull.map(o=>{
       const c=CARDS[o.k];
+      if(lastPull.length===1){
+        const reward=(o.promotionFrom?'昇格 · ':'')+summonReward(o);
+        return `<button type="button" class="cc summonResultCard" data-rarity="${c.rarity}" data-result-card="${o.k}" data-lead="true">
+          <span class="riteAttributes"><b>マナ ${c.cost}</b><b>${CARD_ROLES[cardRole(c)].label}</b><b>${reward}</b></span>
+          <span class="riteEffect">${c.desc}</span></button>`;
+      }
       const portrait=figurine(c);
       return `<button type="button" class="cc summonResultCard" data-rarity="${c.rarity}" data-result-card="${o.k}" data-lead="${lead===o}">
         <span class="summonResultPortrait">${portrait}</span>
-        <span class="canGrow">${upgradeReady(o.k)?'強化可':''}</span>
+        <span class="canGrow" data-rise="${!!o.promotionFrom}">${o.promotionFrom?'昇格':upgradeReady(o.k)?'強化可':''}</span>
         <span class="nm">${c.name}</span>
         <span class="summonResultMeta"><b class="summonResultRank r-${c.rarity}" aria-label="${SUMMON_EFFECTS[c.rarity].label}">${c.rarity}</b>${o.isNew?'<span class="summonNewCard">新規</span>':`<span><span class="summonSrText">ソウル </span>+${o.souls}</span>`}</span>
       </button>`;
@@ -5977,432 +5977,6 @@ function tabGacha(el){
   renderSummon();
 }
 
-function bindSummonReveal(dialog,showResults){
-  const stage=dialog.querySelector('.revealStage');
-  const gate=dialog.querySelector('.revealGate'),flight=dialog.querySelector('.revealFlight');
-  const lock=gate.querySelector('.revealGateLock');
-  const seed=gate.querySelector('.revealGateSeed');
-  const cinema=window.createSummonCinema?.(dialog.querySelector('.revealInvocation'),reducedEffects,gate,dialog.querySelector('.revealVaultMiasma'));
-  const atmosphere=window.createSummonCinema?.(stage.querySelector('.revealAtmosphere'),reducedEffects);
-  const showcase=stage.querySelector('.revealShowcase'),fracture=showcase.querySelector('.revealSealFracture');
-  const tray=$('revealTray'),advance=$('revealAdvance'),results=$('revealResults');
-  const hint=$('revealHint'),reward=$('revealReward'),progress=$('revealProgress'),seal=$('revealSealMark'),queue=$('revealQueue');
-  let cards=null,slots=[],pending=[],opened=0,showing=-1,activeIndex=null;
-  let preparing=false,timer,gesture,resultPress,soundtrack;
-  dialog.style.setProperty('--charge-time',`${SUMMON_CHARGE_TIME}ms`);
-  dialog.style.setProperty('--gate-time',`${SUMMON_GATE_TIME}ms`);
-  dialog.style.setProperty('--omen-time',`${SUMMON_OMEN_TIME}ms`);
-  stage.style.setProperty('--ascent-time',`${SUMMON_ASCENT_TIME}ms`);
-
-  function after(delay,callback){
-    timer=setTimeout(()=>{
-      if(dialog.open&&dialog.isConnected)callback();
-    },reducedEffects?0:delay);
-  }
-  function afterFlight(done,callback){
-    const entries=cards;
-    done.then(()=>{
-      if(cards===entries&&dialog.open&&dialog.isConnected)callback();
-    });
-  }
-  function updateProgress(){
-    progress.value=opened;
-    setText('revealCount',`開封 ${opened} / ${cards.length}`);
-    const complete=opened===cards.length;
-    if(complete&&document.activeElement===advance)results.focus({preventScroll:true});
-    dialog.dataset.complete=String(complete);
-    advance.hidden=preparing||complete;
-  }
-  function updateQueue(){
-    queue.hidden=!pending.length;
-    queue.textContent=`開封待ち ${pending.length}個`;
-    pending.forEach((index,position)=>{slots[index].querySelector('.revealQueueMark').textContent=position+1;});
-  }
-  function present(index,scene,timing){
-    const entry=cards[index],card=CARDS[entry.k];
-    showing=index;
-    seal.hidden=scene!=='turning';
-    seal.textContent=card.rarity;
-    stage.dataset.rarity=card.rarity;
-    const {label,turn,impact,glow}=timing||SUMMON_EFFECTS[card.rarity];
-    stage.style.setProperty('--turn-time',`${turn}ms`);
-    stage.style.setProperty('--impact-time',`${impact}ms`);
-    stage.style.setProperty('--glow-time',`${glow}ms`);
-    $('revealArt').innerHTML=figurine(card);
-    reward.classList.toggle('revealPromoted',Boolean(entry.promotionFrom));
-    stage.dataset.promoted=String(Boolean(entry.promotionFrom));
-    setText('revealRarity',entry.promotionFrom?summonPromotion(entry):label);
-    setText('revealName',card.name);
-    setText('revealGain',summonReward(entry));
-    stage.dataset.scene=scene;
-  }
-  function sealedRank(entry){return entry.promotionFrom??CARDS[entry.k].rarity;}
-  function showSeal(rarity,scene){
-    stage.dataset.scene=scene;
-    stage.dataset.rarity=rarity;
-    $('revealArt').replaceChildren();
-    seal.textContent=rarity;
-    seal.hidden=false;
-    reward.hidden=true;
-  }
-  function revealTile(index){
-    const entry=cards[index],card=CARDS[entry.k],slot=slots[index];
-    const {rarity}=card;
-    slot.innerHTML=`<span class="revealTilePortrait">${figurine(card)}</span><span class="revealTileRank">${rarity}</span>`;
-    slot.dataset.rarity=rarity;
-    slot.dataset.state='open';
-    const rank=entry.promotionFrom?summonPromotion(entry):SUMMON_EFFECTS[rarity].label;
-    slot.setAttribute('aria-label',`${index+1}個目、${card.name}、${rank}、${summonReward(entry)}`);
-    opened++;
-  }
-  function turnCard(index){
-    const entry=cards[index],{rarity}=CARDS[entry.k];
-    const effect=SUMMON_EFFECTS[rarity];
-    const common=rarity==='BR'||rarity==='SR';
-    const queued=Boolean(pending.length);
-    const speed=(queued ? (common ? .71 : .89) : 1)*(entry.promotionFrom ? .82 : 1);
-    const turn=Math.round(effect.turn*speed),impact=Math.round(effect.impact*speed);
-    const liftTime=Math.round(SUMMON_LIFT_TIME*(queued && common ? .50 : speed));
-    activeIndex=index;
-    advance.setAttribute('aria-disabled','true');
-    slots[index].dataset.state='opening';
-    reward.hidden=true;
-    hint.textContent='';
-    function turnFace(){
-      hint.textContent=`${index+1}個目を開封中`;
-      present(index,'turning',{...effect,turn,impact});
-      const frame=showcase.getBoundingClientRect();
-      atmosphere?.play('reveal',turn,{rank:rarity,target:{x:frame.left+frame.width/2,y:frame.top+frame.height/2}});
-      after(impact,()=>{
-        reward.hidden=false;
-        hint.textContent='';
-        soundtrack?.play(rarity);
-        after(turn-impact,()=>{
-          stage.dataset.scene='card';
-          revealTile(index);
-          updateProgress();
-          function next(){
-            activeIndex=null;
-            advance.removeAttribute('aria-disabled');
-            openPending();
-          }
-          if(pending.length)after(common?112:155,next);
-          else next();
-        });
-      });
-    }
-    function openSeal(){
-      if(!entry.promotionFrom||reducedEffects){turnFace();return;}
-      showSeal(entry.promotionFrom,'omen');
-      hint.textContent=`${SUMMON_EFFECTS[entry.promotionFrom].label}の封印`;
-      after(SUMMON_OMEN_TIME,()=>{
-        for(const fragment of fracture.children)fragment.textContent=entry.promotionFrom;
-        showSeal(rarity,'ascend');
-        delete stage.dataset.stamped;
-        hint.textContent='封印がほどけていく';
-        soundtrack?.play('ascend');
-        const frame=showcase.getBoundingClientRect();
-        atmosphere?.play('promotion',SUMMON_ASCENT_TIME,{rank:rarity,target:{x:frame.left+frame.width/2,y:frame.top+frame.height*.60}});
-        const stampTime=Math.round(SUMMON_ASCENT_TIME*.51);
-        after(stampTime,()=>{
-          stage.dataset.stamped='true';
-          hint.textContent=summonPromotion(entry);
-          after(SUMMON_ASCENT_TIME-stampTime,turnFace);
-        });
-      });
-    }
-    if(reducedEffects||!showcase.animate){openSeal();return;}
-    const target=showcase.getBoundingClientRect();
-    const source=cards.length===1?target:slots[index].getBoundingClientRect();
-    const original=sealedRank(entry);
-    stage.dataset.rarity=original;
-    stage.dataset.scene='lifting';
-    seal.hidden=false;
-    soundtrack?.play('lift');
-    const lift=moveSeal({x:source.left+source.width/2,y:source.top+source.height/2,width:source.width},target,original,{duration:liftTime});
-    afterFlight(lift,openSeal);
-  }
-  function openPending(){
-    if(!dialog.open||preparing||activeIndex!==null||!pending.length||(gesture?.id!=null&&gesture.moved))return;
-    const index=pending.shift();
-    updateQueue();
-    turnCard(index);
-  }
-  function queueCard(index){
-    if(slots[index]?.dataset.state!=='sealed')return false;
-    slots[index].dataset.state='queued';
-    slots[index].setAttribute('aria-label',`${index+1}個目、開封待ち`);
-    pending.push(index);
-    updateQueue();
-    return true;
-  }
-  function tileAt(target){return target?.closest('[data-reveal-index]');}
-  tray.addEventListener('click',event=>{
-    const tile=tileAt(event.target);
-    if(!tile||(gesture?.moved&&event.detail>0))return;
-    const index=Number(tile.dataset.revealIndex);
-    if(tile.dataset.state==='open'&&activeIndex===null)present(index,'card');
-    else if(queueCard(index))openPending();
-  });
-  tray.addEventListener('pointerdown',event=>{
-    const tile=tileAt(event.target);
-    if(!tile||event.button!==0||!event.isPrimary)return;
-    gesture={id:event.pointerId,first:Number(tile.dataset.revealIndex),x:event.clientX,y:event.clientY,moved:false};
-  });
-  function collectSweep(event){
-    const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
-    const distance=Math.hypot(dx,dy);
-    if(!gesture.moved){
-      if(distance<9)return;
-      gesture.moved=true;
-      queueCard(gesture.first);
-    }
-    // 速くなぞったときも、ポインターイベント間で通過した札を拾う。
-    const samples=Math.ceil(distance/16);
-    for(let step=1;step<=samples;step++){
-      const tile=tileAt(document.elementFromPoint(gesture.x+dx*step/samples,gesture.y+dy*step/samples));
-      if(tile)queueCard(Number(tile.dataset.revealIndex));
-    }
-    gesture.x=event.clientX;
-    gesture.y=event.clientY;
-  }
-  tray.addEventListener('pointermove',event=>{
-    if(gesture?.id!==event.pointerId||!event.buttons)return;
-    const wasMoving=gesture.moved;
-    for(const point of event.getCoalescedEvents?.()??[])collectSweep(point);
-    collectSweep(event);
-    // タッチは押した札が暗黙にキャプチャするので、そのターゲットを維持する。
-    if(!wasMoving&&gesture.moved&&event.pointerType!=='touch')tray.setPointerCapture(event.pointerId);
-  });
-  for(const type of ['pointerup','pointercancel'])tray.addEventListener(type,event=>{
-    if(gesture?.id!==event.pointerId)return;
-    if(event.type==='pointerup')collectSweep(event);
-    gesture.id=null;
-    if(gesture.moved)openPending();
-  });
-  advance.onclick=()=>{
-    if(activeIndex!==null||pending.length)return;
-    for(let offset=1;offset<=slots.length;offset++){
-      const index=(showing+offset)%slots.length;
-      if(queueCard(index)){openPending();return;}
-    }
-  };
-  function moveSeal(origin,target,rarity,{delay=0,duration,sway=0,panel=flight.getBoundingClientRect()}){
-    const dx=origin.x-target.left-target.width/2,dy=origin.y-target.top-target.height/2;
-    const lifting=Boolean(origin.width),rank=RARITIES.indexOf(rarity);
-    const scale=(origin.width||origin.seedWidth||target.width*.16)/target.width;
-    const arc=lifting?17:28+rank*5;
-    const direction=Math.sign(sway)||1;
-    const sprite=document.createElement('i');
-    sprite.dataset.rarity=rarity;
-    const mark=`<span class="revealTileRank">${rarity}</span>`;
-    sprite.className=lifting?'revealFlightSeal':'revealFlightRelease';
-    sprite.innerHTML=lifting?mark:`<span class="revealFlightSpin"><span class="revealFlightFace">${mark}</span><span class="revealFlightFace">${mark}</span></span>`;
-    Object.assign(sprite.style,{
-      left:`${target.left-panel.left}px`,top:`${target.top-panel.top}px`,
-      width:`${target.width}px`,height:`${target.height}px`,
-    });
-    const shadow=lifting?null:document.createElement('b');
-    if(shadow){
-      shadow.className='revealFlightShadow';
-      Object.assign(shadow.style,{left:`${target.left-panel.left}px`,top:`${target.top+target.height*.64-panel.top}px`,width:`${target.width}px`});
-      flight.append(shadow);
-      const floorY=origin.sill-target.top-target.height*.64;
-      shadow.animate([
-        {opacity:0,transform:`translate(${dx}px,${floorY}px) scale(.22)`},
-        {offset:.31,opacity:.72,transform:`translate(${dx*.82+sway}px,${floorY*.72}px) scale(.52)`},
-        {offset:.76,opacity:.56,transform:`translate(${dx*.14}px,${floorY*.21}px) scale(1.08)`},
-        {opacity:0,transform:'translateY(6px) scale(.64)'},
-      ],{delay,duration,fill:'both'});
-    }
-    flight.append(sprite);
-    sprite.style.setProperty('--flight-time',`${duration}ms`);
-    sprite.style.setProperty('--flight-delay',`${delay}ms`);
-    const liftFrames=[
-      {opacity:1,transform:`perspective(360px) translate(${dx}px,${dy}px) rotateY(16.32deg) scale(${scale})`},
-      {offset:.27,opacity:1,transform:`perspective(360px) translate(${dx*.84}px,${dy*.84-arc}px) rotateY(24deg) rotateX(21deg) scale(${scale+(1-scale)*.24})`},
-      {offset:.68,opacity:1,transform:`perspective(360px) translate(${dx*.26}px,${dy*.28-arc*.62}px) rotateY(-3.6deg) scale(1.04)`},
-      {offset:.90,opacity:1,transform:'perspective(360px) translateY(1px) scale(.99)'},
-      {opacity:1,transform:'none'},
-    ];
-    const pose=(x,y,bank,pitch,size)=>`perspective(420px) translate(${x}px,${y}px) rotateZ(${bank}deg) rotateX(${pitch}deg) scale(${size})`;
-    const releasedFrames=[
-      {opacity:origin.seedWidth?1:0,transform:pose(dx,dy,0,0,scale)},
-      {offset:.15,opacity:1,easing:'cubic-bezier(.52,.12,.64,.55)',transform:pose(dx-sway*.18,dy-10,-direction*8,-9,scale+(1-scale)*.13)},
-      {offset:.37,transform:pose(dx*.71+sway,dy*.76-arc,direction*16,18,scale+(1-scale)*.55)},
-      {offset:.63,transform:pose(dx*.31+sway*.45,dy*.34-arc*.68,direction*9,-8,scale+(1-scale)*.9)},
-      {offset:.86,easing:'ease-out',transform:pose(dx*.02+direction*2,3,-direction*3,3,1.035)},
-      {offset:.94,transform:pose(0,-2,0,-2,1.002)},
-      {transform:pose(0,0,0,0,1)},
-    ];
-    if(!lifting){
-      const spin=sprite.querySelector('.revealFlightSpin');
-      spin.animate([
-        {transform:`rotateY(${origin.seedWidth?-48:-direction*55}deg)`},
-        {offset:.15,easing:'cubic-bezier(.48,.07,.42,.98)',transform:'rotateY(0deg)'},
-        {offset:.87,transform:`rotateY(${direction*360}deg)`},
-        {transform:`rotateY(${direction*360}deg)`},
-      ],{delay,duration,fill:'both'});
-    }
-    const motion=sprite.animate(lifting?liftFrames:releasedFrames,{delay,duration,fill:'both',easing:lifting?'cubic-bezier(.29,.40,.35,1)':'linear'});
-    function clear(){sprite.remove();shadow?.remove();}
-    return motion.finished.then(clear,clear);
-  }
-  function dealCards(origin){
-    if(reducedEffects||!showcase.animate)return null;
-    const single=cards.length===1;
-    const targets=single?[showcase]:slots;
-    const entries=cards;
-    const positions=targets.map(target=>target.getBoundingClientRect());
-    const releases=entries.map((entry,index)=>{
-      const rank=sealedRank(entry),grade=RARITIES.indexOf(rank);
-      return {rank,delay:SUMMON_RELEASE_BEATS[index],duration:1030+grade*33+(index%3)*16};
-    });
-    const lastLanding=Math.max(...releases.map(({delay,duration})=>delay+duration));
-    cinema?.play('release',lastLanding,{target:origin,floor:{x:origin.x,y:origin.sill},geometry:origin.geometry,
-      openingTime:SUMMON_GATE_TIME,releases,theme:dialog.dataset.gate});
-    const panel=flight.getBoundingClientRect();
-    return Promise.all(positions.map((target,index)=>{
-      const lane=index%5-2;
-      const sway=single?15:lane*(index<5?11:13)||(index<5?12:-12);
-      const {rank,delay,duration}=releases[index];
-      return moveSeal(index?{x:origin.x,y:origin.y,sill:origin.sill}:origin,target,rank,{delay,duration,sway,panel}).then(()=>{
-        if(dialog.open&&cards===entries){
-          if(!single)targets[index].dataset.arrived='true';
-          soundtrack?.play('land');
-        }
-      });
-    }));
-  }
-  function readyToReveal(){
-    const single=cards.length===1;
-    preparing=false;
-    dialog.dataset.portal='ready';
-    tray.inert=false;
-    if(single)showSeal(sealedRank(cards[0]),'seal');
-    else stage.dataset.scene='gate';
-    hint.textContent=single?'タップして封印を解く':'';
-    advance.setAttribute('aria-label',single?'封印を解く':'次の封印を解く');
-    advance.firstElementChild.textContent=single?'封印を解く':'次の封印';
-    updateProgress();
-    if(document.activeElement===dialog||document.activeElement===results)(single?advance:slots[0]).focus({preventScroll:true});
-  }
-  function openGate(){
-    dialog.dataset.portal='opening';
-    hint.textContent='';
-    soundtrack?.play('gate');
-    after(SUMMON_GATE_TIME,()=>{
-      dialog.dataset.portal='dealing';
-      stage.dataset.scene='gate';
-      const opening=gate.getBoundingClientRect();
-      const arrivals=dealCards({x:opening.left+opening.width/2,y:opening.top+opening.height*.745,sill:opening.bottom+4,
-        seedWidth:seed.offsetWidth,geometry:gateGeometry(opening)});
-      if(arrivals)afterFlight(arrivals,readyToReveal);
-      else readyToReveal();
-    });
-  }
-  function gateGeometry(bounds){
-    return {width:bounds.width,height:bounds.height,perspective:parseFloat(getComputedStyle(gate).perspective)||520};
-  }
-  function sendEnergy(button){
-    const aperture=gate.getBoundingClientRect();
-    const contact=lock.getBoundingClientRect();
-    const points={
-      origin:{x:button.left+button.width/2,y:button.top+button.height/2},
-      button:{width:button.width,height:button.height},
-      target:{x:contact.left+contact.width/2,y:contact.top+contact.height/2},
-      floor:{x:aperture.left+aperture.width/2,y:aperture.bottom+aperture.height*.038},
-      altar:{x:aperture.left+aperture.width/2,y:aperture.top+aperture.height*.745},
-      geometry:gateGeometry(aperture),
-      strikeTime:SUMMON_STRIKE_TIME,
-      theme:dialog.dataset.gate,
-      rank:sealedRank(cards[0]),
-    };
-    soundtrack?.play('charge');
-    cinema?.play('charge',SUMMON_CHARGE_TIME,points);
-    after(SUMMON_CHARGE_TIME,()=>{
-      dialog.dataset.portal='travel';
-      cinema?.play('travel',SUMMON_TRAVEL_TIME,points);
-      after(SUMMON_TRAVEL_TIME,()=>{
-        dialog.dataset.portal='impact';
-        soundtrack?.play('strike');
-        seed.dataset.rarity=points.rank;
-        cinema?.play('gate',SUMMON_STRIKE_TIME+SUMMON_GATE_TIME,points);
-        after(SUMMON_STRIKE_TIME,openGate);
-      });
-    });
-  }
-  results.onclick=()=>dialog.close();
-  // なぞり操作の直後も、タッチで確定した結果ボタンの押下を受け取る。
-  results.addEventListener('touchstart',event=>{
-    resultPress=event.touches.length===1?event.changedTouches[0]:null;
-  },{passive:true});
-  results.addEventListener('touchend',event=>{
-    const start=resultPress,end=event.changedTouches[0];
-    resultPress=null;
-    if(!start||!end||event.touches.length||start.identifier!==end.identifier)return;
-    if(Math.hypot(end.clientX-start.clientX,end.clientY-start.clientY)>12)return;
-    if(!results.contains(document.elementFromPoint(end.clientX,end.clientY)))return;
-    event.preventDefault();
-    dialog.close();
-  },{passive:false});
-  dialog.addEventListener('close',()=>{
-    clearTimeout(timer);
-    cinema?.stop();
-    atmosphere?.stop();
-    soundtrack?.stop();
-    soundtrack=null;
-    cards=null;
-    pending=[];
-    gesture=null;
-    resultPress=null;
-    flight.replaceChildren();
-    showResults();
-  });
-  return {
-    busy:()=>cards!==null,
-    start(entries,audio,button,variant){
-      cards=entries;
-      soundtrack=audio;
-      opened=0;
-      showing=-1;
-      pending=[];
-      preparing=true;
-      activeIndex=null;
-      const single=cards.length===1;
-      $('revealTrayWrap').hidden=single;
-      tray.inert=true;
-      tray.innerHTML=cards.map((entry,index)=>{
-        const rarity=sealedRank(entry);
-        const label=SUMMON_EFFECTS[rarity].label;
-        return `<button class="revealTile" type="button" data-state="sealed" data-arrived="false" data-reveal-index="${index}" data-rarity="${rarity}" aria-label="${index+1}個目、${label}の封印を解く"><span class="revealBack"></span><span class="revealQueueMark" aria-hidden="true"></span><span class="revealTileRank">${rarity}</span></button>`;
-      }).join('');
-      slots=[...tray.children];
-      updateQueue();
-      for(const {k} of cards){
-        if(CARDS[k].stats)battleSprite(k);
-      }
-      setText('summonRevealTitle',`${single?'1回召喚':'10連召喚'} · ${variant.name}`);
-      hint.textContent='';
-      reward.hidden=true;
-      seal.hidden=true;
-      dialog.dataset.single=String(single);
-      dialog.dataset.gate=variant.id;
-      dialog.style.setProperty('--hall-art',`url('${variant.hall}')`);
-      dialog.style.setProperty('--door-art',`url('${variant.door}')`);
-      dialog.dataset.portal='charging';
-      gate.removeAttribute('style');
-      cinema?.prepareEngraving(variant.id,variant.door);
-      stage.dataset.scene='sealed';
-      delete stage.dataset.rarity;
-      advance.removeAttribute('aria-disabled');
-      progress.max=cards.length;
-      updateProgress();
-      dialog.showModal();
-      sendEnergy(button);
-    },
-  };
-}
 
 const MATCH_INTRO_SECONDS=3;
 let matchStartTimer;
@@ -6592,5 +6166,6 @@ function loop(ts){
 </script>
 <script src="royal/realm.js?v=133"></script>
 <script src="royal/lobby.js?v=133"></script>
+<script src="royal/sanctum.js?v=134"></script>
 </body>
 </html>

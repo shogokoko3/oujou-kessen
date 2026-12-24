@@ -164,10 +164,10 @@
 
   function doorAngle(time, delay, rest) {
     const t = time - delay;
-    const give = 9.6 * transition(.018, .23, t);
-    const settle = 1.3 * transition(.21, .30, t);
-    const swing = (rest - 8.3) * transition(.30, .83, t);
-    return give - settle + swing;
+    // Two overlapping loads. The hinge never recoils or reverses.
+    const unseat = 6.4 * transition(.015, .275, t);
+    const swing = (rest - 6.4) * transition(.228, .902, t);
+    return unseat + swing;
   }
 
   function gateMotion(gate, elapsed, strikeTime, openingTime) {
@@ -175,7 +175,7 @@
     const opening = (elapsed - strikeTime) / openingTime;
     const pivot = 52 * transition(.62, .95, strike);
     const left = doorAngle(opening, 0, 84);
-    const right = doorAngle(opening, .036, 82);
+    const right = doorAngle(opening, .022, 82);
     const contact = (1 - transition(0, .17, strike)) * .76;
     const pulse = transition(.14, .82, strike) * (1 - transition(.05, .38, opening));
     const sillHit = envelope((opening - .29) / .20) * 1.9;
@@ -208,13 +208,12 @@
     const awake = transition(.06, .51, strike) * (1 - transition(.40, .93, opening) * .68);
     gate.style.setProperty('--variant-light', (1 + awake * .13).toFixed(3));
     if (theme === 'frost') {
-      const slide = .10 * transition(.10, .27, opening) + .90 * transition(.32, .84, opening);
+      const slide = .069 * transition(.035, .27, opening) + .931 * transition(.24, .865, opening);
       gate.style.setProperty('--frost-slide', `${(slide * 101).toFixed(2)}%`);
       return { strike, opening, gap: width * slide, lift: 0 };
     }
-    // The hoist takes the load, dips under tension, then raises the full slab.
-    const lift = .059 * transition(.07, .20, opening) - .022 * transition(.20, .29, opening)
-      + .963 * transition(.32, .90, opening);
+    // A heavy portcullis first bears the hoist's weight, then clears the lintel.
+    const lift = .054 * transition(.04, .28, opening) + .946 * transition(.24, .94, opening);
     gate.style.setProperty('--ember-lift', `${(-lift * 101).toFixed(2)}%`);
     return { strike, opening, gap: width * lift, lift };
   }

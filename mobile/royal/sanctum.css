@@ -23,7 +23,9 @@
 #app #summonReveal.ritual[open]{display:block}
 #app #summonReveal.ritual[data-single=true]{--offer:0px}
 #app #summonReveal.ritual::backdrop{background:#030716}
-#app #summonReveal.ritual [hidden]{display:none}
+#app #summonReveal.ritual [hidden],
+#app #summonReveal.ritual #riteLegend[hidden],
+#app #summonReveal.ritual #revealTrayWrap[hidden]{display:none}
 #app #summonReveal.ritual button{touch-action:manipulation;cursor:pointer;outline-offset:-2px}
 #app #summonReveal.ritual button:focus-visible{outline:2px solid #fff1c4}
 #app #summonReveal.ritual[data-portal=charging]{background:transparent;overflow:visible}
@@ -38,7 +40,16 @@
 #app #summonReveal .revealGateSeed{visibility:hidden}
 #app #summonReveal .revealInvocation{z-index:8}
 #app #summonReveal .riteWeather{width:100%;height:100%;z-index:3}
-#app #summonReveal .riteCascade{z-index:10}
+#app #summonReveal[data-portal=ready] .riteWeather{z-index:5}
+#app #summonReveal .riteCascade{z-index:8}
+#app #summonReveal[data-portal=ready] #riteHero[data-acting=no] #riteLegend{
+  animation:riteCaption .24s ease-out both
+}
+@keyframes riteCaption{from{opacity:.75}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  #app #summonSummary[open] #pullOut{animation:riteReceipt .23s ease-out}
+  @keyframes riteReceipt{from{opacity:.64;transform:translateY(5px)}to{opacity:1;transform:none}}
+}
 #summonReveal .riteRoom:after,#summonReveal .riteSky:after{
   content:'';position:absolute;inset:0;
   background:linear-gradient(180deg,#04071cbb,transparent 23%,transparent 73%,#050717ee);
@@ -64,16 +75,16 @@
 #summonReveal[data-portal=impact] .riteRoom{animation:riteLoad 1.5s ease-out both}
 @keyframes riteLoad{0%{transform:scale(1.005)}12%{transform:scale(1.025)}100%{transform:scale(1.042)}}
 #summonReveal[data-portal=opening] .riteRoom{transform:scale(1.042)}
-#summonReveal[data-crossing=yes] .riteRoom{animation:ritePass 1.39s cubic-bezier(.55,.03,.45,1) both}
+#summonReveal[data-crossing=yes] .riteRoom{animation:ritePass 1.12s cubic-bezier(.4,.03,.4,1) both}
 #summonReveal[data-crossing=yes] .riteSky{animation:riteLand 2.0s cubic-bezier(.22,.65,.22,1) both}
-#summonReveal[data-crossing=yes] .riteRoom:after{animation:riteWhite 1.36s ease-out both}
+#summonReveal[data-crossing=yes] .riteRoom:after{animation:riteWhite 1.08s ease-out both}
 #app #summonReveal:is([data-portal=ready],[data-portal=dealing]) .riteRoom{display:none}
 #app #summonReveal[data-portal=ready] .riteSky{opacity:1}
-@keyframes ritePass{0%{transform:scale(1.042)}49%{opacity:1}100%{transform:scale(1.94);opacity:0}}
-@keyframes riteWhite{0%{opacity:0}60%{opacity:.96}100%{opacity:.4}0%,100%{background:radial-gradient(ellipse at center,#fff, var(--accent) 39%,transparent 78%)}}
-@keyframes riteLand{from{opacity:.5;transform:scale(1.3)}to{opacity:1;transform:none}}
+@keyframes ritePass{0%{transform:scale(1.042)}39%{opacity:1}100%{transform:scale(1.72);opacity:0}}
+@keyframes riteWhite{0%{opacity:0}44%{opacity:.54}100%{opacity:0}0%,100%{background:radial-gradient(ellipse at center,#fff, var(--accent) 39%,transparent 78%)}}
+@keyframes riteLand{from{opacity:.76;transform:scale(1.17)}to{opacity:1;transform:none}}
 #app #summonReveal.ritual .riteTop{
-  position:absolute;z-index:6;top:var(--top-in);left:5%;right:5%;display:flex;align-items:center;justify-content:space-between;
+  position:absolute;z-index:12;top:var(--top-in);left:5%;right:5%;display:flex;align-items:center;justify-content:space-between;
   height:clamp(50px,8dvh,84px);text-shadow:0 2px 5px #000,0 0 16px #000;color:#fff1cb;pointer-events:none;
 }
 #app #summonReveal .riteTop h2{margin:1px 0 4px;padding:0;border:0;line-height:1.1;font:700 clamp(19px,5.7vw,29px)/1.18 var(--gold-face);letter-spacing:.09em}
@@ -91,9 +102,20 @@
 #app #summonReveal #riteFocus .sculpture{filter:saturate(1.12) contrast(1.04) drop-shadow(1px 2px 2px #06091ec9)}
 #app #summonReveal .riteFoot{position:absolute;left:11%;top:59%;width:78%;height:20%;background:radial-gradient(ellipse,#020315f0,transparent 65%)}
 #app #summonReveal .riteFoot:before{content:'';position:absolute;inset:-172% 0 -45%;mix-blend-mode:screen;background:radial-gradient(ellipse,var(--rank) 1%,transparent 70%);opacity:.65}
-#app #summonReveal #riteFocus .riteJewel{width:auto;aspect-ratio:1;max-height:min(72cqw,32dvh);filter:drop-shadow(0 4px 12px #050922)}
-#app #summonReveal[data-portal=ready] #riteHero[data-acting=no] #riteFocus .riteJewel{animation:riteHover 3.7s ease-in-out infinite}
-@keyframes riteHover{0%,100%{transform:translateY(-1.8%)}50%{transform:translateY(-5.3%)}}
+#app #summonReveal #riteFocus .riteJewel{
+  grid-area:1 / 1;place-self:center;width:auto;aspect-ratio:1;max-height:min(72cqw,32dvh);filter:drop-shadow(0 4px 12px #050922)
+}
+#app #summonReveal #riteFocus .riteVeil{z-index:2;pointer-events:none}
+#app #summonReveal #riteHero[data-arriving=yes]{visibility:visible}
+#app #summonReveal #riteHero[data-arriving=yes] :is(.riteFoot,#riteSelect){visibility:hidden}
+#app #summonReveal #revealTray button[data-focused=true][data-state=sealed] small:before{content:'台座 ';font:600 10px system-ui}
+#app #summonReveal[data-portal=ready] #riteHero[data-acting=no] #riteFocus .riteJewel{
+  animation:riteGleam 3.8s ease-in-out infinite
+}
+@keyframes riteGleam{
+  0%,100%{filter:drop-shadow(0 4px 12px #050922) brightness(1)}
+  50%{filter:drop-shadow(0 2px 12px color-mix(in srgb,var(--rank) 40%,transparent)) brightness(1.12)}
+}
 #app #summonReveal #riteLegend{
   position:absolute;z-index:5;left:1%;right:1%;bottom:1%;top:74%;
   display:flex;justify-content:center;align-items:center;flex-direction:column;
@@ -120,6 +142,7 @@
   background:linear-gradient(180deg,#050f2400,#071022cc 16%,#09142afb 83%,#101b34);
 }
 #app #summonReveal:is([data-portal=dealing],[data-portal=ready]) .riteOffering{visibility:visible}
+#app #summonReveal[data-portal=dealing] .riteOffering{pointer-events:none}
 #app #summonReveal .riteHelper{display:flex;align-items:center;justify-content:center;gap:7px;font-size:clamp(11px,1.56dvh,14px);color:#fff1d8}
 #app #summonReveal .riteHelper #revealHint{font:inherit;color:inherit}
 #app #summonReveal #revealQueue{font-size:11px;color:#92ebff}
@@ -131,7 +154,23 @@
   padding:1px 0 clamp(12px,1.72dvh,18px);touch-action:none;box-shadow:none;
 }
 #app #summonReveal #revealTray button[data-arrived=false]{opacity:0}
-#app #summonReveal #revealTray button[data-state=opening]{opacity:.34}
+#app #summonReveal #revealTray button[data-state=opening] .riteJewel{opacity:.28}
+#app #summonReveal #revealTray button[data-focused=true]{
+  border-color:#ffe2a1;box-shadow:0 0 6px #ffc96d77,inset 0 0 0 1px #e4c07e;
+  background:linear-gradient(#393247,#201b32)
+}
+#app #summonReveal #revealTray button[data-focused=true][data-state=sealed] small{
+  color:#fff6dc;background:linear-gradient(90deg,transparent,#774622,transparent)
+}
+#app #summonReveal #revealTray button[data-state=queued]{border-color:#fcf2c9}
+#app #summonReveal #revealTray button:active{filter:brightness(1.28)}
+#app #summonReveal #riteSelect:active:not([disabled]){background:radial-gradient(ellipse at 50% 35%,#fff6c728,transparent 60%)}
+#app #summonReveal #revealTray button[data-state=opening]:after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 32%,#fff3c947,transparent 68%) 130% center/285% 100%;
+  animation:riteShine 1.2s ease-in-out infinite
+}
+@keyframes riteShine{to{background-position:-30% center}}
 #app #summonReveal #revealTray button[data-state=open]{background:linear-gradient(transparent,#102543)}
 #app #summonReveal #revealTray button .riteJewel{aspect-ratio:1;height:auto;width:100%;max-width:calc((var(--offer) - 3.2dvh - 2dvh) / 2 - 2dvh)}
 #app #summonReveal #revealTray button b{display:none}

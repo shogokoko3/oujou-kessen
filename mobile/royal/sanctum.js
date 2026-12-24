@@ -38,24 +38,30 @@ function bindSummonReveal(dialog,showResults){
   }
   function update(s){
     const finished=s.opened===s.cards.length;
+    const remaining=s.slots.some(b=>b.dataset.state==='sealed');
+    const canOpen=remaining&&!finished;
     dialog.dataset.complete=String(finished);
     skip.hidden=finished;
     progress.value=s.opened;
     el('revealCount').textContent=s.opened+' / '+s.cards.length;
-    hint.textContent=finished?'もう一度見る駒をタップ':'タップ・なぞって連続開封';
+    hint.textContent=finished?'駒をタップして見返す':s.pending.length?'選んだ順に開封中':s.busy?'次の封印も選べます':'タップで開封　なぞって連続開封';
     queue.hidden=!s.pending.length;
-    queue.textContent='開封待ち '+s.pending.length;
+    queue.textContent='残り '+s.pending.length;
     s.pending.forEach((i,n)=>s.slots[i].querySelector('b').textContent=n+1);
-    const disabled=s.busy||s.pending.length>0||finished;
     next.hidden=finished;el('riteFinish').hidden=!finished;
-    el('riteSelect').disabled=disabled;
-    next.setAttribute('aria-disabled',String(disabled));
-    const label=s.pending.length?'連続開封中':s.busy?'開封中':s.opened?'次の封印を解く':'封印を解く';
+    el('riteSelect').disabled=!canOpen;
+    next.setAttribute('aria-disabled',String(!canOpen));
+    const label=finished?'召喚結果へ':!remaining?'開封中':s.busy?'次も開封する':s.opened?'次の封印を解く':'封印を解く';
     next.firstElementChild.textContent=label;
     next.setAttribute('aria-label',label);
     el('riteSelect').setAttribute('aria-label',label);
     if(finished&&dialog.contains(document.activeElement)&&!tray.contains(document.activeElement))
       el('riteFinish').focus({preventScroll:true});
+  }
+  function highlight(s,i){
+    if(s.mark!=null)delete s.slots[s.mark].dataset.focused;
+    s.mark=i;
+    s.slots[i].dataset.focused='true';
   }
   function describe(s,i){
     const e=s.cards[i],c=CARDS[e.k],tier=SUMMON_EFFECTS[c.rarity].label;
@@ -72,13 +78,45 @@ function bindSummonReveal(dialog,showResults){
     focus.innerHTML='<span class="riteModel">'+figurine(c)+'</span>';
     describe(s,i);s.shown=i;
   }
-  function presentSeal(s){
-    const rank=before(s.cards[0]);
+  // The first seal travels directly from the threshold to the dais. This
+  // same node belongs to slot 0 until it opens or a different slot is chosen.
+  function mountSeal(s,i){
+    const rank=before(s.cards[i]);
     grade(rank);
     focus.innerHTML=frame(rank);
+    s.onDais=i;
+    return focus.firstElementChild;
+  }
+  function presentSeal(s){
+    if(s.onDais!==0)mountSeal(s,0);
+    const rank=before(s.cards[0]);
+    highlight(s,0);
+    s.slots[0].setAttribute('aria-label','台座の封印、'+SUMMON_EFFECTS[rank].label+'、タップで開封');
     legend.innerHTML='<div class="riteTitle">'+SUMMON_EFFECTS[rank].label+'</div><strong>'+
       (s.cards.length===1?'秘宝の封印':'最初の封印')+'</strong>';
     legend.hidden=false;
+  }
+  async function receiveFirst(s,source){
+    const jewel=mountSeal(s,0),dst=box(jewel);
+    const x=source.x-dst.x,y=source.y-dst.y;
+    const step=(f,size,turn,opacity,dy=0)=>({
+      transform:'perspective(750px) translate3d('+x*f+'px,'+(y*f+dy)+'px,0) rotateY('+turn+'deg) scale('+size+')',
+      opacity
+    });
+    const single=s.cards.length===1;
+    stage.dataset.arriving='yes';
+    await move(s,jewel,[
+      {...step(1,.04,0,0),offset:0},
+      {...step(.95,.15,48,1),offset:.18},
+      {...step(.56,.58,282,1,-19),offset:.49},
+      {...step(.09,.96,352,1,-12),offset:.77},
+      {...step(0,1,360,1),offset:1}
+    ],single?1540:1360,{delay:single?110:1300,fill:'backwards',easing:'cubic-bezier(.25,.1,.27,1)'});
+    if(!live(s))return;
+    delete stage.dataset.arriving;
+    s.slots[0].dataset.arrived='true';highlight(s,0);
+    weather.settle(box(dialog),box(jewel),before(s.cards[0]));
+    s.audio?.play('land');
   }
   // Model the ballistic path in panel space. A different bank, starting arc,
   // and descent for each position keep paths readable on narrow screens.
@@ -87,24 +125,24 @@ function bindSummonReveal(dialog,showResults){
     const tile=document.createElement('span');
     tile.className='riteFlier';tile.dataset.grade=rank;
     tile.innerHTML=frame(rank);
-    const w=Math.min(to.width,to.height,innerWidth*.72,innerHeight*.32),dx=to.x-from.x,dy=to.y-from.y;
+    const w=Math.min(to.width,to.height),dx=to.x-from.x,dy=to.y-from.y;
     tile.style.cssText='width:'+w+'px;height:'+w+'px;left:'+(from.x-host.x+host.width/2-w/2)+'px;top:'+(from.y-host.y+host.height/2-w/2)+'px';
     cascade.append(tile);
-    const single=s.cards.length===1,sign=i%2?1:-1;
+    const sign=i%2?1:-1;
     const arc=Math.min(host.height*.18,host.width*.34);
     const lane=(i%5-2)/2;
     // Outer flights curve inward, leaving room for the outstretched wings.
-    const bow=single?0:Math.abs(lane)===1?-lane*host.width*.14:lane*host.width*.13+sign*host.width*.047;
+    const bow=Math.abs(lane)===1?-lane*host.width*.16:lane*host.width*.18+sign*host.width*.056;
     if(launch)weather.trail(host,from,to,rank,arc*(.61+.37*(i%3)/2),bow,ms,lag);
     const poses=[];
     for(let n=0;n<=36;n++){
       const t=n/36,b=t*t*(3-2*t),u=1-Math.pow(1-t,2.4);
       const h=Math.sin(t*Math.PI);
-      const x=dx*(launch?u:b)+h*(launch?bow:sign*23);
+      const x=dx*(launch?u:b)+h*(launch?bow:-lane*24);
       const y=dy*b-h*(launch?arc*(.61+.37*(i%3)/2):28);
       const bank=h*(launch?-lane*28+sign*8:sign*10);
-      const spin=launch?sign*360*u:sign*19*h;
-      const size=launch?.15+.85*u+(single?.12:.6)*h:(from.width/w)*(1-b)+b;
+      const spin=launch?sign*360*b:sign*23*h;
+      const size=launch?.08+.92*u+.52*h:(from.width/w)*(1-b)+b;
       poses.push({transform:'perspective(650px) translate3d('+x+'px,'+y+'px,0) rotateZ('+bank+'deg) rotateY('+spin+'deg) scale('+size+')',
         opacity:launch?Math.min(1,t*6):1,offset:t});
     }
@@ -112,18 +150,25 @@ function bindSummonReveal(dialog,showResults){
     tile.remove();
   }
   async function deal(s,origin){
-    const single=s.cards.length===1;
-    portal('dealing');
-    const beat=[0,211,433,671,915,1290,1530,1710,1940,2150];
-    const destinations=single?[box(focus)]:s.slots.map(box);
-    const order=single?[0]:[2,1,3,0,4,7,6,8,5,9];
-    await Promise.all(order.map(async(i,n)=>{
-      const duration=(single?1250:1070)+(i%3)*49+RARITIES.indexOf(before(s.cards[i]))*40;
-      await fly(s,i,origin,destinations[i],duration,true,beat[n]);
-      if(!live(s))return;
-      s.slots[i].dataset.arrived='true';
-      s.audio?.play('land');
-    }));
+    const jobs=[receiveFirst(s,origin)];
+    if(s.cards.length>1){
+      // One spin per seal. Arc the two wings away from centre, with a
+      // short breath between the front and back rows.
+      const order=[2,1,3,4,7,6,8,5,9];
+      const beat=[50,232,355,515,865,1040,1160,1330,1480];
+      const destinations=s.slots.map(slot=>box(slot.querySelector('.riteJewel')));
+      for(const [n,i] of order.entries()){
+        const duration=1120+Math.abs(i%5-2)*76+(i>4?145:0);
+        jobs.push(fly(s,i,origin,destinations[i],duration,true,beat[n]).then(()=>{
+          if(!live(s))return;
+          const slot=s.slots[i];
+          slot.dataset.arrived='true';
+          move(s,slot,[{filter:'brightness(1.9)'},{filter:'brightness(1)'}],330);
+          s.audio?.play('land');
+        }));
+      }
+    }
+    await Promise.all(jobs);
   }
   function ready(s){
     portal('ready');s.busy=false;
@@ -152,65 +197,133 @@ function bindSummonReveal(dialog,showResults){
     cinema.play('gate',SUMMON_STRIKE_TIME+SUMMON_GATE_TIME,points);
     await delay(s,SUMMON_STRIKE_TIME);if(!live(s))return;
     portal('opening');s.audio?.play('gate');
-    await delay(s,SUMMON_GATE_TIME*.58);if(!live(s))return;
-    // Continue through the physical doorway. The horizon and the illuminated
-    // dais persist into the selection scene, independent of a particular drop.
+    // Begin releasing while there is still a visible opening. The first
+    // wave passes through the doorway, not an empty sky after a cut.
+    await delay(s,SUMMON_GATE_TIME*.65);if(!live(s))return;
     dialog.dataset.crossing='yes';
-    await delay(s,SUMMON_GATE_TIME*.42);if(!live(s))return;
-    cinema.stop();
-    await deal(s,{...points.altar,y:contact.y});
+    const origin={x:points.altar.x,y:door.top+door.height*(variant.id==='ember'?.68:.53)};
+    const settling=deal(s,origin);
+    await delay(s,SUMMON_GATE_TIME*.35);if(!live(s))return;
+    cinema.stop();portal('dealing');
+    await settling;
     if(live(s))ready(s);
   }
-  async function unveil(s,i){
-    const slot=s.slots[i],entry=s.cards[i],card=CARDS[entry.k],rank=card.rarity,initial=before(entry);
-    const quick=s.pending.length>0;
-    const tilt=rank==='LE'?15:rank==='GR'?9:6;
-    slot.dataset.state='opening';s.busy=true;update(s);
-    stage.dataset.acting='yes';legend.hidden=true;
-    focus.replaceChildren();
-    grade(initial);s.audio?.play('lift');
-    if(s.cards.length!==1&&!reducedEffects){
-      await fly(s,i,box(slot),box(focus),quick?320:514,false);
+  async function release(s,i){
+    if(s.onDais===i&&focus.firstElementChild)return focus.firstElementChild;
+    s.onDais=null;
+    const old=focus.firstElementChild;
+    if(old){
+      await move(s,old,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-5%) scale(.94)'}],
+        s.pending.length?120:190,{easing:'ease-in'});
       if(!live(s))return;
+      old.remove();
     }
-    focus.innerHTML=frame(initial);
-    const crystal=focus.firstElementChild;
-    if(entry.promotionFrom&&!reducedEffects){
-      // Never expose the final grade before this seal was actually selected.
-      const om=quick?390:590;
-      await move(s,crystal,[
-        {transform:'scale(1)'},{transform:'scale(1.07) translateY(-3%)',offset:.57},
-        {transform:'scale(.81) rotateY(32deg)',filter:'brightness(2.2) drop-shadow(0 0 18px white)'}
-      ],om,{easing:'ease-in-out'});
+    const from=box(s.slots[i].querySelector('.riteJewel'));
+    // End the transfer exactly at the size of the full-size jewel, not the
+    // surrounding flex box. No return flight is needed for a parked seal.
+    const seal=mountSeal(s,i);
+    if(!reducedEffects){
+      seal.style.visibility='hidden';
+      await fly(s,i,from,box(seal),s.pending.length?310:458,false);
       if(!live(s))return;
-      grade(rank);s.audio?.play('ascend');
-      weather.burst(box(dialog),box(focus),rank,true);
-      crystal.dataset.grade=rank;
-      legend.innerHTML='<div class="riteTitle">昇格</div><strong>'+SUMMON_EFFECTS[rank].label+'</strong>';
-      legend.hidden=false;
-      await move(s,crystal,[{transform:'scale(.81) rotateY(32deg)',filter:'brightness(3)'},
-        {transform:'scale(1.17) rotateY(-12deg)',offset:.48,filter:'brightness(1.48)'},
-        {transform:'scale(1) rotateY(0deg)',filter:'brightness(1)'}],quick?605:852,{easing:'ease-out'});
+      seal.style.visibility='';
+    }
+    return seal;
+  }
+  async function ascend(s,i,jewel,rank,fast){
+    const from=before(s.cards[i]),host=box(dialog),spot=box(jewel);
+    const gather=fast?380:610;
+    weather.gather(host,spot,from,gather);
+    await move(s,jewel,[{filter:'brightness(1)'},{filter:'brightness(1.26)',offset:.70},
+      {filter:'brightness(2) saturate(.55)'}],gather,{easing:'ease-in'});
+    if(!live(s))return;
+    grade(rank);s.audio?.play('ascend');
+    // The new facets emerge outwards from the stone; the old frame is still
+    // visible at the rim until the wave has reached the ornate tips.
+    const brighter=jewel.cloneNode(false);
+    brighter.dataset.grade=rank;
+    brighter.classList.add('riteVeil');focus.append(brighter);
+    weather.burst(host,spot,rank,true);
+    legend.innerHTML='<div class="riteTitle">'+SUMMON_EFFECTS[from].label+' から昇格</div><strong>'+SUMMON_EFFECTS[rank].label+'</strong>';
+    legend.hidden=false;
+    move(s,jewel,[{opacity:1},{opacity:.92,offset:.28},{opacity:0,offset:.85},{opacity:0}],
+      fast?400:590);
+    await move(s,brighter,[
+      {clipPath:'circle(0% at 50% 51%)',filter:'brightness(3)'},
+      {clipPath:'circle(34% at 50% 51%)',filter:'brightness(1.45)',offset:.44},
+      {clipPath:'circle(74% at 50% 51%)',filter:'brightness(1)'}
+    ],fast?400:590,{easing:'cubic-bezier(.27,.62,.35,1)'});
+    if(!live(s))return;
+    jewel.dataset.grade=rank;brighter.remove();
+    await delay(s,fast?205:475);
+  }
+  async function breakSeal(s,i,jewel,rank,fast){
+    const rhythm=SUMMON_EFFECTS[rank],host=box(dialog),spot=box(jewel);
+    const strike=Math.round((200+rhythm.impact*.44)*(fast?.72:1));
+    if(!reducedEffects){
+      weather.gather(host,spot,rank,strike);
+      await move(s,jewel,[{filter:'brightness(1)'},{filter:'brightness(1.07)',offset:.6},
+        {filter:'brightness(1.86) saturate(.75)'}],strike);
+      if(!live(s))return;
+      // The housing opens at a faceted seam. Its centre stays aligned with
+      // the pedestal; the revealed piece has its own motion and lighting.
+      const sides=[-1,1].map(side=>{
+        const half=jewel.cloneNode(false);
+        half.classList.add('riteVeil');
+        const edge=side===1?100:0;
+        half.style.clipPath='polygon('+edge+'% 0,50% 0,47% 27%,53% 44%,48% 63%,51% 77%,50% 100%,'+edge+'% 100%)';
+        half.style.transformOrigin=edge+'% 80%';
+        focus.append(half);
+        return half;
+      });
+      jewel.remove();
+      weather.burst(host,spot,rank,false);
+      sides.forEach((piece,k)=>{
+        const dir=k?1:-1;
+        move(s,piece,[
+          {transform:'rotateY(0deg)',opacity:1,filter:'brightness(2.4)'},
+          {transform:'translateX('+dir*6+'%) rotateY('+dir*29+'deg)',opacity:.98,filter:'brightness(1.55)',offset:.35},
+          {transform:'translateX('+dir*19+'%) rotateY('+dir*84+'deg) rotateZ('+dir*8+'deg)',filter:'brightness(1)',opacity:0}
+        ],fast?310:486,{easing:'cubic-bezier(.48,.12,.18,1)'}).then(()=>piece.remove());
+      });
+      await delay(s,fast?93:145);
+      if(!live(s))return;
+    }else jewel.remove();
+    s.onDais=null;
+    const card=CARDS[s.cards[i].k];
+    const actor=document.createElement('span');
+    actor.className='riteModel';actor.innerHTML=figurine(card);focus.prepend(actor);
+    s.shown=i;
+    s.audio?.play(rank);
+    const landing=Math.round((530+rhythm.turn*.25)*(fast?.78:1));
+    const turn=rank==='LE'?36:rank==='GR'?28:18;
+    const revealFigure=move(s,actor,[
+      {transform:'perspective(800px) translateY(5%) rotateY(-'+turn+'deg) scale(.58)',opacity:0,filter:'brightness(2.4)'},
+      {transform:'perspective(800px) translateY(-6%) rotateY(-6deg) scale(.94)',opacity:1,filter:'brightness(1.19)',offset:.38},
+      {transform:'perspective(800px) translateY(-5%) rotateY(3deg) scale(1)',opacity:1,filter:'brightness(1.04)',offset:.59},
+      {transform:'perspective(800px) translateY(0) rotateY(0deg) scale(1)',opacity:1,filter:'brightness(1)'}
+    ],landing,{easing:'cubic-bezier(.23,.48,.24,1)'});
+    await delay(s,reducedEffects?0:landing*.45);
+    if(!live(s))return;
+    describe(s,i);
+    move(s,legend,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],landing*.53,{easing:'ease-out'});
+    await revealFigure;
+    if(live(s))weather.settle(host,box(actor),rank);
+  }
+  async function unveil(s,i){
+    const slot=s.slots[i],entry=s.cards[i],card=CARDS[entry.k],rank=card.rarity;
+    const rhythm=SUMMON_EFFECTS[rank];
+    slot.dataset.state='opening';s.busy=true;highlight(s,i);update(s);
+    stage.dataset.acting='yes';legend.hidden=true;
+    s.audio?.play('lift');
+    const jewel=await release(s,i);
+    if(!live(s))return;
+    if(entry.promotionFrom&&!reducedEffects){
+      await ascend(s,i,jewel,rank,s.pending.length>0);
       if(!live(s))return;
       legend.hidden=true;
     }
-    const rhythm=SUMMON_EFFECTS[rank];
-    const time=quick?.76:1;
-    await move(s,crystal,[{transform:'rotateY(0deg)'},{transform:'translateY(-5%) rotateY(-18deg)',offset:.4},
-      {transform:'translateY(-8%) rotateY(90deg)',filter:'brightness(2.25)'}],rhythm.impact*time,{easing:'ease-in'});
-    if(!live(s))return;
-    sculpture(s,i);
-    const actor=focus.firstElementChild;
-    weather.burst(box(dialog),box(focus),rank,false);
-    s.audio?.play(rank);
-    const landing=Math.round((rhythm.turn-rhythm.impact+168)*time);
-    move(s,legend,[{opacity:0,transform:'translateY(11px)'},{opacity:1,transform:'none'}],landing,{easing:'ease-out'});
-    await move(s,actor,[
-      {transform:'perspective(850px) translateY(-5%) rotateY(-88deg) scale(.8)',filter:'brightness(2.2)'},
-      {transform:'perspective(850px) translateY(-7%) rotateY('+tilt+'deg) scale(1.065)',filter:'brightness(1.13)',offset:.49},
-      {transform:'perspective(850px) translateY(1%) rotateY(-2deg)',filter:'brightness(1)',offset:.84},
-      {transform:'perspective(850px) translateY(0) rotateY(0)'}
-    ],landing,{easing:'cubic-bezier(.24,.69,.28,1)'});
+    await breakSeal(s,i,jewel,rank,s.pending.length>0);
     if(!live(s))return;
     slot.innerHTML=figurine(card)+'<small>'+rank+'</small>';
     slot.dataset.grade=rank;slot.dataset.state='open';
@@ -231,21 +344,29 @@ function bindSummonReveal(dialog,showResults){
   }
   function openPending(){
     const s=session;
-    if(!s||s.busy||!s.pending.length||gesture?.id!=null&&gesture.moved)return;
+    if(!s||s.busy||!s.pending.length)return;
     unveil(s,s.pending.shift());
   }
+  function choose(i){
+    const s=session,slot=s?.slots[i];
+    if(!s||dialog.dataset.portal!=='ready')return;
+    if(slot?.dataset.state==='open'&&!s.busy){
+      highlight(s,i);sculpture(s,i);return;
+    }
+    if(queueCard(i))openPending();
+  }
   function tileAt(target){return target?.closest('[data-reveal-index]');}
+  // Touch/mouse activation is committed on pointerup, never a second time
+  // via the synthesized click. A keyboard click still works independently.
   tray.addEventListener('click',event=>{
     const tile=tileAt(event.target);
-    if(!tile||(gesture?.moved&&event.detail>0))return;
-    const index=Number(tile.dataset.revealIndex);
-    if(tile.dataset.state==='open'&&session&&!session.busy)sculpture(session,index);
-    else if(queueCard(index))openPending();
+    if(tile&&event.detail===0)choose(Number(tile.dataset.revealIndex));
   });
   tray.addEventListener('pointerdown',event=>{
     const tile=tileAt(event.target);
-    if(!tile||event.button!==0||!event.isPrimary)return;
+    if(!tile||event.button!==0||!event.isPrimary||!session)return;
     gesture={id:event.pointerId,first:Number(tile.dataset.revealIndex),x:event.clientX,y:event.clientY,moved:false};
+    tray.setPointerCapture(event.pointerId);
   });
   function collectSweep(event){
     const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
@@ -255,40 +376,41 @@ function bindSummonReveal(dialog,showResults){
       gesture.moved=true;
       queueCard(gesture.first);
     }
-    // 速くなぞったときも、ポインターイベント間で通過した札を拾う。
-    const samples=Math.ceil(distance/16);
+    // Sample each segment, including sparse or coalesced mobile events.
+    const samples=Math.ceil(distance/12);
     for(let step=1;step<=samples;step++){
       const tile=tileAt(document.elementFromPoint(gesture.x+dx*step/samples,gesture.y+dy*step/samples));
-      if(tile)queueCard(Number(tile.dataset.revealIndex));
+      if(tile&&tray.contains(tile))queueCard(Number(tile.dataset.revealIndex));
     }
-    gesture.x=event.clientX;
-    gesture.y=event.clientY;
+    gesture.x=event.clientX;gesture.y=event.clientY;
+    openPending();
   }
   tray.addEventListener('pointermove',event=>{
     if(gesture?.id!==event.pointerId||!event.buttons)return;
-    const wasMoving=gesture.moved;
     for(const point of event.getCoalescedEvents?.()??[])collectSweep(point);
     collectSweep(event);
-    // タッチは押した札が暗黙にキャプチャするので、そのターゲットを維持する。
-    if(!wasMoving&&gesture.moved&&event.pointerType!=='touch')tray.setPointerCapture(event.pointerId);
   });
-  for(const type of ['pointerup','pointercancel'])tray.addEventListener(type,event=>{
+  tray.addEventListener('pointerup',event=>{
     if(gesture?.id!==event.pointerId)return;
-    if(event.type==='pointerup')collectSweep(event);
-    gesture.id=null;
-    if(gesture.moved)openPending();
+    collectSweep(event);
+    const {first,moved}=gesture;gesture=null;
+    if(!moved)choose(first);
+  });
+  for(const type of ['pointercancel','lostpointercapture'])tray.addEventListener(type,event=>{
+    if(gesture?.id===event.pointerId)gesture=null;
   });
   next.onclick=()=>{
     const s=session;
-    if(!s||s.busy||s.pending.length)return;
+    if(!s||next.hidden)return;
+    const start=s.pending.at(-1)??(s.busy?s.mark:s.shown);
     for(let j=1;j<=s.slots.length;j++){
-      if(queueCard((s.shown+j)%s.slots.length)){openPending();return}
+      if(queueCard((start+j)%s.slots.length)){openPending();return}
     }
   };
   el('riteSelect').onclick=()=>next.click();
-  el('riteFinish').onclick=()=>skip.click();
-  skip.onclick=()=>{if(dialog.open)dialog.close()};
-  dialog.addEventListener('close',()=>{
+  // Cancel delayed releases immediately. Closing the dialog and opening
+  // the already committed result in one task avoids a flash of the lobby.
+  function finishDraw(){
     const s=session;
     if(!s)return;
     session=null;gesture=null;
@@ -297,13 +419,30 @@ function bindSummonReveal(dialog,showResults){
     cinema.stop();weather.stop();s.audio?.stop();
     cascade.replaceChildren();focus.replaceChildren();
     tray.replaceChildren();
+    if(dialog.open)dialog.close();
     if(dialog.isConnected)showResults();
-  });
+  }
+  for(const button of [skip,el('riteFinish')]){
+    button.onclick=finishDraw;
+    // Some mobile browsers suppress the click following a fast swipe.
+    // Accept the release inside the original button and consume the ghost tap
+    // before any of the result controls underneath it become interactive.
+    button.addEventListener('touchend',event=>{
+      const b=button.getBoundingClientRect();
+      event.preventDefault();
+      for(const t of event.changedTouches){
+        if(t.clientX>=b.left&&t.clientX<=b.right&&t.clientY>=b.top&&t.clientY<=b.bottom){
+          finishDraw();break;
+        }
+      }
+    },{passive:false});
+  }
+  dialog.addEventListener('close',()=>{if(!dialog.open)finishDraw()});
   return {
     busy:()=>!!session,
     start(cards,audio,button,variant){
       if(session)return;
-      const s=session={cards,audio,opened:0,shown:-1,busy:true,pending:[],timers:new Map(),animations:new Set()};
+      const s=session={cards,audio,opened:0,shown:-1,mark:null,onDais:null,busy:true,pending:[],timers:new Map(),animations:new Set()};
       dialog.dataset.gate=variant.id;
       dialog.dataset.single=String(cards.length===1);
       dialog.dataset.crossing='no';dialog.dataset.complete='false';
@@ -316,6 +455,7 @@ function bindSummonReveal(dialog,showResults){
       hint.textContent='';queue.hidden=true;
       el('riteFinish').hidden=true;
       next.hidden=true;skip.hidden=false;stage.dataset.acting='no';legend.hidden=true;
+      delete stage.dataset.arriving;grade(before(cards[0]));
       progress.max=cards.length;progress.value=0;
       el('ritePlace').textContent=variant.name+'　／　'+(cards.length===1?'1回召喚':'10連召喚');
       el('summonRevealTitle').textContent=places[variant.id];
@@ -408,6 +548,37 @@ function ritualWeather(canvas){
       if(i%7===0){glow(px,py,width*12,tone,alpha,.071);glow(px,py,width*1.05,tone,alpha,9)}
     }
   }
+  function embers(e,f){
+    const {x,y,size:d,rank,floor}=e,c=shades[rank];
+    if(floor){
+      const u=1-(1-f)**2.6;
+      const power=(1-f)**2;
+      glow(x,y,d*(.19+u*.51),c,power*.93,.115);
+      for(let j=0;j<36;j++){
+        const angle=j*2.4,v=d*u*(.16+rnd(j*2.92)*.46);
+        const px=x+v*Math.cos(angle),py=y+v*.16*Math.sin(angle)-d*Math.sin(f*Math.PI)*rnd(j+8.21)*.066;
+        glow(px,py,2.2+rnd(j)*4,c,power*.94);
+      }
+      return;
+    }
+    const pull=1-f;
+    const surge=Math.sin(f*Math.PI*.57);
+    glow(x,y,d*(.32-.12*f),c,surge*.72);
+    glow(x,y,d*.55,c,f**5,.058);
+    for(let j=0;j<48;j++){
+      const r=d*(.18+.51*rnd(j*.42+1))*(pull**.82);
+      const a=j*2.4+f*(1.3+.84*rnd(j+7));
+      const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.92;
+      const radius=1+rnd(j+2)*3;
+      glow(px,py,radius*2.8,c,surge*.81);
+      if(j%3===0)glow(px,py,radius,'#fff7d4',surge);
+    }
+  }
+  function wisps(rect,p,rank,span,floor=false){
+    if(reducedEffects)return;
+    events.push({at:performance.now(),span,x:p.x-rect.x+rect.width/2,
+      y:p.y-rect.y+rect.height/2+(floor?p.height*.45:0),size:Math.min(p.width,p.height),rank,floor});
+  }
   function draw(time){
     if(!root.open||!root.isConnected)return;
     frame=requestAnimationFrame(draw);
@@ -423,7 +594,10 @@ function ritualWeather(canvas){
       }
     }
     events=events.filter(e=>time-e.at<e.span);
-    for(const e of events)flare(e,time-e.at);
+    for(const e of events){
+      const age=Math.max(0,time-e.at);
+      if(e.floor==null)flare(e,age);else embers(e,clamp(age/e.span));
+    }
     trails=trails.filter(e=>time-e.at<e.span);
     for(const e of trails){
       const age=(time-e.at)/e.span;
@@ -454,6 +628,8 @@ function ritualWeather(canvas){
       sky.setTransform(dpr,0,0,dpr,0,0);
       kind=gate;t0=performance.now();frame=requestAnimationFrame(draw);
     },
+    gather(rect,p,rank,ms){wisps(rect,p,rank,ms)},
+    settle(rect,p,rank){wisps(rect,p,rank,740,true)},
     strike(rect,p){burst(rect,p,kind,true)},
     trail(host,from,to,rank,arc,sway,ms,lag){
       if(!reducedEffects)trails.push({at:performance.now()+lag,span:ms,rank,arc,sway,

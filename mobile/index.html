@@ -554,8 +554,9 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <script src="royal/heraldry.js?v=122"></script>
 <link rel="stylesheet" href="royal/pieces.css?v=131">
 <link rel="stylesheet" href="royal/atelier.css?v=133">
+<link rel="stylesheet" href="royal/collection.css?v=136">
 <link rel="stylesheet" href="royal/sanctum.css?v=135">
-<script src="royal/pieces.js?v=131"></script>
+<script src="royal/pieces.js?v=136"></script>
 <script src="royal/field-figures.js?v=133"></script>
 </head>
 <body>
@@ -5079,17 +5080,19 @@ $('copyShare').onclick=async()=>{
   }
 };
 function deckEntry(key,preview=false){
-  const card=CARDS[key],owned=P.cards[key],role=cardRole(card);
-  const art=figurine(card);
-  const action=preview?'ロード専用':owned
-    ? `<button type="button" class="catalogSelect" data-k="${key}" aria-pressed="false">編成へ</button>`
-    : '未入手';
-  return `<article class="deckEntry b-${card.rarity}" data-card-key="${key}">
-    <button type="button" class="catalogCard cardDetails" data-details="${key}" aria-description="${owned&&!preview?'長押しで駒を持ち、編成先にドラッグ':''}" aria-label="${card.name}の詳細、役割 ${CARD_ROLES[role].label}">
-      <span class="catalogArt">${art}${cardMetrics(card.cost,owned?.lv)}${soulLine(key)}</span>
-      <span class="catalogCaption"><strong>${card.name}</strong><span class="catalogTags">${cardRoleBadge(role)}<small class="r-${card.rarity}">${card.rarity}</small></span></span>
+  const card=CARDS[key],owned=P.cards[key],role=cardRole(card),editable=owned&&!preview;
+  const status=preview?'専用':owned?'':'未入手';
+  const face=`<strong class="pieceName" data-length="${card.name.length}">${card.name}</strong>
+    <span class="pieceAttributes">${cardRoleBadge(role)}<small class="r-${card.rarity}">${card.rarity}</small>
+      ${editable?'<i class="plateMark" aria-hidden="true"></i>':''}
+    </span>`;
+  return `<article class="deckEntry b-${card.rarity}" data-card-key="${key}" data-available="${!!editable}">
+    <button type="button" class="catalogCard cardDetails" data-details="${key}" aria-description="${editable?'長押しして編成枠へドラッグ':''}" aria-label="${card.name}の詳細、マナ${card.cost}、${CARD_ROLES[role].label}、${card.rarity}、${status||'Lv'+owned.lv}">
+      <span class="catalogArt">${figurine(card)}${cardMetrics(card.cost,owned?.lv)}${soulLine(key)}
+        ${status?'<span class="pieceStatus">'+status+'</span>':''}</span>
+      ${editable?'':'<span class="piecePlate">'+face+'</span>'}
     </button>
-    <div class="catalogAction">${action}</div>
+    ${editable?'<button type="button" class="piecePlate catalogSelect" data-k="'+key+'" aria-pressed="false">'+face+'</button>':''}
   </article>`;
 }
 const statNumber=new Intl.NumberFormat('ja-JP',{maximumFractionDigits:2});
@@ -5272,7 +5275,7 @@ function showCardDetails(key){
   const use=$('useInDeck'),entry=$('tabBody').querySelector(`[data-k="${key}"]`);
   use.hidden=!entry||!!$('deckSettingsDialog')?.open;
   if(!use.hidden){
-    use.textContent=entry.closest('.equipped')?'交換元に選ぶ':entry.textContent==='交換する'?'交換する':'編成へ';
+    use.textContent=entry.closest('.swapCandidate')?'選択を解除':entry.closest('.equipped')?'交換元に選ぶ':entry.closest('[data-average]')?'交換する':'編成へ';
     use.onclick=()=>{$('cardDialog').close();entry.click();};
   }
   $('cardDialog').showModal();
@@ -5308,7 +5311,7 @@ const LORD_DECK_PLANS={
 function tabDeck(el){
   const deck=selectedDeck();
   let slots=[...(deck.draft||deck.cards)];
-  let outgoing=null,incoming=null,lastDeck=null;
+  let outgoing=null,incoming=null,lastDeck=null,noticeTimer;
   const selected=new Set(slots);
   el.innerHTML=`<section class="deckPanel" id="deckPanel" aria-label="現在の編成">
       <header class="deckPanelHead">
@@ -5325,9 +5328,10 @@ function tabDeck(el){
     </section>
     <section class="deckCollection" aria-labelledby="catalogTitle">
       <div class="shelfTools">
-        <h2 id="catalogTitle">一覧<b id="resultCount"></b></h2>
+        <h2 id="catalogTitle" class="catalogTitle">駒一覧</h2>
+        <button id="catalogColumns" type="button" aria-controls="deckBrowse"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z"/></svg><span></span></button>
         <button type="button" id="filterCards" aria-haspopup="dialog">絞り込み</button>
-        <label class="ownedToggle"><input id="ownedCards" type="checkbox">所持のみ</label>
+        <label class="ownedToggle" id="ownedLabel"><input id="ownedCards" type="checkbox">所持のみ</label>
         <select id="cardSort" aria-label="並べ替え">
           <option value="available">交代候補を優先</option>
           <option value="default">編成中を優先</option>
@@ -5353,7 +5357,7 @@ function tabDeck(el){
         </form>
         <footer><button type="button" class="softKey" id="clearSearch">条件をクリア</button><button type="submit" form="filterFields" class="goldKey" id="applySearch">表示する</button></footer>
       </dialog>
-      <div id="poolStatus" aria-live="polite"><span></span><button type="button" id="poolSummon">ガチャへ</button></div>
+      <div id="poolStatus" aria-live="polite"><b id="resultCount"></b><span></span><button type="button" id="poolSummon">ガチャへ</button></div>
       <div class="deckBrowse" id="deckBrowse" role="region" aria-labelledby="catalogTitle" tabindex="0">
       <div class="cardCatalog" id="cardCatalog">
       <p id="noDeckCards" hidden>該当する駒がありません。<button type="button" class="softKey" id="resetSearch">条件をクリア</button></p>
@@ -5381,7 +5385,26 @@ function tabDeck(el){
     $('foldLineup').setAttribute('aria-expanded',String(expanded));
     $('foldLineup').textContent=expanded?'一覧を拡大':'編成を表示';
   }
-  $('foldLineup').onclick=()=>expandFormation($('deckLineup').hidden);
+  const browse=$('deckBrowse'),columns=$('catalogColumns');
+  const densityKey='oujou-deck-columns';
+  let preferred;
+  try{preferred=localStorage.getItem(densityKey);}catch{}
+  function setColumns(n){
+    const top=browse.getBoundingClientRect().top;
+    const first=browse.scrollTop>0&&[...browse.querySelectorAll('.deckEntry:not([hidden])')].find(e=>e.getBoundingClientRect().bottom>top+4);
+    browse.dataset.columns=n;
+    columns.querySelector('span').textContent=n+'列';
+    columns.setAttribute('aria-label',n+'列で表示中。'+(n===5?4:5)+'列に切り替え');
+    if(first&&browse.scrollTop>0){
+      browse.scrollTop+=first.getBoundingClientRect().top-browse.getBoundingClientRect().top-4;
+    }
+  }
+  setColumns(preferred==='4'||preferred==='5'?Number(preferred):innerWidth<365?4:5);
+  columns.onclick=()=>{
+    setColumns(browse.dataset.columns==='5'?4:5);
+    try{localStorage.setItem(densityKey,browse.dataset.columns);}catch{}
+  };
+  $('foldLineup').onclick=()=>expandFormation(lineup.hidden);
   const actions=[...catalog.querySelectorAll('.catalogSelect')];
   $('openDeckSettings').onclick=()=>chooseCommander(()=>renderDeck(),slots);
   $('deckLordSlot').onclick=()=>showCardDetails(LORDS[deck.lord].card);
@@ -5403,14 +5426,14 @@ function tabDeck(el){
     $('appliedFilters').hidden=!tags.length;
     $('appliedFilters').firstElementChild.textContent=tags.join(' ・ ');
     $('filterCards').classList.toggle('filtered',!!(search.trim()||type||role||cost));
-    $('filterCards').textContent=$('filterCards').classList.contains('filtered')?'絞り込み中':'絞り込み';
-    $('resultCount').textContent=total+'種';
+    $('filterCards').textContent=$('filterCards').classList.contains('filtered')?'適用中':'絞り込み';
+    $('resultCount').textContent='一覧 '+total+'種';
     const choices=entries.filter(e=>!e.hidden&&e.querySelector('.catalogSelect')&&!selected.has(e.dataset.cardKey));
     const pool=$('poolStatus');
     const filtered=tags.length||owned;
-    pool.querySelector('span').textContent=incoming?'交換する上の駒をタップ':outgoing&&choices.length?'入れたい駒の「交換」をタップ':choices.length
-      ?'交代候補 '+choices.length+'種　「＋ 編成」で選択'
-      :filtered?'条件に合う交代候補はありません':'交代候補 0種　ガチャで駒を獲得';
+    pool.querySelector('span').textContent=choices.length
+      ?'候補 '+choices.length+'種　絵で詳細・名前で編成'
+      :'交代候補なし';
     $('poolSummon').hidden=!!choices.length;
     $('poolSummon').textContent=filtered?'条件解除':'ガチャへ';
     $('poolSummon').onclick=()=>filtered?$('resetSearch').click():showMenu('gacha');
@@ -5503,6 +5526,7 @@ function tabDeck(el){
         button.dataset.tier=card.rarity;
         const preview=incoming?((total-card.cost+CARDS[incoming].cost)/cards.length).toFixed(1):null;
         button.innerHTML=lineupCardFace(card,P.cards[key]?.lv,{role})+(preview?`<b class="manaPreview">平均 ${preview}</b>`:'');
+        if(card.name.length>5)button.querySelector('.slotName').dataset.long='';
       }else{
         button.setAttribute('aria-label','空き枠');
         button.innerHTML='<span class="lineupEmpty">空き枠</span>';
@@ -5517,16 +5541,22 @@ function tabDeck(el){
       entry.classList.toggle('swapCandidate',candidate||source);
       button.setAttribute('aria-pressed',candidate||source);
       const label=candidate?'交換候補':source?'交換元':equipped?'編成中':outgoing?'交換する':'＋ 編成';
-      button.textContent=label;
-      if(entry.dataset.average)button.innerHTML=`交換 <small>平均${entry.dataset.average}</small>`;
-      button.setAttribute('aria-label',`${CARDS[key].name} · ${label}`);
+      const average=entry.dataset.average;
+      button.querySelector('.plateMark').textContent=candidate||source?'選択中':equipped?'編成中':average?'平均 '+average:'';
+      button.setAttribute('aria-label',`${CARDS[key].name} · ${label}${average?' 平均マナ'+average:''}`);
     }
     filterDeck();
     const exchanging=Boolean(incoming||outgoing);
-    if(incoming)expandFormation(true);
+    if(exchanging)expandFormation(true);
     lineup.classList.toggle('receiving',!!incoming);
     $('deckSwapBar').classList.toggle('active',exchanging);
-    $('deckSwapBar').hidden=!(exchanging||note||lastDeck||slots.length<7);
+    const swapBar=$('deckSwapBar'),status=$('poolStatus');
+    clearTimeout(noticeTimer);
+    swapBar.hidden=!(exchanging||note||lastDeck||slots.length<7);
+    status.hidden=!swapBar.hidden;
+    if(note&&!lastDeck&&!exchanging&&slots.length===7){
+      noticeTimer=setTimeout(()=>{swapBar.hidden=true;status.hidden=false;},1800);
+    }
     $('cancelSwap').hidden=!exchanging;
     $('undoSwap').hidden=!lastDeck||exchanging;
     $('discardDraft').hidden=slots.length===7;
@@ -5579,6 +5609,12 @@ function tabDeck(el){
     }
     incoming=incoming===key?null:key;
     renderDeck();
+    if(incoming){
+      // Expanding the formation can push the highlighted piece below the fold.
+      const tile=button.closest('.deckEntry').getBoundingClientRect(),view=browse.getBoundingClientRect();
+      if(tile.bottom>view.bottom-4)browse.scrollTop+=tile.bottom-view.bottom+4;
+      else if(tile.top<view.top+4)browse.scrollTop+=tile.top-view.top-4;
+    }
     if(event.detail===0)lineup.querySelector('[data-slot]:not(:disabled)')?.focus({preventScroll:true});
   };
   $('cancelSwap').onclick=()=>{outgoing=null;incoming=null;renderDeck();};

@@ -203,8 +203,8 @@ function landPiece(placed,immediate=false){
   motion.onfinish=motion.oncancel=()=>el.remove();
 }
 
-// Mouse or the equip handle drags immediately. On the figure itself,
-// a brief hold takes priority only after ordinary scrolling has had a chance.
+// Both halves of a piece must allow scrolling. Touch uses a brief hold
+// before picking up a piece, while a mouse can drag immediately.
 function bindPieceExchange(root,canGrab,expand,swap){
   let drag=null,over=null,handled=null;
   function target(ev){
@@ -235,7 +235,7 @@ function bindPieceExchange(root,canGrab,expand,swap){
     if(!key||!ev.isPrimary||ev.button!==0||!canGrab(key))return;
     try{button.setPointerCapture(ev.pointerId);}catch{return;}
     drag={button,id:ev.pointerId,x:ev.clientX,y:ev.clientY,key,held:false};
-    if(ev.pointerType==='touch'&&button.classList.contains('catalogCard')){
+    if(ev.pointerType==='touch'){
       drag.timer=setTimeout(pick,310);
     }
   });

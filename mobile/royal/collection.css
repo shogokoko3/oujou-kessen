@@ -1,0 +1,226 @@
+/* A fixed formation, a single scroll surface and a two-part hit target. */
+#app #overlay[data-screen=deck] #tabBody{
+  --ink:#101c33;--faint:#abc1da;--plate:#13283e;
+  --crown:#f1cf8b;--slot:clamp(64px,10.25dvh,98px);
+  --face:var(--serif,'Yu Mincho',serif);
+}
+#app #overlay[data-screen=deck] #tabBody #deckPanel{
+  padding:2px 2% 5px;gap:2px;background:linear-gradient(120deg,#0d2039ed,#213b5bc9 46%,#0f213df2);
+}
+#app #overlay #tabBody #deckPanel .deckPanelHead{
+  display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding:0;min-height:38px;
+}
+#app #overlay #tabBody #deckPanel .deckPanelHead .presetBar{order:-1;display:flex;gap:3px}
+#app #overlay #tabBody #deckPanel .deckPanelHead .presetBar button{
+  height:36px;min-height:36px;width:clamp(32px,9.45vw,46px);font-size:17px
+}
+#app #overlay #tabBody #deckPanel .deckPanelHead #foldLineup{
+  padding-inline:7px;min-height:36px;font-size:clamp(12px,3.3vw,15px)
+}
+#app #overlay #tabBody #deckPanel .deckSummary{display:flex;align-items:center;flex-flow:column;line-height:1.15;gap:2px;min-width:0}
+#app #overlay #tabBody #deckPanel .deckSummary #deckStats{font:600 12px/1.14 system-ui;color:#e6edf8}
+#app #overlay #tabBody #deckPanel .deckSummary #deckStats span:not(:first-child){display:none}
+#app.menuOpen #overlay[data-screen=deck] #tabBody #deckPanel #deckLineup:not([hidden]){
+  grid-template-rows:repeat(2,var(--slot));gap:2px 1%;min-height:0
+}
+#app #overlay #tabBody #deckPanel #deckLineup button[data-tier]{
+  min-height:0;padding:0;grid-template-rows:minmax(0,1fr) 16px
+}
+#app #overlay #tabBody #deckPanel #deckLineup button[data-tier]>.miniature{position:relative;inset:auto;height:100%;min-height:0;width:100%;display:block}
+#app #overlay #tabBody #deckPanel #deckLineup button[data-tier] .lineupCaption{margin:0;padding:0;inset:auto}
+#app #overlay #tabBody #deckPanel #deckLineup button[data-tier] .slotName{font:650 clamp(10px,2.87vw,14px)/1.12 system-ui;white-space:nowrap;letter-spacing:-.04em}
+#app #overlay #tabBody #deckPanel #deckLineup .lineupMetrics .cardMana{font-size:14px;min-width:18px;height:18px}
+#app #overlay #tabBody #deckPanel #deckLineup .lineupMetrics .cardLevel{font-size:10px;padding:0 1px}
+#app #overlay #tabBody #deckPanel #deckLineup .lineupTags .cardRole svg{width:13px;height:13px}
+#app #overlay #tabBody #deckPanel #deckLineup .lineupTags small{font-size:10px}
+#app #overlay #tabBody #deckPanel #deckLineup.receiving button[data-slot][data-tier]{padding-bottom:15px}
+#app #overlay #tabBody #deckPanel #deckLineup .manaPreview{font-size:11px;white-space:nowrap}
+#app #overlay #tabBody .deckCollection .shelfTools{
+  position:relative;display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:clamp(4px,1.5vw,8px);
+  flex:none;align-items:center;background:linear-gradient(#243e5b,#112740);border-block:1px solid #ba965f9c;
+  min-height:44px;padding:3px 2%;color:#fff5df;
+}
+#app #overlay #tabBody .shelfTools #catalogTitle{
+  position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;padding:0;margin:0
+}
+#app #overlay #tabBody .shelfTools :is(#catalogColumns,#filterCards,#cardSort){
+  display:flex;align-items:center;justify-content:center;gap:5px;min-height:36px;height:36px;
+  font:650 clamp(12px,3.32vw,15px)/1.1 system-ui;letter-spacing:0;box-shadow:inset 0 1px #fff1;
+  border:1px solid #a4c2dc65;border-radius:4px;background-color:#0d1c32;color:#fff1cc;
+  clip-path:none;text-shadow:none;white-space:nowrap;padding:0 7px
+}
+#app #overlay #tabBody .shelfTools #catalogColumns svg{width:13px;color:var(--crown)}
+#app #overlay #tabBody .shelfTools #filterCards{background:#142942}
+#app #overlay #tabBody .shelfTools #filterCards.filtered{color:#ffdea6;border-color:#ffca69}
+#app #overlay #tabBody .deckCollection .shelfTools #ownedLabel{font:600 clamp(12px,3.12vw,14px)/1.2 system-ui;color:#edf6ff;gap:4px;min-height:36px}
+#app #overlay #tabBody .deckCollection .shelfTools #ownedLabel input{width:16px;height:16px;margin:0}
+#app #overlay #tabBody .shelfTools #cardSort{display:block;min-width:0;width:100%;padding-inline:6px 20px;font-weight:500}
+#app #overlay #tabBody .deckCollection #poolStatus{
+  min-height:26px;background:#0d1b31;gap:6px;justify-content:flex-start;
+  color:#c0d1e4;font:500 clamp(11px,2.95vw,14px)/1.15 system-ui;padding:2px 2%;
+}
+#app #overlay #tabBody #poolStatus b{color:#ffe0a6;white-space:nowrap;font-size:12px}
+#app #overlay #tabBody #poolStatus span{white-space:nowrap}
+#app #overlay #tabBody #poolStatus #poolSummon{margin-left:auto;min-height:27px;padding:0 3px}
+#app #overlay #tabBody .deckCollection :is(#poolStatus,#deckSwapBar,#poolSummon)[hidden]{display:none}
+#app #overlay #tabBody .deckCollection #deckSwapBar:not([hidden]){min-height:37px;padding:2px 6px;flex:none}
+#app #overlay #tabBody .deckCollection #deckSwapBar .btn{min-height:32px;white-space:nowrap}
+#app #overlay #tabBody .deckCollection #deckBrowse{
+  --columns:5;--gap:4px;container-type:size;container-name:shelves;
+  overflow:auto;overflow-x:hidden;overscroll-behavior:contain;min-height:0;
+  padding:4px 1.5% 5px;scroll-padding-block:4px;
+  background:linear-gradient(#0b182de8,#071328ec),url("may-palace.webp") 50% 48%/cover;
+}
+#app #overlay #tabBody #deckBrowse[data-columns="4"]{--columns:4}
+#app #overlay #tabBody #deckBrowse #cardCatalog{--row:110px;display:block;padding:0;margin:0}
+@supports(height:1cqh){
+  #app #overlay #tabBody #deckBrowse #cardCatalog{--row:clamp(99px,(100cqh - 4px)/2,126px)}
+  @container shelves (min-height:299px){
+    #app #overlay #tabBody #deckBrowse #cardCatalog{--row:min(128px,(100cqh - 8px)/3)}
+  }
+  @container shelves (min-height:401px){
+    #app #overlay #tabBody #deckBrowse #cardCatalog{--row:min(130px,(100cqh - 12px)/4)}
+  }
+  @container shelves (min-height:482px){
+    #app #overlay #tabBody #deckBrowse #cardCatalog{--row:min(134px,(100cqh - 16px)/5)}
+  }
+  @container shelves (min-height:682px){
+    #app #overlay #tabBody #deckBrowse #cardCatalog{--row:min(152px,(100cqh - 20px)/6)}
+  }
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .grid{
+  display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));grid-auto-rows:var(--row);
+  margin:0;padding:0;gap:var(--gap);align-items:stretch
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry{
+  --label:39px;position:relative;display:grid;grid-template-rows:minmax(0,1fr) var(--label);
+  grid-template-columns:minmax(0,1fr);height:auto;min-width:0;min-height:0;gap:0;padding:0;margin:0;
+  border:0;border-radius:5px;overflow:hidden;isolation:isolate;
+  background:radial-gradient(ellipse 84% 62% at 50% 57%,color-mix(in srgb,var(--metal) 18%,#101c31),#0f2037);
+  box-shadow:inset 0 0 0 1px #a8bfda38;
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry[hidden]{display:none}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry .catalogCard{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  height:100%;min-height:0;width:100%;padding:0;overflow:hidden;gap:0;border:0;box-shadow:none;
+  border-radius:0;background:none;touch-action:pan-y
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry[data-available=false] .catalogCard{
+  grid-row:1/-1;grid-template-rows:minmax(0,1fr) var(--label)
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry .catalogArt{
+  display:block;position:relative;min-height:0;width:100%;height:100%;aspect-ratio:auto;overflow:hidden;margin:0
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry .catalogArt .miniature{
+  position:absolute;inset:5px 0 2px;height:auto;width:auto;max-width:none;
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry .catalogArt .cardMana{
+  left:1px;top:1px;margin:0;min-width:19px;height:19px;font:800 14px/1.15 system-ui;z-index:3
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .catalogArt :is(.cardLevel,.pieceStatus){
+  position:absolute;top:2px;right:1px;z-index:3;color:white;background:#051124dc;border-radius:3px;
+  padding:1px 2px;letter-spacing:0;font:700 10px/1.16 system-ui
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .pieceStatus{color:#d3dce7;font-weight:500}
+#app #overlay #tabBody #deckBrowse #cardCatalog .soulLine{bottom:0;left:12%;width:76%;height:2px}
+
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry .piecePlate{
+  display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;
+  margin:0;min-height:0;width:100%;height:100%;border:0;border-top:1px solid #95b5d73b;
+  padding:1px 2px 2px;border-radius:0;text-align:center;box-shadow:none;overflow:hidden;
+  color:#edf5ff;text-shadow:0 1px 2px #000;letter-spacing:0;background:#0d1b2f;touch-action:pan-y
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry .pieceName{
+  font:700 clamp(11px,3.17cqw,15px)/1.14 system-ui;letter-spacing:-.035em;
+  white-space:nowrap;display:block;color:inherit
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry .pieceName:is([data-length="6"],[data-length="7"]){
+  font-size:clamp(10px,2.82cqw,14px);letter-spacing:-.075em
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry .piecePlate .pieceAttributes{
+  display:flex;align-items:center;justify-content:space-evenly;gap:0;line-height:1;white-space:nowrap
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .piecePlate small{
+  display:inline;box-shadow:none;border:0;padding:0;background:none;color:var(--metal);font:750 10px/1.2 system-ui
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .piecePlate .cardRole{
+  display:flex;gap:1px;align-items:center;min-width:0;position:relative;inset:auto;line-height:1.1
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .piecePlate .cardRole svg{height:14px;width:14px;padding:0}
+#app #overlay #tabBody #deckBrowse #cardCatalog .piecePlate .cardRole span{
+  display:inline;font:600 10px/1.2 system-ui;letter-spacing:-.03em;color:#dae8f4
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry .piecePlate.catalogSelect{
+  background:linear-gradient(180deg,#195158,#0d323e);
+  color:#fffcf0;border-color:#6cc5c4a1;cursor:pointer
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .piecePlate .plateMark{
+  display:inline-grid;place-items:center;font:800 15px/1 system-ui;
+  color:#a3fff1;padding:0;letter-spacing:0
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry.equipped .catalogSelect{
+  background:linear-gradient(#423848,#272231);border-color:#d9af6f
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog :is(.equipped,.swapCandidate,[data-average]) .plateMark{
+  font:700 10px/1.45 system-ui;letter-spacing:-.05em;color:#ffe8a5
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry:is(.equipped,.swapCandidate,[data-average]) .piecePlate .cardRole span,
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry[data-average] .piecePlate small{display:none}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry.swapCandidate{
+  box-shadow:inset 0 0 0 2px #fff2ad,0 0 6px #ffdd73a6
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry .piecePlate[aria-pressed=true]{
+  color:#231722;background:linear-gradient(#ffefb6,#e2b669);text-shadow:none
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry .piecePlate[aria-pressed=true] :is(.plateMark,small){color:#312332}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry button:focus-visible{outline:2px solid #fff7cd;outline-offset:-2px}
+#app #overlay #tabBody #deckBrowse #cardCatalog .piecePlate:active{filter:brightness(1.3)}
+@container shelves (max-width:354px){
+  #app #overlay #tabBody #deckBrowse[data-columns="5"] #cardCatalog .deckEntry .piecePlate .cardRole span{display:none}
+  #app #overlay #tabBody #deckBrowse[data-columns="5"] #cardCatalog .deckEntry:has(.pieceName:is([data-length="6"],[data-length="7"])){--label:44px}
+  #app #overlay #tabBody #deckBrowse[data-columns="5"] #cardCatalog .deckEntry .piecePlate{gap:0;padding-inline:1px}
+  #app #overlay #tabBody #deckBrowse[data-columns="5"] #cardCatalog .pieceName:is([data-length="6"],[data-length="7"]){
+    white-space:normal;overflow-wrap:anywhere;text-wrap:balance;line-height:1.2
+  }
+}
+@media(max-width:359px){
+  #app #overlay #tabBody .deckCollection .shelfTools{gap:3px;padding-inline:4px}
+  #app #overlay #tabBody .shelfTools :is(#catalogColumns,#filterCards,#cardSort){padding-inline:4px;gap:2px}
+  #app #overlay #tabBody .shelfTools #catalogColumns svg{width:11px}
+  #app #overlay #tabBody .shelfTools #cardSort{font-size:11px;padding-right:16px}
+  #app #overlay #tabBody #deckPanel .deckSummary :is(strong,#deckStats){font-size:11px}
+  #app #overlay #tabBody .deckCollection #poolStatus{font-size:10px}
+}
+@media(max-height:635px){
+  #app #overlay[data-screen=deck] #tabBody{--slot:62px}
+  #app #overlay #tabBody #deckPanel #deckLineup button[data-tier] .slotName{font-size:10px}
+  #app #overlay #tabBody #deckPanel #deckLineup .lineupMetrics .cardLevel{font-size:9px}
+}
+
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry.equipped .catalogSelect:before{display:none}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry .piecePlate .cardRole{padding:0;margin:0}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry.equipped:not(.swapCandidate) .plateMark{color:#ffe8a2}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry .catalogArt .pieceStatus{
+  font:600 10px/1.2 system-ui;padding:1px 2px;color:#e2edf6;right:1px;
+}
+#app #overlay #tabBody #deckPanel #deckLineup .lineupCaption .slotName[data-long]{
+  white-space:normal;line-height:1.05;font-size:10px;letter-spacing:-.055em;text-wrap:balance
+}
+@media(max-width:380px){
+  #app #overlay #tabBody #deckPanel #deckLineup button:has(.slotName[data-long]){grid-template-rows:minmax(0,1fr) 22px}
+}
+
+#app #overlay #tabBody #deckBrowse #cardCatalog .piecePlate .pieceAttributes{min-height:16px}
+#app #overlay #tabBody #deckBrowse #cardCatalog .piecePlate .plateMark:empty{
+  display:block;position:relative;width:13px;height:14px
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .piecePlate .plateMark:empty::before,
+#app #overlay #tabBody #deckBrowse #cardCatalog .piecePlate .plateMark:empty::after{
+  content:'';position:absolute;background:#b8ffef;width:11px;height:2px;left:1px;top:6px;border-radius:1px
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .piecePlate .plateMark:empty::after{transform:rotate(90deg)}
+#app #overlay #tabBody .deckCollection #poolStatus b{font-variant-numeric:tabular-nums}
+@container shelves (max-width:340px){
+  #app #overlay #tabBody #deckBrowse[data-columns="5"] #cardCatalog .deckEntry.equipped small{display:none}
+  #app #overlay #tabBody #deckBrowse[data-columns="5"] #cardCatalog .deckEntry[data-average] .cardRole{display:none}
+}

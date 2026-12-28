@@ -107,10 +107,12 @@ function courtStage3D(){
   gpu.addEventListener('webglcontextlost',e=>{e.preventDefault();hardware=false});
   gpu.addEventListener('webglcontextrestored',init);
   init();
+  const sculptures=royalSculptures(gl);
   function begin(amount){
+    sculptures.begin();
     count=Math.max(1,amount);
     dimension=count<=4?2:count<=16?4:count<=64?8:Math.ceil(Math.sqrt(count));
-    tile=Math.min(Math.floor(2048/dimension),hardware?(count<=16?208:count<=36?156:120):(count<=12?140:100));
+    tile=Math.min(Math.floor(2048/dimension),hardware?(count<=16?256:count<=36?172:128):(count<=12?140:100));
     for(const mesh of Object.values(types))mesh.length=0;
   }
   let tilt=0,vertical=1;
@@ -170,6 +172,7 @@ function courtStage3D(){
         gl.bufferData(gl.ARRAY_BUFFER,mesh.data,gl.DYNAMIC_DRAW,0,mesh.length*17);
         gl.drawArraysInstanced(gl.TRIANGLES,0,mesh.verts.length/6,mesh.length);
       }
+      sculptures.render(dimension,rows);
     }else{
       soft??=sheet.getContext('2d');
       if(!pixels||pixels.width!==w||pixels.height!==h){pixels=soft.createImageData(w,h);zbuf=new Float32Array(w*h)}
@@ -181,5 +184,5 @@ function courtStage3D(){
   function blit(ctx,slot,size){
     ctx.drawImage(hardware?gpu:sheet,slot%dimension*tile,Math.floor(slot/dimension)*tile,tile,tile,-size,-1.4*size,2*size,2*size);
   }
-  return {begin,root,add,render,blit,get gpu(){return hardware}};
+  return {begin,root,add,render,blit,sculptures,get gpu(){return hardware}};
 }

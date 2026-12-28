@@ -120,7 +120,7 @@ function ghost(g,key,x,y,size){
   return true;
 }
 return Object.freeze({warm:company.warm,paint,spell,ghost,begin:company.begin,
-  get hardware(){return company.hardware},
+  get hardware(){return company.hardware},ready:company.ready,
   has:key=>company.has(key)||Object.hasOwn(sculptMeasures,key),
   keys:Object.keys(sculptMeasures)});
 })();

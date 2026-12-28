@@ -922,7 +922,10 @@ function createBoardCompany(tracks){
       reach:160/Math.max(8,rate*cycle*(e.r||13)*4)
     };
     const actual=stopped&&prior?prior.yaw:yaw;
-    facing.set(e,{time,yaw:actual,f});
+    const lead=Math.abs(sin(actual))>.39?Math.sign(sin(actual)):prior?.lead||(e.x>180?-1:1);
+    facing.set(e,{time,yaw:actual,f,lead});
+    if(renderer.gpu&&renderer.sculptures.push(slot,k,{yaw:actual,f,lead,air:e.air,preview:e.inspectYaw,
+      fall:e.alive===false?ease(e.fall||0):0},e.formationIndex||0))return;
     const shape=sculptMeasures[k]||sculptMeasures.skel3;
     const mass=Math.max(.83,Math.min(1.18,.68+shape[2]*.0029+shape[6]*.003));
     const size=({imp:1.27,rock:1.19,giant:.93,wyrm:.91,riding:.8,raven:.8,drake:.87,
@@ -936,6 +939,8 @@ function createBoardCompany(tracks){
   // supplied by the simulation, including delayed and repeated strikes.
   function release(f,slot,reduce){
     const k=f.style.key,t=reduce?.22:cap(f.t/f.max),out=ease(t),spin=out*pi*2;
+    if(renderer.gpu&&renderer.sculptures.push(slot,k,{spell:t,yaw:0,preview:f.inspectYaw,
+      f:{t,phase:0,wind:0,hit:0,recover:0,pace:0,beat:0,turn:0,pose:0}}))return;
     const h=sin(pi*t),shape=sculptMeasures[k];
     renderer.root(slot,0,.89+.12*shape[0],0,0);
     const sky=0x73d9ff,fire=0xff5720,amethyst=0x9a4eff;
@@ -1034,6 +1039,9 @@ function createBoardCompany(tracks){
     const i=slots.get(e.id);
     if(i!==undefined)renderer.blit(ctx,i,size);
   }
-  function warm(deck){if(deck.length)renderer??=courtStage3D()}
-  return {warm,begin,draw,has:k=>!!costumes[k],keys,slot:id=>slots.has(id),get hardware(){return renderer?.gpu}};
+  function warm(deck){
+    if(deck.length)renderer??=courtStage3D();
+    return renderer?.sculptures.warm(deck);
+  }
+  return {warm,begin,draw,has:k=>!!costumes[k],ready:k=>renderer?.sculptures.ready(k),keys,slot:id=>slots.has(id),get hardware(){return renderer?.gpu}};
 }

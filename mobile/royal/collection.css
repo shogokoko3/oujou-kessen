@@ -224,3 +224,110 @@
   #app #overlay #tabBody #deckBrowse[data-columns="5"] #cardCatalog .deckEntry.equipped small{display:none}
   #app #overlay #tabBody #deckBrowse[data-columns="5"] #cardCatalog .deckEntry[data-average] .cardRole{display:none}
 }
+
+/* Deck order sheet. Use the same heraldry as the home and deck screens. */
+#app #overlay #tabBody .shelfTools #cardSort{
+  background:linear-gradient(#223e60,#122640 55%,#0b1c35);border:1px solid #d5ad69;
+  color:#ffedc4;display:flex;position:relative;justify-content:space-between;gap:3px;font-weight:650;
+  box-shadow:inset 0 1px #ffefc328,0 1px #060e20;padding:0 8px;
+}
+#app #overlay #tabBody .shelfTools #cardSort:before{content:"";position:absolute;inset:-5px 0}
+#app #overlay #tabBody .shelfTools #cardSort svg{width:15px;flex:none;color:#f2c77b}
+#app #overlay #tabBody .shelfTools #cardSort[aria-expanded=true]{border-color:#ffe09d;color:white}
+#app #overlay #tabBody :is(#ownedCards,#filterOwned){
+  appearance:none;-webkit-appearance:none;display:grid;place-items:center;flex:none;
+  box-sizing:border-box;width:17px;height:17px;padding:0;background:#09172d;
+  border:1px solid #d9b87d;border-radius:3px;box-shadow:inset 0 1px 4px #0009;
+}
+#app #overlay #tabBody :is(#ownedCards,#filterOwned):checked{
+  background:linear-gradient(#fff2bf,#d5a14f);box-shadow:0 0 5px #ffdb804d
+}
+#app #overlay #tabBody :is(#ownedCards,#filterOwned):checked:after{
+  content:"";width:9px;height:5px;border:solid #23190a;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)
+}
+#app #tabBody #filterFields .kindPick button{min-height:42px;white-space:nowrap;font-size:14px}
+#app #tabBody dialog#deckSortSheet[open]{
+  position:fixed;inset:auto 0 max(6px,env(safe-area-inset-bottom)) 0;
+  margin:0 auto;width:min(96vw,472px);height:auto;
+  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+  box-sizing:border-box;overflow:hidden;padding:0;
+  color:#fff1cb;border:1px solid #cda769;border-radius:12px;
+  background:radial-gradient(ellipse at top,#28466a 0%,transparent 70%),linear-gradient(#11243e,#081329);
+  box-shadow:0 0 0 2px #090f1b,0 9px 42px #010512cc,inset 0 0 0 3px #051325,inset 0 0 0 4px #ddbc774d;
+}
+#app #tabBody :is(#deckSortSheet,#catalogFilter)::backdrop{
+  background:linear-gradient(#020a1b87,#030818c9);backdrop-filter:blur(2px)
+}
+#app #tabBody :is(#deckSortSheet,#catalogFilter)[open]>header{
+  margin:4px 4px 0;padding:5px 6px 0 13px;min-height:clamp(54px,7.4dvh,67px);
+  background:linear-gradient(90deg,#0a1b34f5 2%,#112a49eb 40%,#19365d42 75%,#0b1832ad),
+    url(may-palace.webp) center 22%/cover;
+  border-bottom:1px solid #d1ac6c;box-shadow:inset 0 -9px 17px #020c25b0;
+  border-radius:8px 8px 0 0;
+}
+#app #tabBody #deckSortSheet[open]>header:before{background:#fce3aeb5;top:4px;height:2px}
+#app #tabBody #deckSortSheet[open] h2{
+  display:flex;align-items:center;gap:8px;letter-spacing:.08em;color:#fff1c8;
+  font:700 clamp(19px,5vw,24px)/1.2 var(--court-serif);text-shadow:0 2px 4px #030515
+}
+#app #tabBody #deckSortSheet h2:before{
+  content:"";width:33px;height:33px;background:url(may-icons.webp) right bottom/300% 200% no-repeat;
+  filter:drop-shadow(0 1px 2px #051533);
+}
+#app #tabBody #catalogFilter[open]>header .softKey{background:#0b1d35e6;border-color:#d1ac6c}
+#app #tabBody #deckSortSheet .closeSort{
+  display:grid;place-items:center;padding:0;width:44px;height:44px;background:none;
+  box-shadow:none;border:0;clip-path:none;color:#fff1c4
+}
+#app #tabBody #deckSortSheet .closeSort svg{
+  width:32px;height:32px;padding:4px;box-sizing:border-box;background:linear-gradient(#293b59,#081831);
+  border:1px solid #dcb76e;border-radius:5px;box-shadow:0 2px 4px #0006
+}
+#app #tabBody #deckSortSheet .sortChoices{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:clamp(10px,3.2vw,15px);
+  gap:clamp(5px,1.65vw,9px);scrollbar-width:thin
+}
+#app #tabBody #deckSortSheet button[data-sort]{
+  position:relative;min-width:0;min-height:clamp(61px,9.35dvh,85px);padding:4px 0 6px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  background:radial-gradient(ellipse at 50% 12%,#36577d99,transparent 74%),linear-gradient(#1a304e,#0d1b34);
+  font:650 clamp(14px,3.75vw,17px)/1.25 system-ui;letter-spacing:.025em;color:#f5f4f0;
+  white-space:nowrap;text-shadow:0 1px 3px #030913;
+  border-radius:5px;border:1px solid #6881a1;box-shadow:inset 0 1px #e0f2ff20,0 2px #040f20;
+  touch-action:manipulation;clip-path:none;
+}
+#app #tabBody #deckSortSheet button[aria-pressed=true]{
+  background:radial-gradient(ellipse at 50% 15%,#c0773a8c,transparent 82%),linear-gradient(#761d26,#460f21);
+  border-color:#ffdc84;color:#fff1bd;box-shadow:inset 0 0 0 2px #491c1a,inset 0 0 0 3px #ffdc8366,0 0 9px #ffad3247;
+}
+#app #tabBody #deckSortSheet button[data-sort] svg{display:none}
+#app #tabBody #deckSortSheet button[aria-pressed=true] svg{
+  display:block;position:absolute;top:0;right:7px;width:20px;height:25px;padding:0 1px 4px;
+  color:#401519;box-sizing:border-box;background:linear-gradient(105deg,#bd8036,#ffedb3 45%,#e0a74f);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)
+}
+#app #tabBody #deckSortSheet button:focus-visible{outline:2px solid #9eefff;outline-offset:1px}
+#app #tabBody #deckSortSheet .sortSeal{
+  position:relative;display:block;width:clamp(30px,4.8dvh,44px);aspect-ratio:1;
+  background:url(insignia.webp) var(--seal-pos)/300% 300% no-repeat;
+  filter:drop-shadow(0 2px 2px #020617a8)
+}
+#deckSortSheet [data-sort=available]{--seal-pos:0 0}
+#deckSortSheet [data-sort=default]{--seal-pos:50% 0}
+#deckSortSheet :is([data-sort=costLow],[data-sort=costHigh]){--seal-pos:100% 100%}
+#app #tabBody #deckSortSheet [data-sort=costHigh] .sortSeal:before,
+#app #tabBody #deckSortSheet [data-sort=costHigh] .sortSeal:after{
+  content:"";position:absolute;inset:0;z-index:-1;background:inherit;transform:translateX(-42%) scale(.73) rotate(-18deg)
+}
+#app #tabBody #deckSortSheet [data-sort=costHigh] .sortSeal:after{transform:translateX(42%) scale(.73) rotate(18deg)}
+#deckSortSheet [data-sort=rarityHigh]{--seal-pos:50% 50%}
+#deckSortSheet [data-sort=rarityLow]{--seal-pos:0 100%}
+#app #tabBody #deckSortSheet [data-sort=levelHigh] .sortSeal{background:url(may-icons.webp) 50% 100%/300% 200% no-repeat}
+#app #tabBody #deckSortSheet [data-sort=name] .sortSeal{background:url(may-icons.webp) 100% 0/300% 200% no-repeat}
+@media(max-width:360px){
+  #app #overlay #tabBody .shelfTools #cardSort{padding:0 4px}
+  #app #overlay #tabBody .shelfTools #cardSort svg{width:12px}
+}
+@media(min-width:641px) and (orientation:landscape){
+  #app #tabBody dialog#deckSortSheet[open]{inset:0;margin:auto}
+}

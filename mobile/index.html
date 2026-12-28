@@ -554,7 +554,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <script src="royal/heraldry.js?v=122"></script>
 <link rel="stylesheet" href="royal/pieces.css?v=131">
 <link rel="stylesheet" href="royal/atelier.css?v=133">
-<link rel="stylesheet" href="royal/collection.css?v=136">
+<link rel="stylesheet" href="royal/collection.css?v=140">
 <link rel="stylesheet" href="royal/sanctum.css?v=139">
 <script src="royal/pieces.js?v=136"></script>
 <script src="royal/field-figures.js?v=133"></script>
@@ -5308,6 +5308,13 @@ const LORD_DECK_PLANS={
   guard:'体力の高い前衛にバリアを張り、後衛から攻撃する編成。',
   tide:'敵を押し流して距離を取り、水中の使い魔と遠距離攻撃で守る編成。'
 };
+const DECK_SORT_LABELS={
+  available:'交代候補を優先',default:'編成中を優先',
+  costLow:'マナが少ない順',costHigh:'マナが多い順',
+  rarityHigh:'レア度が高い順',rarityLow:'レア度が低い順',
+  levelHigh:'レベルが高い順',name:'名前順'
+};
+const DECK_KIND_LABELS={'':'すべて',unit:'使い魔',spell:'スペル',building:'タワー'};
 function tabDeck(el){
   const deck=selectedDeck();
   let slots=[...(deck.draft||deck.cards)];
@@ -5332,23 +5339,33 @@ function tabDeck(el){
         <button id="catalogColumns" type="button" aria-controls="deckBrowse"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z"/></svg><span></span></button>
         <button type="button" id="filterCards" aria-haspopup="dialog">絞り込み</button>
         <label class="ownedToggle" id="ownedLabel"><input id="ownedCards" type="checkbox">所持のみ</label>
-        <select id="cardSort" aria-label="並べ替え">
-          <option value="available">交代候補を優先</option>
-          <option value="default">編成中を優先</option>
-          <option value="costLow">マナが少ない順</option>
-          <option value="costHigh">マナが多い順</option>
-          <option value="rarityHigh">レア度が高い順</option>
-          <option value="rarityLow">レア度が低い順</option>
-          <option value="levelHigh">レベルが高い順</option>
-          <option value="name">名前順</option>
-        </select>
+        <button type="button" id="cardSort" aria-label="並べ替え" aria-haspopup="dialog" aria-controls="deckSortSheet" aria-expanded="false">
+          <span></span><svg viewBox="0 0 20 18" aria-hidden="true" fill="currentColor"><path d="M1 2h18v2H1zm0 6h13v2H1zm0 6h8v2H1z"/></svg>
+        </button>
       </div>
       <div id="appliedFilters" hidden><span></span><button id="resetQuick" type="button">解除</button></div>
+      <dialog id="deckSortSheet" class="courtSheet" aria-labelledby="deckSortTitle">
+        <header>
+          <h2 id="deckSortTitle">駒の並べ替え</h2>
+          <form method="dialog"><button aria-label="閉じる" class="closeSort" type="submit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button></form>
+        </header>
+        <div class="sheetScroll sortChoices">
+          ${Object.entries(DECK_SORT_LABELS).map(([key,label])=>`<button type="button" data-sort="${key}">
+            <span class="sortSeal" aria-hidden="true"></span><span>${label}</span>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>`).join('')}
+        </div>
+      </dialog>
       <dialog class="courtSheet" id="catalogFilter" aria-labelledby="filterTitle">
         <header><h2 id="filterTitle">駒を絞り込む</h2><form method="dialog"><button class="softKey">閉じる</button></form></header>
         <form id="filterFields" class="sheetScroll">
           <label>名前・効果・技名<input id="cardSearch" type="search" placeholder="例：回復、弓兵"></label>
-          <label>種類<select id="cardFilter"><option value="">すべて</option><option value="unit">使い魔</option><option value="spell">スペル</option><option value="building">タワー</option></select></label>
+          <input type="hidden" id="cardFilter">
+          <fieldset class="kindPick"><legend>種類</legend>
+            ${Object.entries(DECK_KIND_LABELS).map(([k,label])=>`<button type="button" data-choice="cardFilter" value="${k}">${label}</button>`).join('')}
+          </fieldset>
           <label hidden>役割<select id="roleFilter"><option value="">すべて</option>${Object.entries(CARD_ROLES).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select></label>
           <label hidden>必要マナ<select id="costFilter"><option value="">すべて</option>${Array.from(new Set(DECK_KEYS.map(k=>CARDS[k].cost))).sort((a,b)=>a-b).map(n=>`<option value="${n}">マナ ${n}</option>`).join('')}</select></label>
           <fieldset class="stonePick"><legend>必要マナ</legend>${Array.from(new Set(DECK_KEYS.map(k=>CARDS[k].cost))).sort((a,b)=>a-b).map(n=>`<button type="button" data-choice="costFilter" value="${n}">${n}</button>`).join('')}</fieldset>
@@ -5422,7 +5439,7 @@ function tabDeck(el){
       if(card.lord)lordTotal++;
     }
     if(preview)return total;
-    const tags=[term?'「'+term+'」':'',type?$('cardFilter').selectedOptions[0].textContent:'',role?CARD_ROLES[role].label:'',cost?'マナ '+cost:''].filter(Boolean);
+    const tags=[term?'「'+term+'」':'',type?DECK_KIND_LABELS[type]:'',role?CARD_ROLES[role].label:'',cost?'マナ '+cost:''].filter(Boolean);
     $('appliedFilters').hidden=!tags.length;
     $('appliedFilters').firstElementChild.textContent=tags.join(' ・ ');
     $('filterCards').classList.toggle('filtered',!!(search.trim()||type||role||cost));
@@ -5483,11 +5500,53 @@ function tabDeck(el){
   $('clearSearch').onclick=()=>showFilters({});
   $('resetQuick').onclick=$('resetSearch').onclick=()=>{showFilters({});applyFilters();};
   $('ownedCards').checked=browseFilters.owned;
-  $('cardSort').value=browseFilters.sort;
-  $('cardSort').onchange=()=>{
-    browseFilters.sort=$('cardSort').value;
+  const sortTrigger=$('cardSort'),sortSheet=$('deckSortSheet');
+  const choices=[...sortSheet.querySelectorAll('[data-sort]')];
+  function syncSort(){
+    const key=browseFilters.sort;
+    sortTrigger.value=key;
+    sortTrigger.querySelector('span').textContent=DECK_SORT_LABELS[key];
+    sortTrigger.setAttribute('aria-label','並べ替え、'+DECK_SORT_LABELS[key]);
+    for(const btn of choices){
+      const current=btn.dataset.sort===key;
+      btn.setAttribute('aria-pressed',String(current));
+      btn.autofocus=current;
+    }
+  }
+  syncSort();
+  sortTrigger.onclick=()=>{
+    sortSheet.showModal();
+    sortTrigger.setAttribute('aria-expanded','true');
+  };
+  sortTrigger.onchange=()=>{
+    if(!Object.hasOwn(DECK_SORT_LABELS,sortTrigger.value)||browseFilters.sort===sortTrigger.value)return;
+    browseFilters.sort=sortTrigger.value;
+    syncSort();
     sortDeck();
     $('deckBrowse').scrollTop=0;
+  };
+  for(const btn of choices)btn.onclick=()=>{
+    sortTrigger.value=btn.dataset.sort;
+    sortTrigger.dispatchEvent(new Event('change',{bubbles:true}));
+    sortSheet.close();
+  };
+  sortSheet.onclose=()=>{
+    if(sortSheet.open)return;
+    sortTrigger.setAttribute('aria-expanded','false');
+    if(sortTrigger.isConnected)sortTrigger.focus({preventScroll:true});
+  };
+  sortSheet.onclick=e=>{
+    if(e.target!==sortSheet)return;
+    const r=sortSheet.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sortSheet.close();
+  };
+  sortSheet.onkeydown=e=>{
+    const index=choices.indexOf(e.target);
+    if(index<0)return;
+    const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[e.key];
+    if(!step)return;
+    e.preventDefault();
+    choices[index+step]?.focus();
   };
   $('ownedCards').onchange=()=>{
     browseFilters.owned=$('ownedCards').checked;

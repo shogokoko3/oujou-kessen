@@ -16,10 +16,10 @@ const source=section('const K_SCALE=','const cv=document')+
  section('function avgLevel(','function randomLord(')+
  section('function grantRewards(','function resultScore(')+
  section('function rollSummonTier(','const browseFilters=')+
- section('const SUMMON_FOCUS_RATE=','const SUMMON_EFFECTS=');
-function open(profile,wave=0){
+ section('const SUMMON_FOCUS_WEIGHT=','const SUMMON_EFFECTS=');
+function open(profile,wave=0,random=Math.random){
  const localStorage={getItem:()=>JSON.stringify(profile)};
- return runInNewContext(source.replace(/const RELEASE_WAVE=\d+;/, 'const RELEASE_WAVE='+wave+';')+'\n({P,CARDS,DECK_KEYS,ALL_KEYS,RELEASE_GROUPS,DEFAULT_DECK,LORDS,loadDeckSets,canField,readyForBattle,mkSide,opponentDeck,SUMMON_GATES,pull,grantRewards})',{localStorage},{timeout:1000});
+ return runInNewContext(source.replace(/const RELEASE_WAVE=\d+;/, 'const RELEASE_WAVE='+wave+';')+'\n({P,CARDS,DECK_KEYS,ALL_KEYS,RELEASE_GROUPS,DEFAULT_DECK,LORDS,loadDeckSets,canField,readyForBattle,mkSide,opponentDeck,SUMMON_GATES,pull,grantRewards,summonChance})',{localStorage,Math:Object.assign(Object.create(Math),{random})},{timeout:1000});
 }
 const fresh=open();
 const initial=fresh.P;
@@ -89,7 +89,34 @@ for(let wave=0;wave<=6;wave++){
      assert.ok(enemy.every(k=>g.canField(k,lord)));
    }
  }
+ // Verify that the UI and real tickets agree, including future public releases.
+ const spotlights=g.SUMMON_GATES.flatMap(gate=>[...gate.focus]).sort();
+ assert.equal(spotlights.join(),[...keys].sort().join(),'Every piece has exactly one spotlight');
  for(const gate of g.SUMMON_GATES){
+   assert.equal(Object.values(gate.rates).reduce((total,value)=>total+value,0),100);
+   assert.equal(gate.rates.LE,16);
+   assert.equal(gate.examples.length,4);
+   assert.equal(new Set(gate.examples.map(k=>g.CARDS[k].rarity)).size,4);
+   for(const guaranteed of [false,true]){
+     let sum=0;
+     for(const [tier,pool] of Object.entries(gate.pools)){
+       const tierPercent=guaranteed?(tier==='LE'?100:0):gate.rates[tier];
+       const candidates=keys.filter(k=>g.CARDS[k].rarity===tier);
+       assert.ok(pool.tickets.every(k=>candidates.includes(k)));
+       for(const k of candidates){
+         const count=pool.tickets.filter(ticket=>ticket===k).length;
+         assert.equal(count,!gate.focus.has(k)?1:g.CARDS[k].lord?2:3);
+         const displayed=g.summonChance(gate,k,guaranteed);
+         assert.ok(Math.abs(displayed-tierPercent*count/pool.tickets.length)<1e-10);
+         sum+=displayed;
+       }
+     }
+     assert.ok(Math.abs(sum-100)<1e-9);
+     assert.ok(deferred.slice(wave*7).every(k=>g.summonChance(gate,k,guaranteed)===0));
+   }
+   g.P.pity=49;
+   assert.equal(g.CARDS[g.pull(1,gate)[0].k].rarity,'LE');
+   assert.equal(g.P.pity,0);
    assert.ok(gate.examples.every(k=>gate.focus.has(k)&&keys.includes(k)));
    const pools=Object.values(gate.pools);
    assert.ok(pools.every(p=>p.featured.length&&p.other.length));
@@ -109,4 +136,34 @@ for(const k of deferred){
 }
 assert.equal(fresh.mkSide(null,['rider'],{}).hand.length,1);
 assert.equal(fresh.mkSide(null,[],{}).hand.length,0);
+
+// Use a fixed generator inside the isolated game. Keep the app's RNG untouched.
+if(process.argv.includes('--sample')){
+ let seed=581713;
+ const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+ const sample=open(undefined,0,random),N=100000;
+ for(const gate of sample.SUMMON_GATES){
+   const count={BR:0,SR:0,GR:0,LE:0},seen={},p=sample.P;
+   p.pity=0;
+   let forced=0;
+   for(let i=0;i<N;i+=10){
+     let missed=p.pity;
+     for(const {k} of sample.pull(10,gate)){
+       const r=sample.CARDS[k].rarity;
+       if(missed===49){assert.equal(r,'LE');forced++;}
+       else{count[r]++;seen[k]=(seen[k]||0)+1;}
+       missed=r==='LE'?0:missed+1;
+     }
+     assert.equal(p.pity,missed);
+   }
+   const trials=N-forced;
+   for(const [r,n] of Object.entries(count))assert.ok(Math.abs(100*n/trials-gate.rates[r])<.65,r);
+   assert.equal(Object.keys(seen).length,62);
+   for(const k of sample.DECK_KEYS){
+     const rate=sample.summonChance(gate,k,false)/100;
+     assert.ok(Math.abs(seen[k]-rate*trials)<6*Math.sqrt(rate*(1-rate)*trials),k);
+   }
+   console.log(gate.name,{count,forced,seen:Object.keys(seen).length});
+ }
+}
 console.log('PASS: 7 release states, 104 pieces x 4 lords, old decks and saved levels, AI, rewards, gates, practice.');

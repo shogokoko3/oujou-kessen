@@ -368,3 +368,84 @@
   #app #summonSummary #pullCards .summonResultPortrait{height:clamp(46px,8.9dvh,68px)}
   #app #summonSummary #pullOut .summonResultCard .canGrow{font-size:11px}
 }
+
+/* Keep the collector's piece, pedestal and caption on the same axis. */
+#app #overlay #tabBody .gateShowcase #gatePoster[data-sanctum]{
+  --caption:clamp(43px,6.2dvh,64px);
+  container-type:size;
+  background:linear-gradient(0deg,#030c20f5,#061326c4 13%,transparent 38%),
+    radial-gradient(ellipse at 50% 41%,transparent 28%,#060c2447 100%),
+    url(sanctums.webp) var(--pan,0%) 46%/300% 195% no-repeat
+}
+#app #overlay #tabBody #gatePoster .gateHalo{
+  background:radial-gradient(ellipse closest-side at 50% 45%,color-mix(in srgb,var(--accent,#ffdd99) 45%,transparent),transparent 99%);
+  transform:none;opacity:.9;width:auto;height:auto
+}
+#app #overlay #tabBody .gateShowcase #gatePoster #gateChampion{
+  inset:2% 0 auto;margin-inline:auto;height:calc(98% - var(--caption));
+  width:76%;width:min(80%,calc(102cqh - var(--caption)));border-radius:0
+}
+#app #overlay #tabBody #gatePoster>div:not(.gateHalo){
+  inset:0;align-items:center;justify-content:flex-end;pointer-events:none;gap:0;
+  padding:0 0 clamp(4px,.74dvh,10px);margin:0;text-align:center;width:100%;max-width:none
+}
+#app #overlay #tabBody .gateShowcase #gatePoster #summonTitle{
+  display:flex;align-items:center;justify-content:center;gap:.5em;
+  font:700 clamp(19px,2.8dvh,31px)/1.16 var(--serif);padding:0;margin:0;
+  letter-spacing:.08em;text-indent:.08em;color:#fff7db;background:none;
+  text-shadow:0 2px 3px #020518,0 0 9px #020518
+}
+#app #overlay #tabBody #gatePoster #summonTitle::before,
+#app #overlay #tabBody #gatePoster #summonTitle::after{
+  content:"";position:static;display:block;width:clamp(27px,10vw,70px);height:5px;
+  background:linear-gradient(90deg,transparent,#f8d891);
+  clip-path:polygon(0 40%,87% 40%,93% 0,100% 50%,93% 100%,87% 60%,0 60%)
+}
+#app #overlay #tabBody #gatePoster #summonTitle::after{transform:rotate(180deg)}
+#app #overlay #tabBody #gatePoster #gateTheme{
+  color:#ffe2a0;font:700 clamp(10px,1.36dvh,14px)/1.15 system-ui;letter-spacing:.2em;text-indent:.2em
+}
+#app #overlay #tabBody .gateShowcase #gatePoster :is(#summonSound,#gateLead){
+  position:absolute;inset:8px auto auto 2.6%;min-height:38px;padding:0 10px;pointer-events:auto;
+  background:linear-gradient(#10223cd9,#060d21df);border:1px solid #ffe3a585;
+  color:#fff0c8;font:600 clamp(11px,3vw,14px)/1.2 system-ui;box-shadow:0 2px 7px #02091c55
+}
+#app #overlay #tabBody .gateShowcase #gatePoster #gateLead{left:auto;right:2.6%}
+#app #overlay #tabBody .gateShowcase #gateOdds{
+  display:flex;align-items:center;justify-content:space-evenly;gap:3px;
+  font:600 clamp(11px,3.16vw,14px)/1.42 system-ui;font-variant-numeric:tabular-nums;color:#c5d4e7
+}
+#app #overlay #tabBody .gateShowcase #gateOdds b{color:#fff8e6}
+#app #overlay #tabBody .gateShowcase #summonGatePreviews .miniature{margin-inline:auto}
+@media(max-height:690px){
+  #app #overlay #tabBody .gateShowcase #gatePoster[data-sanctum]{--caption:39px}
+  #app #overlay #tabBody .gateShowcase #gatePoster :is(#summonSound,#gateLead){top:5px;padding:0 7px}
+}
+#app #summonSummary[data-count="10"] #summonSummaryBody #pullOut .summonResultHead{
+  padding:0;min-height:120px;
+  background:linear-gradient(#030c21a8,transparent 36%,transparent 62%,#030b20ee),
+    url(sanctums.webp) var(--pan) 43%/300% 200% no-repeat
+}
+#app #summonSummary[data-count="10"] #pullOut #summonResultArt{
+  inset:4% 0 auto;width:100%;height:calc(96% - 31px);
+  display:flex;align-items:center;justify-content:center
+}
+#app #summonSummary[data-count="10"] #pullOut #summonResultArt .miniature{
+  position:relative;inset:auto;aspect-ratio:1/1;width:auto;max-width:62%;height:100%
+}
+#app #summonSummary[data-count="10"] #pullOut :is(#summonResultGate,#pullResultTitle){
+  position:absolute;inset:8px auto auto 3%;width:auto;max-width:32%;font-size:clamp(14px,4.25vw,24px)
+}
+#app #summonSummary[data-count="10"] #pullOut #summonResultGate{
+  left:auto;right:3%;text-align:right;font-size:clamp(11px,2.95vw,14px);max-width:30%;text-wrap:balance
+}
+#app #summonSummary[data-count="10"] #pullOut #summonResultLead{
+  display:flex;justify-content:center;align-items:center;gap:8px;text-align:center;
+  position:absolute;bottom:0;width:100%;height:31px;font-size:clamp(15px,4vw,20px)
+}
+@media(max-height:620px){
+  #app #summonSummary[data-count="10"] #summonSummaryBody #pullOut .summonResultHead{
+    height:clamp(98px,19dvh,115px);min-height:0
+  }
+  #app #summonSummary[data-count="10"] #summonSummaryBody #pullOut{gap:3px}
+}

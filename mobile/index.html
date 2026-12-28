@@ -553,7 +553,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <link rel="stylesheet" href="royal/pieces.css?v=131">
 <link rel="stylesheet" href="royal/atelier.css?v=133">
 <link rel="stylesheet" href="royal/collection.css?v=142">
-<link rel="stylesheet" href="royal/sanctum.css?v=139">
+<link rel="stylesheet" href="royal/sanctum.css?v=144">
 <script src="royal/pieces.js?v=136"></script>
 <script src="royal/field-figures.js?v=133"></script>
 </head>
@@ -841,7 +841,6 @@ const LORDS={
 };
 /* ---------- ガチャと育成の設定 ---------- */
 const RARITIES=['BR','SR','GR','LE'];
-const RATE={LE:0.12,GR:0.20,SR:0.30,BR:0.38};         // 1回1枚・LE 12%
 // 各最終レア度の出現枠のうち、下位の封印から昇格して出現する割合。
 const SUMMON_PROMOTIONS={SR:{from:'BR',share:.15},GR:{from:'SR',share:.38},LE:{from:'GR',share:.60}};
 const DUP_SOUL={BR:30,SR:60,GR:200,LE:500};             // 重なったときのソウル
@@ -4937,11 +4936,11 @@ $('lordBtn').onclick=()=>{
 };
 
 /* ---------- ガチャ ---------- */
-function rollSummonTier(){
+function rollSummonTier(gate){
   if(P.pity+1>=PITY)return {rarity:'LE',promotionFrom:'GR'};
   let roll=Math.random();
   for(let index=RARITIES.length-1;index>=0;index--){
-    const rarity=RARITIES[index],rate=RATE[rarity];
+    const rarity=RARITIES[index],rate=summonTierRate(gate,rarity,false)/100;
     if(roll<rate){
       const promotion=SUMMON_PROMOTIONS[rarity];
       return {rarity,promotionFrom:promotion&&roll<rate*promotion.share?promotion.from:null};
@@ -4953,11 +4952,10 @@ function rollSummonTier(){
 function pull(n,gate){
   const out=[];
   for(let i=0;i<n;i++){
-    const {rarity:rar,promotionFrom}=rollSummonTier();
+    const {rarity:rar,promotionFrom}=rollSummonTier(gate);
     P.pulls++;P.pity=rar==='LE'?0:P.pity+1;
-    const {featured,other}=gate.pools[rar];
-    const pool=featured.length&&(other.length===0||Math.random()<SUMMON_FOCUS_RATE)?featured:other;
-    const k=pool[Math.floor(Math.random()*pool.length)];
+    const {tickets}=gate.pools[rar];
+    const k=tickets[Math.floor(Math.random()*tickets.length)];
     if(P.cards[k]){P.cards[k].souls+=DUP_SOUL[rar];out.push({k,promotionFrom,isNew:false,souls:DUP_SOUL[rar]});}
     else{P.cards[k]={lv:INIT_LV[rar],souls:0};out.push({k,promotionFrom,isNew:true});}
   }
@@ -5756,25 +5754,55 @@ function tabDeck(el){
 }
 const SUMMON_CHARGE_TIME=2250,SUMMON_TRAVEL_TIME=1120,SUMMON_STRIKE_TIME=2360;
 const SUMMON_GATE_TIME=4850;
-const SUMMON_FOCUS_RATE=.60;
+// Every released piece has one spotlight. Each ticket is equally likely;
+// the draw and the displayed per-piece odds share the same ticket counts.
+const SUMMON_FOCUS_WEIGHT=3, SUMMON_LORD_WEIGHT=2;
 const SUMMON_GATES=[
   {id:'royal',name:'王城の門',theme:'兵団・守備',hall:'summon-vault.webp',door:'summon-bronze-doors.webp',
-    examples:['flagmaiden','ironwall','cannon'],
-    featured:['knight','ranger','archer','cannon','watch','wargoddess','wartower','rider','ironwall','shieldrider','interceptor','paladin','valkyrie','priestess','flagmaiden','commander','redtower']},
+    rates:{BR:26,SR:30,GR:28,LE:16},examples:['flagmaiden','ironwall','cannon','ranger'],
+    featured:[
+      'knight','ranger','skel3','speartower', // BR
+      'archer','cannon','watch','wargoddess', // SR
+      'rider','wartower','ironwall','twinblade','shieldrider','paladin', // GR
+      'valkyrie','priestess','moonhunter','flagmaiden','ward','harvestblade','arkprincess', // LE
+      'trident','interceptor','commander','skyvalk','lovegoddess','shadow','ninjamaster','blesstower','whiteunit','scoutunit','sleeper','heavymech','whitemech', // Future releases
+    ]},
   {id:'frost',name:'氷晶の門',theme:'氷・水・術式',hall:'summon-glacier-hall.webp',door:'summon-glacier-doors.webp',
-    examples:['snowhealer','healarrow','selkie'],
-    featured:['bomb','mermaid','mermtower','thunder','bigthunder','poison','magtower','gust','whirlwind','siren','selkie','healarrow','spiritgirl','snowhealer','seal','judgement','portal','chained','ward','kraken']},
+    rates:{BR:28,SR:26,GR:30,LE:16},examples:['snowhealer','selkie','bigthunder','mermaid'],
+    featured:[
+      'bomb','mermaid','skeltower','fairies', // BR
+      'thunder','bigthunder','magtower','gust', // SR
+      'skeletons','necro','selkie','whirlwind','healarrow','spiritgirl', // GR
+      'kraken','chained','earthgiant','snowhealer','beauty','miasma','bride', // LE
+      'mermtower','siren','songmaid','mandrake','mandratower','bonerite','sorcerer','deathmage','portal','soulchooser','chargemage','judgement','seal', // Future releases
+    ]},
   {id:'ember',name:'熾火の門',theme:'竜・魔獣・炎',hall:'summon-dragon-hall.webp',door:'summon-dragon-door.webp',
-    examples:['dragonking','firedrake','fireball'],
-    featured:['goblin','wolves','spearimp','harpy','harpies','wolftower','fireball','brute','nightwitch','dragon','firedrake','hellfire','centaur','impcall','dragonking','beamdrake','dragonrider','phoenix','demonblade','flamepillar','tigers']},
+    rates:{BR:30,SR:28,GR:26,LE:16},examples:['dragonking','firedrake','brute','fireball'],
+    featured:[
+      'goblin','fireball','spearimp','harpy', // BR
+      'golem','hextower','poison','brute', // SR
+      'dragon','impcall','firedrake','crimsonqueen','hellfire','pigpal', // GR
+      'phoenix','beamdrake','dragonking','flamepillar','underking','crimsonblade', // LE
+      'wolves','wolftower','centaur','tigers','harpies','nightwitch','dragonrider','gunner','summoner','nightqueen','demonblade','doomtower','blackunit','redmech','oneeye','redtower', // Future releases
+    ]}
 ].map(({featured,...gate})=>{
   const focus=new Set(featured.filter(key=>DECK_KEYS.includes(key)));
   const pools=Object.fromEntries(RARITIES.map(rarity=>{
     const cards=DECK_KEYS.filter(key=>CARDS[key].rarity===rarity);
-    return [rarity,{featured:cards.filter(key=>focus.has(key)),other:cards.filter(key=>!focus.has(key))}];
+    const weights=Object.fromEntries(cards.map(key=>[key,!focus.has(key)?1:
+      CARDS[key].lord?SUMMON_LORD_WEIGHT:SUMMON_FOCUS_WEIGHT]));
+    const tickets=cards.flatMap(key=>Array(weights[key]).fill(key));
+    return [rarity,{featured:cards.filter(key=>focus.has(key)),other:cards.filter(key=>!focus.has(key)),weights,tickets}];
   }));
   return {...gate,focus,pools};
 });
+function summonTierRate(gate,rarity,guaranteed){
+  return guaranteed?(rarity==='LE'?100:0):gate.rates[rarity];
+}
+function summonChance(gate,key,guaranteed){
+  const tier=CARDS[key].rarity,pool=gate.pools[tier];
+  return summonTierRate(gate,tier,guaranteed)*(pool.weights[key]||0)/pool.tickets.length;
+}
 // レア度に合わせて開封の予兆と着地までの時間を変える。
 const SUMMON_EFFECTS={
   BR:{label:'ブロンズ',turn:670,impact:355,glow:950},
@@ -5873,7 +5901,6 @@ function tabGacha(el){
     <span class="revealGateHousing"></span>
     ${engraving}
   </div>`;
-  const focusPercent=Math.round(SUMMON_FOCUS_RATE*100);
   let selected=SUMMON_GATES.find(gate=>gate.id===P.summonGate)??SUMMON_GATES[0];
   el.innerHTML=`<div class="gateShowcase">
     <div class="gateRow" role="group" aria-label="召喚門を選ぶ">
@@ -5892,7 +5919,7 @@ function tabGacha(el){
     <section class="focusGallery" aria-labelledby="summonPreviewTitle">
       <header><h2 id="summonPreviewTitle">注目駒<small id="focusCount"></small></h2><button type="button" class="softKey" id="poolLink" aria-haspopup="dialog">出現駒・確率</button></header>
       <div id="summonGatePreviews"></div>
-      <p>各レア度の抽選で<b>注目駒の合計が ${focusPercent}%</b></p>
+      <p id="gateOdds" aria-live="polite"></p>
     </section>
   </div>
   <dialog class="courtSheet" id="rateSheet" aria-labelledby="rateHeading">
@@ -5990,25 +6017,28 @@ function tabGacha(el){
   let rateMode='normal',tier='LE';
   function renderPool(){
     const pity=rateMode==='pity';
-    const chance=r=>pity?Number(r==='LE'):RATE[r];
+    const chance=r=>summonTierRate(selected,r,pity);
     const sheet=$('rateSheet');
     for(const b of sheet.querySelectorAll('[data-rate-mode]'))b.setAttribute('aria-pressed',String(b.dataset.rateMode===rateMode));
     for(const b of sheet.querySelectorAll('[data-tier]')){
       b.setAttribute('aria-pressed',String(b.dataset.tier===tier));
-      b.querySelector('b').textContent=Math.round(100*chance(b.dataset.tier))+'%';
+      b.querySelector('b').textContent=chance(b.dataset.tier)+'%';
     }
-    setText('rateHelp',`全門共通で${PITY-1}回連続でレジェンドが出なければ次の召喚で必ず出現。表示は1回あたりの確率（概算）です。`);
-    const {featured,other}=selected.pools[tier];
-    const focus=featured.length?(other.length?SUMMON_FOCUS_RATE:1):0;
-    const group=(title,keys,weight)=>keys.length?`<h4>${title} ${keys.length}種 <small>${tier}内の ${Math.round(100*weight)}%</small></h4>
+    setText('rateHelp',`全門共通で${PITY-1}回連続でLEが出なければ次回はLE確定。同レアの通常枠に対し、注目駒は${SUMMON_FOCUS_WEIGHT}倍、注目のロード専用駒は${SUMMON_LORD_WEIGHT}倍。各駒の表示は1回あたりの概算です。`);
+    const {featured,other,weights,tickets}=selected.pools[tier];
+    const group=(title,keys)=>{
+      if(!keys.length)return '';
+      const percent=100*keys.reduce((sum,key)=>sum+weights[key],0)/tickets.length;
+      return `<h4>${title} ${keys.length}種 <small>${tier}内の ${+percent.toFixed(1)}%</small></h4>
       <div class="poolGrid">${keys.map(key=>`<button type="button" data-pool-card="${key}">
         ${figurine(CARDS[key])}
-        <span>${CARDS[key].name}<small class="${P.cards[key]?'already':'missing'}">${P.cards[key]?'所持':'未入手'}</small></span>
-        <strong>${chance(tier)?(100*chance(tier)*weight/keys.length).toFixed(2):'0'}%</strong>
-      </button>`).join('')}</div>`:'';
+        <span>${CARDS[key].name}<small class="${P.cards[key]?'already':'missing'}">${CARDS[key].lord?LORDS[CARDS[key].lord].name+' 専用 · ':''}${P.cards[key]?'所持':'未入手'}</small></span>
+        <strong>${summonChance(selected,key,pity).toFixed(2)}%</strong>
+      </button>`).join('')}</div>`;
+    };
     $('summonPool').innerHTML=`<section class="summonPoolTier">
-      <h3 class="r-${tier}">${SUMMON_EFFECTS[tier].label} <b>${Math.round(100*chance(tier))}%</b></h3>
-      ${chance(tier)?group('注目',featured,focus)+group('その他',other,1-focus):'<p>確定時はレジェンドだけが出現します。</p>'}
+      <h3 class="r-${tier}">${SUMMON_EFFECTS[tier].label} <b>${chance(tier)}%</b></h3>
+      ${chance(tier)?group('注目',featured)+group('その他',other):'<p>確定時はレジェンドだけが出現します。</p>'}
     </section>`;
     sheet.querySelector('.sheetScroll').scrollTop=0;
   }
@@ -6029,7 +6059,8 @@ function tabGacha(el){
     const key=selected.examples[0],lead=CARDS[key];
     setText('summonTitle',lead.name);
     setText('gateTheme',SUMMON_EFFECTS[lead.rarity].label);
-    setText('focusCount','全'+selected.focus.size+'種の一部');
+    setText('focusCount','全'+selected.focus.size+'種');
+    updateGateOdds();
     $('gateLead').onclick=()=>showCardDetails(key);
     setText('rateHeading',selected.name+'の提供割合');
     const stage=$('gatePoster');
@@ -6044,7 +6075,7 @@ function tabGacha(el){
     stage.getAnimations().forEach(a=>a.cancel());
     if(!reducedEffects)stage.animate([{opacity:.55},{opacity:1}],{duration:330});
 
-    $('summonGatePreviews').innerHTML=[...selected.examples.slice(1),{royal:'paladin',frost:'mermaid',ember:'hellfire'}[selected.id]].map(key=>{
+    $('summonGatePreviews').innerHTML=selected.examples.slice(1).map(key=>{
       const card=CARDS[key];
       return `<button type="button" data-summon-preview="${key}">${figurine(card)}<span class="r-${card.rarity}">${card.rarity}</span><b>${card.name}</b></button>`;
     }).join('');
@@ -6061,7 +6092,15 @@ function tabGacha(el){
     const card=event.target.closest('[data-summon-preview]');
     if(card)showCardDetails(card.dataset.summonPreview);
   };
+  function updateGateOdds(){
+    if(P.pity+1>=PITY){
+      $('gateOdds').innerHTML='<span>次の1回は</span><span class="r-LE">レジェンド確定 <b>100%</b></span>';
+      return;
+    }
+    $('gateOdds').innerHTML='<span>通常</span>'+RARITIES.map(r=>`<span class="r-${r}">${r} <b>${selected.rates[r]}%</b></span>`).join('');
+  }
   function renderSummon(){
+    updateGateOdds();
     setText('summonPity',`あと ${PITY-P.pity} 回`);
     refreshGrowBadge();
     $('summonProgress').value=P.pity;

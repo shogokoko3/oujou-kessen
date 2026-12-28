@@ -44,23 +44,35 @@ function chooseCommander(onApply,slots=selectedDeck().cards){
   function inspect(key){
     preview=key;
     const lord=LORDS[key],card=CARDS[lord.card];
+    const removed=[...deck.cards,...slots].find(k=>k&&!canField(k,key));
     dialog.dataset.lord=key;
     for(const choice of choices)choice.setAttribute('aria-pressed',String(choice.dataset.deckLord===key));
-    $('commanderInfo').innerHTML=`<section class="commanderView" style="--portrait-art:url('${new URL(`royal/hero-${key}.webp?v=2`,document.baseURI).href}')"><h3>${lord.name}</h3><span>ロードを変えても駒はそのまま</span></section>
+    $('commanderInfo').innerHTML=`<section class="commanderView" style="--portrait-art:url('${new URL(`royal/hero-${key}.webp?v=2`,document.baseURI).href}')"><h3>${lord.name}</h3><span>${removed?'変更すると「'+CARDS[removed].name+'」が外れます':'専用駒を入れずに編成できます'}</span></section>
       <div class="spellRead"><h3>${lord.spell} <small>マナ ${lord.cost}</small></h3><p>${key==='frost'?'敵・砦・本陣を4秒間凍結':lord.desc.split('。')[0]}。</p></div>
-      <button class="uniqueCard" id="viewUnique" type="button">${figurine(card)}<span>おすすめ駒${slots.includes(lord.card)?' ・ 編成中':''}<b>${card.name}　マナ ${card.cost}</b></span><span>詳細を見る</span></button>
+      <button class="uniqueCard" id="viewUnique" type="button">${figurine(card)}<span>専用駒（任意）${slots.includes(lord.card)?' ・ 編成中':''}<b>${card.name}　マナ ${card.cost}</b></span><span>詳細を見る</span></button>
       <p class="planText">${({inspire:'前衛で攻め、対空で支援',frost:'凍結に範囲攻撃を重ねる',guard:'盾役を守り、後衛で迎撃',tide:'水流で距離を取り遠隔攻撃'})[key]}</p>`;
     $('viewUnique').onclick=()=>showCardDetails(lord.card);
     $('useLord').disabled=key===deck.lord;
-    $('useLord').textContent=key===deck.lord?'使用中　ほかのロードを選んで比較':lord.name+'に変更';
+    $('useLord').textContent=key===deck.lord?'使用中　ほかのロードを選んで比較':removed?'変更して空き枠を選ぶ':lord.name+'に変更';
   }
   for(const choice of choices)choice.onclick=()=>inspect(choice.dataset.deckLord);
   $('useLord').onclick=()=>{
     const change=deck.lord!==preview;
-    if(change){deck.lord=preview;save();}
+    if(change){
+      deck.lord=preview;
+      deck.cards=legalSlots(deck.cards,preview);
+      if(deck.draft){
+        deck.draft=legalSlots(deck.draft,preview);
+        if(!deck.draft.some(Boolean))delete deck.draft;
+      }
+      save();
+    }
     dialog.close();
     dialog.remove();
-    if(change)onApply();
+    if(change){
+      if(!readyForBattle(deck)||deck.draft?.includes(null))showMenu('deck');
+      else onApply();
+    }
   };
   dialog.onclose=()=>dialog.remove();
   inspect(deck.lord);
@@ -68,8 +80,8 @@ function chooseCommander(onApply,slots=selectedDeck().cards){
 }
 
 function tabHome(el){
-  const deck=selectedDeck(),lord=LORDS[deck.lord],lineup=deck.cards;
-  const average=(lineup.reduce((sum,key)=>sum+CARDS[key].cost,0)/lineup.length).toFixed(1);
+  const deck=selectedDeck(),lord=LORDS[deck.lord],lineup=deck.cards.filter(Boolean);
+  const average=(lineup.reduce((sum,key)=>sum+CARDS[key].cost,0)/Math.max(1,lineup.length)).toFixed(1);
   el.innerHTML=`<div class="sunCourt">
     <section class="balcony" aria-label="編成中の駒">
       <div class="blossoms" aria-hidden="true">${Array.from({length:8},(_,i)=>'<i style="--p:'+i+'"></i>').join('')}</div>
@@ -84,13 +96,20 @@ function tabHome(el){
        <span><b>${lord.name}</b><small>${cardMetrics(lord.cost)}${lord.spell}</small></span>
        <em>ロード変更</em>
       </button>
-      <div class="homePlans">${deckSetPicker()}<button type="button" class="refit" data-tab="deck">編成 <small>平均マナ ${average}</small></button></div>
+      <div class="homePlans">${deckSetPicker()}<button type="button" class="refit" data-tab="deck">編成 <small>${lineup.length<DECK_SIZE?'あと'+(DECK_SIZE-lineup.length)+'枠':'平均マナ '+average}</small></button></div>
       <button class="sortie" data-tab="battle" type="button"><strong>対戦準備</strong><small>${P.mode==='tourn'?'大会戦':'通常戦'}　AI・${AI_LEVELS[aiLevel()].label}</small></button>
     </section>
   </div>`;
   $('homeLord').onclick=()=>chooseCommander(()=>showMenu('home'));
   bindDeckSetPicker('home');
   const stand=el.querySelector('.dais'),lights=el.querySelector('.cabinetLights');
+  if(!lineup.length){
+    for(const b of el.querySelectorAll('.turnStand'))b.hidden=true;
+    stand.removeAttribute('aria-haspopup');
+    stand.innerHTML='<span class="standLabel">駒を選んで編成</span>';
+    stand.onclick=()=>showMenu('deck');
+    return;
+  }
   let n=0;
   function exhibit(delta){
     n=(n+lineup.length+delta)%lineup.length;

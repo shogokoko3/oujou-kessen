@@ -552,7 +552,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <script src="royal/heraldry.js?v=122"></script>
 <link rel="stylesheet" href="royal/pieces.css?v=131">
 <link rel="stylesheet" href="royal/atelier.css?v=133">
-<link rel="stylesheet" href="royal/collection.css?v=140">
+<link rel="stylesheet" href="royal/collection.css?v=142">
 <link rel="stylesheet" href="royal/sanctum.css?v=139">
 <script src="royal/pieces.js?v=136"></script>
 <script src="royal/field-figures.js?v=133"></script>
@@ -719,10 +719,10 @@ const CARDS={
   skeletons:{name:'骸骨兵団',rarity:'GR',cost:3,type:'unit',count:16,desc:'16体の骸骨が出る大軍勢。1体ずつはとても弱い。',stats:{hp:34,dmg:34,range:16,atk:1.0,speed:70,r:6}},
   valkyrie:{name:'戦乙女',rarity:'LE',cost:3,type:'unit',count:1,desc:'周りの敵をまとめて斬る近接兵。軍勢に強い。',stats:{hp:564,dmg:132,range:24,atk:1.5,speed:70,r:13,splash:50}},
   phoenix:{name:'不死鳥',rarity:'LE',cost:5,type:'unit',count:1,desc:'空を飛ぶ。倒されても3秒後に一度だけよみがえる。',stats:{hp:356,dmg:94,range:106,atk:1.5,speed:50,r:14,air:true,hitsAir:true,proj:true,revive:true}},
-  rider:{name:'疾風騎兵',rarity:'GR',cost:4,type:'unit',count:1,desc:'建物だけを狙う、とても速い兵。川でも減速しない。',stats:{hp:834,dmg:141,range:22,atk:1.6,speed:85,r:14,noRiverSlow:true,buildingsOnly:true}},
-  thunder:{name:'雷撃',rarity:'SR',cost:2,type:'spell',radius:50,dmg:77,stun:0.5,desc:'狭い範囲にダメージを与え、0.5秒しびれさせる。水中の敵にも当たる。',hitsWater:true},
-  kraken:{name:'大海蛇',rarity:'LE',cost:6,type:'unit',count:1,desc:'とても速い水中タイプ。攻撃は強いが体力は低め。空は攻撃できない。',stats:{hp:414,dmg:339,range:22,atk:1.1,speed:85,r:14,water:true}},
-  watch:{name:'見張りの塔',rarity:'SR',cost:5,type:'building',desc:'素早く撃ち続ける建物。空も撃てる。40秒で崩れる。',stats:{hp:916,dmg:32,range:158,atk:0.4,r:16,hitsAir:true,proj:true,life:40}},
+  rider:{name:'疾風騎兵',rarity:'GR',cost:4,type:'unit',count:1,lord:'inspire',desc:'【鼓舞の将専用】建物だけを狙う、とても速い兵。川でも減速しない。',stats:{hp:834,dmg:141,range:22,atk:1.6,speed:85,r:14,noRiverSlow:true,buildingsOnly:true}},
+  thunder:{name:'雷撃',rarity:'SR',cost:2,type:'spell',radius:50,dmg:77,stun:0.5,lord:'frost',desc:'【氷結の将専用】狭い範囲にダメージを与え、0.5秒しびれさせる。水中の敵にも当たる。',hitsWater:true},
+  kraken:{name:'大海蛇',rarity:'LE',cost:6,type:'unit',count:1,lord:'tide',desc:'【潮流の将専用】とても速い水中タイプ。攻撃は強いが体力は低め。空は攻撃できない。',stats:{hp:414,dmg:339,range:22,atk:1.1,speed:85,r:14,water:true}},
+  watch:{name:'見張りの塔',rarity:'SR',cost:5,type:'building',lord:'guard',desc:'【守護の将専用】素早く撃ち続ける建物。空も撃てる。40秒で崩れる。',stats:{hp:916,dmg:32,range:158,atk:0.4,r:16,hitsAir:true,proj:true,life:40}},
 };
 /* ---------- 追加カード（元のゲームの残り88枚を、オリジナルの名前で再現） ----------
    数値の換算は上と同じ（体力・攻撃×0.66、射程1→22px）。「推定」は元の数値が見つからず、同じマナの近いカードから決めたもの。
@@ -855,7 +855,19 @@ const soulNeed=(k,lv)=>Math.round(DUP_SOUL[CARDS[k].rarity]*(lv-INIT_LV[CARDS[k]
 const DEFAULT_DECK=['rider','knight','archer','goblin','golem','mermaid','fireball','dragon'];
 const DECK_SIZE=DEFAULT_DECK.length;
 const STARTER=[...DEFAULT_DECK,'spearimp','thunder','watch','kraken'];
-const DECK_KEYS=Object.keys(CARDS).filter(k=>!CARDS[k].hidden);
+// The release wave is part of the build, never player progress or a timer.
+const RELEASE_WAVE=0;
+const RELEASE_GROUPS=[
+  ['wolves','wolftower','trident','centaur','interceptor','tigers','commander'],
+  ['harpies','mermtower','nightwitch','siren','skyvalk','songmaid','dragonrider'],
+  ['mandrake','mandratower','bonerite','sorcerer','gunner','summoner','lovegoddess'],
+  ['shadow','ninjamaster','deathmage','portal','nightqueen','soulchooser','demonblade'],
+  ['chargemage','doomtower','blesstower','whiteunit','scoutunit','blackunit','redmech'],
+  ['sleeper','judgement','oneeye','seal','heavymech','whitemech','redtower'],
+];
+const ALL_KEYS=Object.keys(CARDS).filter(k=>!CARDS[k].hidden);
+const deferredKeys=new Set(RELEASE_GROUPS.slice(RELEASE_WAVE).flat());
+const DECK_KEYS=ALL_KEYS.filter(key=>!deferredKeys.has(key));
 
 /* ---------- 保存データ（この端末のブラウザだけに保存） ---------- */
 const SAVE_KEY='oujou-kessen-v1';
@@ -867,31 +879,50 @@ const AI_LEVELS={
 const validDifficulty=value=>typeof value==='string'&&Object.hasOwn(AI_LEVELS,value)?value:'normal';
 const DECK_SET_COUNT=3;
 const DEFAULT_LORD=Object.keys(LORDS)[0];
+// Dedicated pieces are optional. Only their own lord may field them.
+function canField(key,lord){
+  return DECK_KEYS.includes(key)&&(!CARDS[key].lord||CARDS[key].lord===lord);
+}
+function legalSlots(keys,lord){
+  return keys.map(key=>canField(key,lord)?key:null);
+}
+function readyForBattle(deck){
+  return deck.cards.length===DECK_SIZE&&new Set(deck.cards).size===DECK_SIZE&&
+    deck.cards.every(key=>canField(key,deck.lord)&&P.cards[key]);
+}
 function loadDeckSets(profile){
-  const validKeys=keys=>Array.isArray(keys)&&new Set(keys).size===keys.length&&
-    keys.every(key=>DECK_KEYS.includes(key)&&profile.cards[key]);
+  // null is a persistent vacancy. Never replace a player's other choices.
+  function validKeys(keys){
+    if(!Array.isArray(keys))return false;
+    const filled=keys.filter(key=>key!==null);
+    return new Set(filled).size===filled.length&&
+      filled.every(key=>ALL_KEYS.includes(key)&&profile.cards[key]);
+  }
   // Before free formation the first piece was implicit. Materialize it only
   // for old saves, preserving the player's visible order, including drafts.
   function readLineup(keys,lord,draft=false){
     if(!validKeys(keys)||!keys.length)return null;
-    const limit=draft?DECK_SIZE-1:DECK_SIZE;
+    const limit=draft&&profile.deckFormat==null?DECK_SIZE-1:DECK_SIZE;
     if(keys.length>limit)return null;
-    if(profile.deckFormat!==2 && keys.length<limit && !keys.includes(LORDS[lord].card)){
+    if(profile.deckFormat==null && keys.length<limit && !keys.includes(LORDS[lord].card)){
       keys=[LORDS[lord].card,...keys];
     }
-    return draft||keys.length===DECK_SIZE?[...keys]:null;
+    if(!draft&&keys.length!==DECK_SIZE)return null;
+    const slots=legalSlots(keys,lord);
+    return draft&&(!slots.some(Boolean)||slots.filter(Boolean).length===DECK_SIZE)?null:slots;
   }
   const i=profile.activeDeck;
   profile.activeDeck=Number.isInteger(i)&&i>=0&&i<DECK_SET_COUNT?i:0;
   profile.decks=Array.from({length:DECK_SET_COUNT},(_,index)=>{
     const old=profile.decks?.[index];
     const lord=typeof old?.lord==='string'&&Object.hasOwn(LORDS,old.lord)?old.lord:DEFAULT_LORD;
-    const cards=readLineup(old?.cards,lord)||readLineup(profile.deck,lord)||[...DEFAULT_DECK];
+    const cards=readLineup(old?.cards,lord)||readLineup(profile.deck,lord)||
+      DEFAULT_DECK.map(key=>canField(key,lord)?key:'spearimp');
     const draft=readLineup(old?.draft,lord,true)||
       (index===profile.activeDeck&&readLineup(profile._draft,lord,true));
     return draft?{lord,cards,draft}:{lord,cards};
   });
-  profile.deckFormat=2;
+  profile.deckFormat=3;
   delete profile.deck;
   delete profile._draft;
   return profile;
@@ -906,7 +937,7 @@ function sanitizeProfile(d){
   if(!d||typeof d!=='object'||Array.isArray(d))return base;
   const num=(v,fallback,min=0,max=1e9)=>Number.isFinite(v)?Math.max(min,Math.min(max,Math.floor(v))):fallback;
   const cards={};
-  if(d.cards&&typeof d.cards==='object'&&!Array.isArray(d.cards))for(const k of DECK_KEYS){
+  if(d.cards&&typeof d.cards==='object'&&!Array.isArray(d.cards))for(const k of ALL_KEYS){
     const c=d.cards[k];
     const start=INIT_LV[CARDS[k].rarity];
     if(c&&typeof c==='object'&&!Array.isArray(c))cards[k]={lv:num(c.lv,start,start,MAX_LV),souls:num(c.souls,0)};
@@ -972,10 +1003,11 @@ function levelsFor(team,deck){
   }
   return lv;
 }
-function opponentDeck(){
+function opponentDeck(lord){
+  const pool=DECK_KEYS.filter(k=>canField(k,lord));
   let deck;
   for(let attempt=0;attempt<60;attempt++){
-    deck=shuffle(DECK_KEYS).slice(0,DECK_SIZE);
+    deck=shuffle(pool).slice(0,DECK_SIZE);
     const units=deck.filter(k=>CARDS[k].type==='unit').length;
     const spells=deck.filter(k=>CARDS[k].type==='spell').length;
     const antiAir=deck.filter(k=>CARDS[k].stats?.hitsAir&&!CARDS[k].stats.buildingsOnly).length;
@@ -1000,7 +1032,8 @@ function addStartingStructures(team,lv=5){
   addStruct(team,'core',200,team===0?655:45,lv);
 }
 function newGame(myLord,enemyLord=randomLord()){
-  const enemyDeck=opponentDeck();
+  if(myLord!==selectedDeck().lord||!readyForBattle(selectedDeck()))return false;
+  const enemyDeck=opponentDeck(enemyLord);
   resetBattle(myLord);
   const myDeck=selectedDeck().cards;
   G.sides[0]=mkSide(myLord,myDeck,levelsFor(0,myDeck));
@@ -1011,6 +1044,7 @@ function newGame(myLord,enemyLord=randomLord()){
   const el=sl(1);
   $('enemyLord').textContent=`${LORDS[enemyLord].name} Lv${el}`;
   renderHand();
+  return true;
 }
 
 /* ---------- 出撃範囲（相手の砦を壊すと、その側だけ前に広がる） ---------- */
@@ -2222,7 +2256,7 @@ function aiClassic(dt,T=1){
 function grantRewards(res){
   const R={win:{gold:300,gems:120,cards:3},draw:{gold:180,gems:70,cards:2},lose:{gold:100,gems:40,cards:1}}[res];
   P.gold+=R.gold;P.gems+=R.gems;
-  const valid=Object.keys(P.cards).filter(k=>CARDS[k]&&!CARDS[k].hidden);
+  const valid=DECK_KEYS.filter(k=>P.cards[k]);
   const growing=valid.filter(k=>P.cards[k].lv<MAX_LV),owned=growing.length?growing:valid,got=[];
   for(let i=0;i<R.cards;i++){
     const k=owned[Math.random()*owned.length|0];
@@ -4976,7 +5010,7 @@ function tabBattle(el){
       <button id="openGuide" type="button">遊び方</button>
     </div>
     <div class="matchRoster" id="matchRoster"></div>
-    ${selectedDeck().draft?'<p class="draftNotice">対戦には保存済みの編成を使用します。</p>':''}
+    ${selectedDeck().draft&&readyForBattle(selectedDeck())?'<p class="draftNotice">対戦には保存済みの編成を使用します。</p>':''}
   </section>
   <aside id="matchBrief" aria-label="選択中のデッキの特徴"></aside>
   <div class="battleActions">
@@ -5015,24 +5049,26 @@ function tabBattle(el){
     tide:'範囲内の敵兵を外側へ押し流し、一時的にふらつかせる。'
   };
   function updateMatchSelection(){
-    const deck=selectedDeck(),lord=LORDS[deck.lord],lineup=deck.cards;
-    const tournament=P.mode==='tourn';
+    const deck=selectedDeck(),lord=LORDS[deck.lord],lineup=deck.cards.filter(Boolean);
+    const tournament=P.mode==='tourn',missing=DECK_SIZE-lineup.length;
+    $('startMatch').querySelector('strong').textContent=missing?'あと'+missing+'枠を編成':'対戦開始';
     setText('matchSelection',`${tournament?'大会戦':'通常戦'} · ${lord.name}`);
-    setText('matchAverage',(lineup.reduce((sum,key)=>sum+CARDS[key].cost,0)/lineup.length).toFixed(1));
+    setText('matchAverage',(lineup.reduce((sum,key)=>sum+CARDS[key].cost,0)/Math.max(1,lineup.length)).toFixed(1));
     $('matchRule').textContent=tournament?'大会戦では、レア度ごとに駒のレベルが統一されます。':'通常戦では、育成した駒のレベルがそのまま反映されます。';
     const troops=lineup.map(k=>CARDS[k]);
     const air=troops.filter(c=>c.stats?.hitsAir),spells=troops.filter(c=>c.type==='spell'),siege=troops.filter(c=>c.stats?.buildingsOnly);
     const first=troops.filter(c=>c.type==='unit'&&!c.stats.air&&c.stats.range<64&&c.stats.dmg&&!c.stats.heal&&!c.stats.kamikaze).sort((a,b)=>b.stats.hp-a.stats.hp)[0];
     const cover=air.find(c=>c!==first&&c.type==='unit'&&c.stats.range>=64);
     const strategy=first&&cover?`${first.name}を先頭に、${cover.name}で空からの攻撃に備えよう。`:LORD_DECK_PLANS[deck.lord];
-    $('matchBrief').innerHTML=`<header><b>戦術</b><span>攻城 ${siege.length}　スペル ${spells.length}</span></header><div class="airCrew">対空 ${air.length}　${air.map(c=>c.name).join('・')||'対空できる駒がありません'}</div>
+    $('matchBrief').innerHTML=missing?`<header><b>あと${missing}枠を選んでください</b></header><p>現在のラインナップとロードで使える駒を選び直せます。</p>`:`<header><b>戦術</b><span>攻城 ${siege.length}　スペル ${spells.length}</span></header><div class="airCrew">対空 ${air.length}　${air.map(c=>c.name).join('・')||'対空できる駒がありません'}</div>
       <p>${strategy}</p><small>${first&&cover?first.name+'を前に、'+cover.name+'で対空援護':LORD_DECK_PLANS[deck.lord]}</small>`;
     $('matchRoster').innerHTML=`<button type="button" class="chief" id="matchChief" aria-label="${lord.name}、ロードを変更">
       <img data-commander="${deck.lord}" src="royal/hero-${deck.lord}.webp?v=2" alt="">
       <b>${lord.name}</b><small>ロード変更</small>
       <span class="spellName">${lord.spell}　マナ ${lord.cost}</span>
       <span id="matchLordEffect">${battleSpells[deck.lord]}</span>
-    </button>`+lineup.map(key=>{
+    </button>`+deck.cards.map(key=>{
+      if(!key)return '<button type="button" class="matchPortrait vacancy" data-fill-slot><span>空き枠</span></button>';
       const card=CARDS[key],level=tournament?TOURN_LV[card.rarity]:P.cards[key]?.lv;
       const role=cardRole(card);
       const body=lineupCardFace(card,level,{role,name:card.name,badge:card.stats?.buildingsOnly?'攻城':''});
@@ -5052,6 +5088,7 @@ function tabBattle(el){
   $('matchRoster').onclick=event=>{
     const card=event.target.closest('[data-match-card]');
     if(card)showCardDetails(card.dataset.matchCard);
+    else if(event.target.closest('[data-fill-slot]'))showMenu('deck');
     else if(event.target.closest('#matchChief'))chooseCommander(updateMatchSelection);
   };
   el.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>{
@@ -5084,14 +5121,16 @@ $('copyShare').onclick=async()=>{
   }
 };
 function deckEntry(key){
-  const card=CARDS[key],owned=P.cards[key],role=cardRole(card),editable=!!owned;
+  const card=CARDS[key],owned=P.cards[key],role=cardRole(card);
+  const restricted=!canField(key,selectedDeck().lord),editable=!!owned&&!restricted;
   const status=owned?'':'未入手';
+  const requirement=card.lord?LORDS[card.lord].name+'専用':'';
   const face=`<strong class="pieceName" data-length="${card.name.length}">${card.name}</strong>
-    <span class="pieceAttributes">${cardRoleBadge(role)}<small class="r-${card.rarity}">${card.rarity}</small>
+    ${restricted?'<span class="requiresLord">'+requirement+'</span>':`<span class="pieceAttributes">${cardRoleBadge(role)}<small class="r-${card.rarity}">${card.rarity}</small>
       ${editable?'<i class="plateMark" aria-hidden="true"></i>':''}
-    </span>`;
+    </span>`}`;
   return `<article class="deckEntry b-${card.rarity}" data-card-key="${key}" data-available="${!!editable}">
-    <button type="button" class="catalogCard cardDetails" data-details="${key}" aria-description="${editable?'長押しして編成枠へドラッグ':''}" aria-label="${card.name}の詳細、マナ${card.cost}、${CARD_ROLES[role].label}、${card.rarity}、${status||'Lv'+owned.lv}">
+    <button type="button" class="catalogCard cardDetails" data-details="${key}" aria-description="${editable?'長押しして編成枠へドラッグ':''}" aria-label="${card.name}の詳細、マナ${card.cost}、${CARD_ROLES[role].label}、${card.rarity}、${status||'Lv'+owned.lv}${requirement?'、'+requirement:''}">
       <span class="catalogArt">${figurine(card)}${cardMetrics(card.cost,owned?.lv)}${soulLine(key)}
         ${status?'<span class="pieceStatus">'+status+'</span>':''}</span>
       ${editable?'':'<span class="piecePlate">'+face+'</span>'}
@@ -5277,7 +5316,7 @@ function showCardDetails(key){
   related.hidden=$('relatedCardStats').hidden;
   related.onclick=()=>$('relatedCardStats').scrollIntoView({block:'start'});
   const use=$('useInDeck'),entry=$('tabBody').querySelector(`[data-k="${key}"]`);
-  use.hidden=!entry||!!$('deckSettingsDialog')?.open;
+  use.hidden=!entry||!canField(key,selectedDeck().lord)||!!$('deckSettingsDialog')?.open;
   if(!use.hidden){
     use.textContent=entry.closest('.swapCandidate')?'選択を解除':entry.closest('.equipped')?'交換元に選ぶ':entry.closest('[data-average]')?'交換する':'編成へ';
     use.onclick=()=>{$('cardDialog').close();entry.click();};
@@ -5293,7 +5332,7 @@ function compareDeckCards(a,b,sort,selected){
   let order=0;
   switch(sort){
     case 'available': {
-      const rank=k=>!P.cards[k]?2:selected.has(k)?1:0;
+      const rank=k=>!P.cards[k]?3:!canField(k,selectedDeck().lord)?2:selected.has(k)?1:0;
       order=rank(a)-rank(b)||left.cost-right.cost;break;
     }
     case 'costLow': order=left.cost-right.cost;break;
@@ -5323,7 +5362,10 @@ function tabDeck(el){
   const deck=selectedDeck();
   let slots=[...(deck.draft||deck.cards)];
   let outgoing=null,incoming=null,lastDeck=null,noticeTimer;
-  const selected=new Set(slots);
+  const selected=new Set(slots.filter(Boolean));
+  const firstEmpty=()=>slots.includes(null)?slots.indexOf(null):slots.length;
+  const canAdd=key=>!!P.cards[key]&&canField(key,deck.lord)&&!selected.has(key);
+  let fillAt=firstEmpty();
   el.innerHTML=`<section class="deckPanel" id="deckPanel" aria-label="現在の編成">
       <header class="deckPanelHead">
         <div class="deckSummary"><strong id="deckCount"></strong><span id="deckStats"></span></div>
@@ -5422,13 +5464,13 @@ function tabDeck(el){
   };
   $('foldLineup').onclick=()=>expandFormation(lineup.hidden);
   const actions=[...catalog.querySelectorAll('.catalogSelect')];
-  $('openDeckSettings').onclick=()=>chooseCommander(()=>renderDeck(),slots);
+  $('openDeckSettings').onclick=()=>chooseCommander(()=>showMenu('deck'),slots);
   function filterDeck({search,type,owned,cost,role}=browseFilters,preview=false){
     const term=search.trim().toLowerCase();
     let total=0;
     for(const entry of entries){
       const key=entry.dataset.cardKey,card=CARDS[key];
-      const hide=Boolean((outgoing&&(!P.cards[key]||selected.has(key)))||(owned&&!P.cards[key])||(type&&card.type!==type)||
+      const hide=Boolean((outgoing&&!canAdd(key))||(owned&&!P.cards[key])||(type&&card.type!==type)||
         (role&&role!==cardRole(card))||(cost&&Number(cost)!==card.cost)||
         (term&&!(card.name+card.desc+(techniqueNames[key]||'')).toLowerCase().includes(term)));
       if(!preview)entry.hidden=hide;
@@ -5552,21 +5594,23 @@ function tabDeck(el){
   });
   function renderDeck(note){
     selected.clear();
-    for(const key of slots)selected.add(key);
-    const cards=slots.map(key=>CARDS[key]);
+    for(const key of slots)if(key)selected.add(key);
+    const cards=slots.filter(Boolean).map(key=>CARDS[key]);
+    const missing=DECK_SIZE-cards.length;
     const counts={unit:0,spell:0,building:0};
     let total=0;
     for(const card of cards){total+=card.cost;counts[card.type]++;}
-    $('deckCount').textContent=`編成 ${slots.length}/${DECK_SIZE}`;
-    $('deckStats').innerHTML=`<span>平均マナ ${(total/cards.length).toFixed(1)}</span><span>使い魔 ${counts.unit}</span>
+    $('deckCount').textContent=`編成 ${cards.length}/${DECK_SIZE}`;
+    $('deckStats').innerHTML=`<span>平均マナ ${cards.length?(total/cards.length).toFixed(1):"—"}</span><span>使い魔 ${counts.unit}</span>
       <span>スペル ${counts.spell}</span><span>タワー ${counts.building}</span>`;
 
     $('openDeckSettings').innerHTML=chiefArt(deck.lord);
     for(const button of lineup.querySelectorAll('[data-slot]')){
       const key=slots[Number(button.dataset.slot)];
       const card=CARDS[key];
-      button.setAttribute('aria-pressed',Boolean(card&&key===outgoing));
-      button.disabled=!card;
+      const i=Number(button.dataset.slot);
+      button.setAttribute('aria-pressed',card?key===outgoing:!outgoing&&i===fillAt);
+      button.classList.toggle('vacancy',!card);
       if(card){
         const role=cardRole(card);
         button.setAttribute('aria-label',`${card.name}を交換元に選ぶ、役割 ${CARD_ROLES[role].label}`);
@@ -5575,8 +5619,9 @@ function tabDeck(el){
         button.innerHTML=lineupCardFace(card,P.cards[key]?.lv,{role})+(preview?`<b class="manaPreview">平均 ${preview}</b>`:'');
         if(card.name.length>5)button.querySelector('.slotName').dataset.long='';
       }else{
-        button.setAttribute('aria-label','空き枠');
-        button.innerHTML='<span class="lineupEmpty">空き枠</span>';
+        delete button.dataset.tier;
+        button.setAttribute('aria-label',(i+1)+'枠目に駒を追加');
+        button.innerHTML='<span>空き枠</span>';
       }
     }
     for(const button of actions){
@@ -5599,62 +5644,64 @@ function tabDeck(el){
     $('deckSwapBar').classList.toggle('active',exchanging);
     const swapBar=$('deckSwapBar'),status=$('poolStatus');
     clearTimeout(noticeTimer);
-    swapBar.hidden=!(exchanging||note||lastDeck||slots.length<DECK_SIZE);
+    swapBar.hidden=!(exchanging||note||lastDeck||missing);
     status.hidden=!swapBar.hidden;
-    if(note&&!lastDeck&&!exchanging&&slots.length===DECK_SIZE){
+    if(note&&!lastDeck&&!exchanging&&!missing){
       noticeTimer=setTimeout(()=>{swapBar.hidden=true;status.hidden=false;},1800);
     }
     $('cancelSwap').hidden=!exchanging;
     $('undoSwap').hidden=!lastDeck||exchanging;
-    $('discardDraft').hidden=slots.length===DECK_SIZE;
+    $('discardDraft').hidden=!deck.draft;
     $('deckMsg').textContent=note||(outgoing?`一覧から「${CARDS[outgoing].name}」の代わりを選択`:
       incoming?`「${CARDS[incoming].name}」と交換する上の駒をタップ`:
-      slots.length<DECK_SIZE?`あと${DECK_SIZE-slots.length}枠でデッキを保存`:'');
+      missing?`あと${missing}枠　一覧の駒名をタップして追加`:'');
   }
   function saveLineup(){
-    if(slots.length===DECK_SIZE){deck.cards=[...slots];delete deck.draft;}
+    if(!deck.draft||slots.filter(Boolean).length===DECK_SIZE){deck.cards=[...slots];delete deck.draft;}
     else deck.draft=[...slots];
+    fillAt=firstEmpty();
     save();
   }
   function sortDeckAfterSave(){
-    selected.clear();slots.forEach(key=>selected.add(key));
+    selected.clear();slots.forEach(key=>{if(key)selected.add(key);});
     if(['default','available'].includes(browseFilters.sort))sortDeck();
   }
-  function replaceCard(from,to){
-    const index=slots.indexOf(from);
-    if(index<0||selected.has(to)||!P.cards[to])return;
+  function placeAt(index,to){
+    if(index<0||index>=DECK_SIZE||!canAdd(to))return;
+    const from=slots[index];
     lastDeck=[...slots];
+    // Short drafts can also receive a drop in a later empty slot.
+    while(slots.length<index)slots.push(null);
     slots[index]=to;
     outgoing=null;incoming=null;
     saveLineup();
     sortDeckAfterSave();
-    renderDeck(`${CARDS[from].name} → ${CARDS[to].name}${slots.length===DECK_SIZE?' を保存しました':' に交換しました'}`);
+    renderDeck(fillAt<DECK_SIZE?undefined:from?`${CARDS[from].name} → ${CARDS[to].name} を保存しました`:'編成を保存しました');
   }
   function selectSlot(key){
-    if(incoming){replaceCard(key,incoming);return;}
+    if(incoming){placeAt(slots.indexOf(key),incoming);return;}
     outgoing=outgoing===key?null:key;
     $('deckBrowse').scrollTop=0;
     renderDeck();
   }
-  bindPieceExchange($('deckBrowse'),key=>!selected.has(key)&&!!P.cards[key],
-    ()=>expandFormation(true),(i,key)=>replaceCard(slots[i],key));
+  bindPieceExchange($('deckBrowse'),canAdd,()=>expandFormation(true),placeAt);
   lineup.addEventListener('click',event=>{
     const button=event.target.closest('[data-slot]');
-    const key=button?slots[Number(button.dataset.slot)]:null;
-    if(key)selectSlot(key);
+    if(!button)return;
+    const i=Number(button.dataset.slot);
+    if(slots[i])selectSlot(slots[i]);
+    else{
+      outgoing=incoming=null;
+      fillAt=i;
+      browse.scrollTop=0;
+      renderDeck();
+    }
   });
   for(const button of actions)button.onclick=event=>{
     const key=button.dataset.k;
     if(selected.has(key)){selectSlot(key);return;}
-    if(outgoing){replaceCard(outgoing,key);return;}
-    if(slots.length<DECK_SIZE){
-      lastDeck=null;
-      slots.push(key);
-      saveLineup();
-      sortDeckAfterSave();
-      renderDeck(slots.length===DECK_SIZE?'編成を保存しました':undefined);
-      return;
-    }
+    if(outgoing){placeAt(slots.indexOf(outgoing),key);return;}
+    if(fillAt<DECK_SIZE){placeAt(fillAt,key);return;}
     incoming=incoming===key?null:key;
     renderDeck();
     if(incoming){
@@ -5685,13 +5732,13 @@ const SUMMON_GATES=[
     examples:['flagmaiden','ironwall','cannon'],
     featured:['knight','ranger','archer','cannon','watch','wargoddess','wartower','rider','ironwall','shieldrider','interceptor','paladin','valkyrie','priestess','flagmaiden','commander','redtower']},
   {id:'frost',name:'氷晶の門',theme:'氷・水・術式',hall:'summon-glacier-hall.webp',door:'summon-glacier-doors.webp',
-    examples:['snowhealer','seal','selkie'],
+    examples:['snowhealer','healarrow','selkie'],
     featured:['bomb','mermaid','mermtower','thunder','bigthunder','poison','magtower','gust','whirlwind','siren','selkie','healarrow','spiritgirl','snowhealer','seal','judgement','portal','chained','ward','kraken']},
   {id:'ember',name:'熾火の門',theme:'竜・魔獣・炎',hall:'summon-dragon-hall.webp',door:'summon-dragon-door.webp',
     examples:['dragonking','firedrake','fireball'],
     featured:['goblin','wolves','spearimp','harpy','harpies','wolftower','fireball','brute','nightwitch','dragon','firedrake','hellfire','centaur','impcall','dragonking','beamdrake','dragonrider','phoenix','demonblade','flamepillar','tigers']},
 ].map(({featured,...gate})=>{
-  const focus=new Set(featured);
+  const focus=new Set(featured.filter(key=>DECK_KEYS.includes(key)));
   const pools=Object.fromEntries(RARITIES.map(rarity=>{
     const cards=DECK_KEYS.filter(key=>CARDS[key].rarity===rarity);
     return [rarity,{featured:cards.filter(key=>focus.has(key)),other:cards.filter(key=>!focus.has(key))}];
@@ -6069,6 +6116,7 @@ const MATCH_INTRO_SECONDS=3;
 let matchStartTimer;
 const AI_OPPONENT_NAMES=['アデル','レオン','セレス','ノア','イリス','ヴァルク'];
 function start(lord){
+  if(lord!==selectedDeck().lord||!readyForBattle(selectedDeck()))return showMenu('deck');
   const dialog=$('matchDialog');
   if(dialog.open)return;
   const opponentName=AI_OPPONENT_NAMES[Math.floor(Math.random()*AI_OPPONENT_NAMES.length)];
@@ -6102,7 +6150,7 @@ function start(lord){
     }
     clearInterval(matchStartTimer);
     dialog.close();
-    newGame(lord,opponentLord);
+    if(!newGame(lord,opponentLord))return showMenu('deck');
     enterField(DEFAULT_INFO);
   },1000);
 }
@@ -6252,7 +6300,7 @@ function loop(ts){
 }
 </script>
 <script src="royal/realm.js?v=141"></script>
-<script src="royal/lobby.js?v=141"></script>
+<script src="royal/lobby.js?v=142"></script>
 <script src="royal/sanctum.js?v=139"></script>
 </body>
 </html>

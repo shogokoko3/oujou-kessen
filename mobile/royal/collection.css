@@ -331,3 +331,31 @@
 @media(min-width:641px) and (orientation:landscape){
   #app #tabBody dialog#deckSortSheet[open]{inset:0;margin:auto}
 }
+
+/* A vacant position is an actionable slot, never a forced lord piece. */
+#app #overlay #tabBody :is(#deckLineup,#matchRoster) button.vacancy{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:6px;padding:0;min-width:0;height:100%;border:1px solid #9e8b68;border-radius:6px;
+  background:radial-gradient(ellipse at top,#304c6b,#0a1930 88%);
+  box-shadow:inset 0 0 0 3px #0c172455,inset 0 0 0 4px #ceb68340;
+  color:#ffe7ad;font:700 12px/1.2 system-ui
+}
+#app #overlay #tabBody :is(#deckLineup,#matchRoster) button.vacancy:before{
+  display:block;position:static;content:"";width:18px;height:18px;transform:none;
+  background:linear-gradient(#fce7ae,#d9a657) center/2px 100% no-repeat,
+             linear-gradient(90deg,#d9a657,#fff2d5,#d9a657) center/100% 2px no-repeat
+}
+#app #overlay #tabBody #deckPanel #deckLineup button.vacancy:is([aria-pressed=true],.dropHere){
+  border-color:#ffdf83;box-shadow:inset 0 0 0 3px #173246,inset 0 0 0 4px #efd499;
+  background:radial-gradient(ellipse at top,#2c6467,#0d2937)
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry .requiresLord{
+  font:600 clamp(10px,2.7cqw,12px)/1.3 system-ui;letter-spacing:-.045em;color:#f3d39b;
+  white-space:nowrap
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry:has(.requiresLord) .piecePlate{
+  background:linear-gradient(#24273d,#16182c);color:#dae0f1;border-top-color:#baa77975
+}
+#app #overlay #tabBody #deckBrowse #cardCatalog .deckEntry:has(.requiresLord) .miniature{
+  filter:saturate(.62) brightness(.85)
+}

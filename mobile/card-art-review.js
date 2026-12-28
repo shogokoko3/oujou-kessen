@@ -51,7 +51,7 @@ function artPath(card) {
 }
 
 function metadata(card) {
-  return [card.rarity, kinds[card.type]].filter(Boolean).join(' · ');
+  return [card.rarity, kinds[card.type], card.lord && 'ロード専用'].filter(Boolean).join(' · ');
 }
 
 function searchKey(text) {

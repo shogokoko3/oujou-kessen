@@ -894,37 +894,100 @@ function createBoardCompany(tracks){
       }
     }
   }
+  // Motion data is distance-based. Limit cadence, not world speed, and
+  // use the last grounded step as the bridge into the anticipation pose.
+  // [stride scale, maximum Hz, anticipation fraction, recovery seconds,
+  //  turn inertia in seconds]. Large weapons start their travel earlier.
+  const timing={
+    knight:[.75,1.49,.48,.62,.094],archer:[.62,1.45,.8,.46,.105],goblin:[.66,2.16,.57,.33,.066],
+    bomb:[.86,2.3,.53,.32,.055],golem:[.89,1.08,.38,.78,.14],mermaid:[.84,1.24,.52,.47,.11],
+    dragon:[1,1.24,.63,.53,.12],skeletons:[.71,1.98,.49,.42,.072],valkyrie:[.68,1.69,.46,.57,.089],
+    phoenix:[1,1.15,.62,.54,.12],rider:[.72,1.67,.43,.55,.119],kraken:[.67,1.37,.5,.61,.142],
+    spearimp:[.69,1.99,.57,.37,.063],wolves:[.79,1.78,.5,.48,.094],skel3:[.67,1.88,.44,.44,.079],
+    harpy:[1,1.17,.49,.39,.071],harpies:[1,1.13,.54,.37,.077],ranger:[.63,1.64,.79,.42,.087],
+    mandrake:[.68,1.62,.51,.38,.105],fairies:[1,1.48,.72,.31,.064],brute:[.72,1.2,.32,.72,.125],
+    trident:[.65,1.27,.41,.62,.118],nightwitch:[.89,1.05,.59,.5,.107],wargoddess:[.66,1.32,.45,.53,.11],
+    centaur:[1,1.41,.41,.62,.128],necro:[.6,1.26,.62,.48,.107],siren:[.67,1.18,.59,.53,.104],
+    shadow:[.61,1.84,.54,.4,.075],ninjamaster:[.55,1.64,.42,.52,.081],ironwall:[.81,1.13,.31,.79,.146],
+    twinblade:[.72,1.85,.37,.5,.082],selkie:[.59,1.28,.53,.47,.109],shieldrider:[.78,1.49,.42,.62,.123],
+    firedrake:[.83,1.19,.55,.58,.105],crimsonqueen:[.61,1.03,.62,.57,.137],deathmage:[.78,1.07,.67,.64,.132],
+    interceptor:[.61,1.72,.43,.53,.092],sleeper:[.93,1.18,.36,.74,.151],spiritgirl:[.73,1.26,.55,.45,.093],
+    paladin:[.76,1.41,.46,.58,.116],pigpal:[.72,1.78,.52,.4,.08],sorcerer:[.72,1.21,.32,.68,.137],
+    moonhunter:[.66,1.23,.83,.48,.116],beamdrake:[1,1.11,.61,.57,.123],dragonking:[1,.94,.58,.81,.152],
+    lovegoddess:[1,.95,.52,.57,.107],priestess:[.63,1.15,.54,.6,.113],skyvalk:[.85,1.14,.4,.64,.12],
+    oneeye:[.9,1.21,.28,.77,.147],chained:[.56,1.27,.5,.54,.117],gunner:[.76,1.26,.73,.62,.121],
+    summoner:[.67,1.3,.55,.51,.11],miasma:[.73,1.26,.59,.67,.132],flagmaiden:[.68,1.48,.54,.54,.106],
+    bride:[.72,1.2,.44,.69,.117],underking:[.64,1.05,.51,.71,.129],earthgiant:[.86,1.02,.3,.82,.157],
+    beauty:[.57,1.04,.46,.63,.122],nightqueen:[.64,1.14,.6,.56,.115],tigers:[.82,1.78,.36,.46,.076],
+    whiteunit:[.69,1.62,.47,.55,.087],scoutunit:[.91,1.35,.73,.47,.084],blackunit:[.78,1.26,.36,.7,.125],
+    dragonrider:[.86,1.25,.43,.59,.136],songmaid:[.81,1.28,.6,.53,.117],snowhealer:[.65,1.15,.55,.57,.109],
+    soulchooser:[.72,1.04,.53,.64,.136],harvestblade:[.69,1.31,.39,.62,.113],crimsonblade:[.73,1.51,.42,.66,.112],
+    commander:[.66,1.17,.54,.52,.109],heavymech:[.86,1.06,.69,.64,.148],whitemech:[.75,1.65,.38,.59,.114],
+    redmech:[.79,1.57,.41,.52,.103],demonblade:[.69,1.44,.42,.6,.108],arkprincess:[.62,1.12,.54,.57,.127],
+    chargemage:[.73,1.18,.56,.67,.116],
+    cannon:[1,1,.74,.54,.16],watch:[1,1,.78,.45,.09],skeltower:[1,1,.46,.68,.17],
+    mandratower:[1,1,.54,.51,.1],speartower:[1,1,.58,.49,.12],wolftower:[1,1,.46,.57,.1],
+    mermtower:[1,1,.51,.65,.12],hextower:[1,1,.62,.71,.16],magtower:[1,1,.79,.43,.11],
+    wartower:[1,1,.48,.66,.132],doomtower:[1,1,.73,.69,.155],blesstower:[1,1,.53,.7,.16],redtower:[1,1,.72,.48,.122]
+  };
   function build(slot,e,cue,time,still){
     const k=e.key,spec=costumes[k],kind=spec[0];
-    const [gait,tempo,release,duration]=tracks[k]||[kind,1,.74,.39];
+    const [gait,tempo,releaseOld,dur]=tracks[k]||[kind,1,.74,.39];
+    const [frequency,limit,release,duration,inertia]=timing[k]||[.78,1.67,releaseOld,dur,.093];
     const m=e.motionState,stopped=still||e.asleep||time<e.stunUntil;
     const prior=facing.get(e),dt=prior?Math.min(.095,Math.max(0,time-prior.time)):0;
     const age=time-(e.attackPose?.at??-9),progress=stopped?0:cue?.progress||0;
     const attack=age>=0&&age<duration&&!stopped;
-    const ready=ease((progress-release)/(1-release));
-    const wind=ease(progress/(release*.86))*(1-ready);
-    const hit=attack?1-ease((age/duration-.1)/.9):ready;
-    const recover=attack?sin(pi*cap((age/duration-.34)/.66)):0;
-    const pace=(m?.pace||0)*(1-.95*wind)*(1-.84*hit);
+    const load=ease(progress/Math.max(.23,release*.76));
+    const anticip=kind==='fort'?release*.83:Math.min(.59,release*.82);
+    const ready=ease((progress-anticip)/(1-anticip));
+    const after=cap(age/duration);
+    const returning=attack?ease((after-.13)/.87):0;
+    const hit=attack?1-returning:ready;
+    const recover=attack?sin(pi*ease((after-.14)/.86))*(1-.26*after):0;
+    const wind=load*(1-ready)*(1-hit);
     const target=cue?.angle??(attack?e.attackPose.angle:null);
+    const active=prior&&time>=prior.time&&time-prior.time<.22&&!still;
+    const smoothToward=(a,b,t)=>a+(b-a)*(-Math.expm1(-dt/t));
+    const walk=(m?.pace||0)*(1-.96*Math.max(load,hit));
+    const pace=active&&!stopped?smoothToward(prior.f.pace,walk,k==='snowhealer'?.17:walk<prior.f.pace?.072:.105):walk;
     const travel=m?.travelFacing??m?.facing??(e.team?pi/2:-pi/2);
     const direction=target??(pace>.06?travel:m?.facing??travel);
     const bias=(kind==='horse'||kind==='centaur'||kind==='giant'||kind==='wyrm'?.49:.36);
     const goal=pi/2-direction+(e.team?-bias:bias)*abs(sin(direction))*(1-.86*Math.max(wind,hit));
     const delta=prior?Math.atan2(sin(goal-prior.yaw),cos(goal-prior.yaw)):0;
-    const yaw=prior?prior.yaw+delta*(1-Math.exp(-dt*(target!=null?16:10))):goal;
+    const yaw=prior?prior.yaw+delta*(1-Math.exp(-dt*(target!=null?1.43:1)/inertia)):goal;
     const rate=m?.strideRate||.27;
     const cycle=['sway','soar','beat','surf','rise','coil','throne','engine','flutter'].includes(gait)?1:tempo;
+    const raw=m?.stride||0,change=active?raw-prior.raw:0;
+    const phase=active?prior.f.phase+Math.max(0,Math.min(2*pi*limit*dt,change*cycle*frequency)):raw*cycle*frequency;
+    // Preserve a continuous joint velocity when the target leaves reach
+    // during wind-up. Keep the simulation's attack timestamp authoritative.
+    const tau=.023+.26*inertia;
+    const power=active?smoothToward(prior.f.hit,hit,hit>prior.f.hit?tau:.052):hit;
+    const pull=active?smoothToward(prior.f.wind,wind,.044):wind;
+    const upper=active?smoothToward(prior.f.upper,pull,.028):pull;
+    const settle=active?smoothToward(prior.f.settle,power,.025):power;
+    const follow=active?smoothToward(prior.f.recover,recover,.032):recover;
+    const heading=target??prior?.f.heading??direction;
+    const bearing=active?prior.f.heading+Math.atan2(sin(heading-prior.f.heading),cos(heading-prior.f.heading))*(-Math.expm1(-dt/.073)):heading;
     const f=stopped&&prior&&!still?prior.f:{
       t:stopped?0:time+e.id*.037,beat:stopped?0:sin(3.23*time+e.id*.37),
-      wind,hit,recover,pace:stopped?0:pace,pose:e.asleep?1:e.wokeAt?1-ease((time-e.wokeAt)/.39):0,
-      phase:stopped?0:(m?.stride??0)*cycle,turn:sin(delta),angle:sin(target??0),
+      releaseAge:age,wind:pull,hit:power,recover:follow,upper,settle,heading:bearing,after:attack?after:0,pace:stopped?0:pace,pose:e.asleep?1:e.wokeAt?1-ease((time-e.wokeAt)/.39):0,
+      phase:stopped?0:phase,turn:sin(delta),angle:sin(bearing),
       reach:160/Math.max(8,rate*cycle*(e.r||13)*4)
     };
     const actual=stopped&&prior?prior.yaw:yaw;
-    const lead=Math.abs(sin(actual))>.39?Math.sign(sin(actual)):prior?.lead||(e.x>180?-1:1);
-    facing.set(e,{time,yaw:actual,f,lead});
-    if(renderer.gpu&&renderer.sculptures.push(slot,k,{yaw:actual,f,lead,air:e.air,preview:e.inspectYaw,
+    // Do not reverse direction when travelling almost parallel to a lane.
+    const lateral=sin(actual),first=Math.abs(lateral)>.4?Math.sign(lateral):(e.x>180?-1:1);
+    const lead=active?(Math.abs(lateral)>(target!=null?.77:.85)&&!attack?Math.sign(lateral):prior.lead):first;
+    const aim=(1-lead)*.5;
+    // One continuous turn. A sudden new target may reverse it mid-step.
+    const turnStep=dt/(.205+inertia);
+    const swivel=active?prior.swivel+Math.max(-turnStep,Math.min(turnStep,aim-prior.swivel)):aim;
+    const hand=active?smoothToward(prior.hand,swivel,.037):swivel;
+    facing.set(e,{time,yaw:actual,f,lead,raw,swivel,hand});
+    if(renderer.gpu&&renderer.sculptures.push(slot,k,{yaw:actual,f,lead,swivel,hand,air:e.air,preview:e.inspectYaw,
       fall:e.alive===false?ease(e.fall||0):0},e.formationIndex||0))return;
     const shape=sculptMeasures[k]||sculptMeasures.skel3;
     const mass=Math.max(.83,Math.min(1.18,.68+shape[2]*.0029+shape[6]*.003));

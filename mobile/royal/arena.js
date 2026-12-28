@@ -807,6 +807,7 @@
       for(const b of e.buffs||[]){
         if(b.until<=time)continue;
         if(b.from==='ward'||b.from==='priestess'){
+          if(b.from==='ward'&&events.some(f=>f.style?.key==='ward'&&f.kind==='strike'&&f.t<f.max*.88&&f.recipients?.includes(e)))continue;
           const p=frac(time*1.22+e.id*.2),q=clamp((time-(e.wardFlashAt??-7))/.58);
           const side=x>200?-1:1;
           const size=q<1?25-10*q:15;
@@ -877,7 +878,9 @@
       }
       if(f.kind==='spellHeal'){
         const tx=f.receiver?battleX(f.receiver):x,ty=f.receiver?.y??y,q=smooth(p*2.2);
-        g.save();g.filter='hue-rotate(85deg) saturate(1.6)';part(g,'bolt',tx,ty-20-36*(1-q),27,27,1.57);g.restore();
+        if(!events.some(a=>a.kind==='strike'&&a.style?.key==='healarrow'&&a.t<a.max*.92)){
+          g.save();g.filter='hue-rotate(85deg) saturate(1.6)';part(g,'bolt',tx,ty-20-36*(1-q),27,27,1.57);g.restore();
+        }
         if(p>.19){film('leaves',p,tx,ty-19,32,29,1);part(g,'cure',tx+10,ty-15-13*p,18,18)}
       }
       if((f.kind==='projectileContact'||f.kind==='strike'&&!f.linked)&&['arkprincess','magtower'].includes(k)&&(f.socket||f.socketAtHit)&&p<.83){
@@ -910,7 +913,7 @@
         const stamp={songmaid:'song',priestess:'shield',ward:'shield',commander:'bolt',wartower:'crossed',beauty:'blossom'}[k];
         const q=smooth(p*1.38),src=f.socket||f;
         g.save();
-        if(k==='wartower'||k==='ward')g.globalAlpha*=smooth(p*4.2)*smooth((1-p)*4);
+        if(k==='wartower'||k==='ward')g.globalAlpha*=smooth(k==='ward'?(p-.82)*5.4:p*4.2)*smooth((1-p)*4);
         for(const e of f.recipients||[]){
           const x1=src.x+(e.x-src.x)*q,y1=src.y+(e.y-src.y)*q-10-26*Math.sin(q*3.14);
           part(g,stamp,x1,y1-(k==='commander'?22:0),k==='commander'?13:20,18,k==='commander'?-1.57:.28*Math.sin(p*5));

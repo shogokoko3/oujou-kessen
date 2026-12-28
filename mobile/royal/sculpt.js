@@ -10,7 +10,7 @@ function royalSculptures(gl){
   layout(location=0) in vec3 point;
   layout(location=1) in vec2 uv;
   layout(location=2) in vec3 weights;
-  uniform mat4 skeleton[24];
+  uniform mat4 skeleton[32];
   uniform mat4 root;
   uniform vec4 viewport;
   out vec2 st;
@@ -32,6 +32,7 @@ function royalSculptures(gl){
   void main(){
     vec4 base=texture(enamel,max(st,vec2(0.)),-1.08);
     if(st.x<0.)base=st.x< -1.5?vec4(.91,.81,.55,1.):vec4(.71,.78,.87,1.);
+    if(st.x< -2.5)base=st.x< -3.5?vec4(.046,.031,.03,1.):vec4(.19,.22,.31,1.);
     vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
     if(base.a<.16||max(abs(pos.x),abs(pos.y))>99.)discard;
     vec3 L=normalize(vec3(-.42,.66,.76));
@@ -40,6 +41,7 @@ function royalSculptures(gl){
     vec3 lit=base.rgb*(.89+.13*diff+.08*face);
     lit+=vec3(.13,.12,.09)*glint*dot(base.rgb,vec3(.36,.52,.12));
     lit+=vec3(.05,.08,.12)*(1.-face)*(1.-face);
+    if(st.x< -1.5)lit=base.rgb*(.64+.39*diff+.21*face)+vec3(.5,.46,.41)*glint;
     vec2 delta=(st-origin.xy)*origin.zw;
     lit+=radiance.rgb*(radiance.w/(1.+dot(delta,delta)))*(.32+base.rgb*.81);
     pixel=vec4(lit,1.);
@@ -98,6 +100,22 @@ function royalSculptures(gl){
         g.drawImage(legs,.19*u,.734*v,.246*u,.266*v,-.213*width,0,.32*width,.361*height);g.restore();
       }
     }
+    if(key==='tigers'&&index){
+      // Use the full three-quarter head and chest, with the charging
+      // companion's arm occluding the neck rather than the face.
+      g.save();g.filter='grayscale(1) brightness(1.23)';
+      g.translate(.70*w,.291*h);g.scale(-1,1);
+      g.beginPath();g.ellipse(0,0,.132*w,.139*h,0,0,2*PI);g.clip();
+      g.drawImage(img,.184*w,.155*h,.3*w,.297*h,-.15*w,-.149*h,.30*w,.297*h);
+      g.restore();
+      // The front tiger hides the other fighter's face. Reuse the visible
+      // muzzle and ruff in the white tiger's palette, behind the forearm.
+      g.save();g.globalCompositeOperation='destination-over';g.filter='grayscale(100%) brightness(135%)';
+      g.translate(.76*w,.45*h);g.scale(-1,1);
+      g.drawImage(img,w*.218,h*.155,w*.263,h*.26,-w*.116,-h*.14,w*.267,h*.27);
+      g.drawImage(img,w*.23,h*.31,w*.32,h*.264,-w*.13,h*.081,w*.276,h*.306);
+      g.restore();
+    }
     if(key==='watch'){
       // The free end of the watchman's arrow is thinner than a mesh cell.
       // A short overlap keeps the arrowhead joined to the bow at board scale.
@@ -150,7 +168,20 @@ function royalSculptures(gl){
       if(albedo[(y*W+x)*4+3]<(key==='shadow'?104:21))continue;
       if(key==='shadow'&&(x/W>.75&&y/H>.48||x/W>.615&&y/H>.59||x/W>.56&&y/H>.74))continue;
       let i=1;while(i<parts.length&&!ctx.isPointInPath(parts[i].poly,x+.5,y+.5))i++;
-      ids[(1+y)*S+x+1]=i<parts.length?i+1:1;
+      let bone=i<parts.length?i+1:1;
+      const u=(x+.5)/W,v=(y+.5)/H;
+      if(key==='dragonrider'&&u<.394&&v<.375){
+        const c=(y*W+x)*4,blue=albedo[c+2]>albedo[c]+16;
+        const lance=!blue&&abs(v-(.027+.57*u))<(u<.22?.049:.035);
+        bone=lance?3:1;
+      }
+      if(key==='ironwall'&&u>.421&&u<.637&&v<.322)bone=1;
+      if(key==='goblin'&&!index&&v<.48&&u>.27&&u<.73)bone=1;
+      if(key==='centaur'&&u<.333&&v>.55)bone=u<.45-.43*v?3:4;
+      if(key==='whitemech'&&u<.24&&v>.34&&v<.7)bone=3;
+      if(key==='whitemech'&&u>.535&&v<.44)bone=abs(v-.49*(1-u))<(u>.78?.041:.027)?2:1;
+      if(key==='demonblade'&&u<.235&&v>.61&&v<.86)bone=3;
+      ids[(1+y)*S+x+1]=bone;
     }
     // A small disconnected sliver at a joint must move with the adjacent
     // limb rather than float in the air when the limb changes direction.
@@ -196,7 +227,24 @@ function royalSculptures(gl){
           }
         }
       }
+      if(key==='harvestblade'&&piece.name==='cut'&&x/W>.21&&x/W<.986){
+        // Duplicate only the occluded knee and wheat, leaving the blade free.
+        for(let dy=1;dy<13;dy++){
+          const j=i-dy*S;
+          if(ids[j]&&ids[j]!==ids[i]){core[i]=1;behind[i]=j-(dy-1)*S;break}
+        }
+      }
       const backing=style==='tower'||['hellfire','whirlwind','portal','bonerite','judgement','gust','poison','moonhunter','earthgiant','snowhealer','rider','spearimp'].includes(key);
+      if(key==='centaur'&&piece.name==='hoof'&&x/W<.34&&y/H>.55)continue;
+      if(key==='whitemech'&&piece.name==='cloth'&&x/W<.24)continue;
+      if(key==='dragonrider'&&piece.name==='wing'&&y/H<.28)continue;
+      if(key==='brute'&&piece.name==='club'&&(x/W<.345||x/W>.67))continue;
+      if(key==='spearimp'&&piece.name==='lance')continue;
+      if(key==='sleeper'&&piece.name==='heave'&&y/H>.39&&y/H<.92){
+        const j=i-1-Math.round((x/W-.55)*W);
+        if(ids[j]){core[i]=1;behind[i]=j-(x%3);continue}
+      }
+      if(key==='beauty'&&piece.name==='kneel')continue;
       if(key!=='shadow'&&key!=='sorcerer'&&key!=='judgement'&&(n>=4&&dist<=5||n>=1&&anchor<9&&dist<4||backing&&n>=2&&dist<=5&&key!=='redtower')){
         core[i]=1;behind[i]=nearest;
       }
@@ -218,10 +266,31 @@ function royalSculptures(gl){
         faces.push(a+j,b+j,a+c,b+c,a+c,b+j);
       }
     }
+    // Bored steel guns. The rings and bore remain visible head-on instead
+    // of inheriting the broadside silhouette as the turret traverses.
+    function castBarrel(p,bone,far){
+      const contour=[[0,6.2,-3],[1.2,6.5,-2],[3.3,6.5,-2],[4.4,5.7,-3],
+        [12,5.3,-3],[12.6,5.9,-2],[14,5.9,-2],[14.6,5.2,-3],
+        [far-7.6,4.5,-3],[far-7.2,4.95,-2],[far-6.35,4.95,-2],[far-6,4.5,-3],
+        [far-2.8,4.6,-3],[far-2.4,5.25,-2],[far-.5,5.25,-2],[far,4.94,-2],
+        [far,3.96,-2],[far-.6,3.63,-4],[far-5,3.64,-4],[far-5.1,.01,-4]];
+      const start=vertex.length/8,steps=24;
+      for(const [i,[dist,radius,colour]] of contour.entries()){
+        for(let j=0;j<steps;j++){
+          const a=j*2*PI/steps;
+          vertex.push(p.x-dist,p.y+radius*cos(a),p.z+radius*sin(a),colour,0,bone,bone,0);
+          if(i===0)continue;
+          const now=start+i*steps+j,next=start+i*steps+(j+1)%steps;
+          faces.push(now,next,now-steps,now-steps,next,next-steps);
+        }
+      }
+    }
+    let extras=2*parts.length+(archery[key]?4:key==='wargoddess'||key==='dragonrider'?1:0);
     const coords=new Int32Array((W+1)*(H+1)),distance=new Float32Array(N);
     const radius=100/d;
     for(const [which,p] of parts.entries()){
       if(key==='shadow'&&p.name==='shard'){forgeStar(p,which*2,which);continue}
+      if(key==='heavymech'&&p.name==='barrel'){castBarrel(p,which*2,which===1?46:35);continue}
       const layer=which+1;
       const cells=which?ids:core;
       coords.fill(-1);
@@ -241,6 +310,39 @@ function royalSculptures(gl){
       }
       if(samples){dx=heel/samples;dy=(H-bottom-1)*radius-p.y;far=hypot(dx,dy)}
       p.dx=dx;p.dy=dy;p.length=far;p.poly=null;
+      // Trace cross-sections along the anatomical axis, not the screen Y
+      // axis. Use the thickness-weighted centre of the mask to locate
+      // hidden joints, so the spur and hilt cannot pull the pivot around.
+      const foot=p.name.startsWith('leg')||p.name==='hoof',profile=[];
+      if(far>6&&which){
+        const ux=dx/far,uy=dy/far;
+        for(let t=0;t<13;t++)profile.push({mass:0,lateral:0,depth:0,total:0});
+        for(let row=0;row<H;row++)for(let col=0;col<W;col++){
+          const k=(row+1)*S+col+1;if(ids[k]!==layer)continue;
+          const i=(col+.5-W/2)*radius-p.x,j=(H-row-.5)*radius-p.y;
+          const station=Math.round((i*ux+j*uy)*12/far);
+          if(station<0||station>12)continue;
+          const r=profile[station],depth=distance[k]*radius;
+          r.mass+=depth;r.lateral+=(j*ux-i*uy)*depth;r.depth=max(r.depth,depth);r.total++;
+        }
+        // A narrowing between wider masses gives the hinge, with an
+        // anatomical prior to prevent a slit in the armour shifting it.
+        let cost=1e4,hinge=6;
+        for(let j=4;j<=8;j++){
+          const v=profile[j];if(v.total<2)continue;
+          const c=v.depth-.42*(profile[j-1].depth+profile[j+1].depth)+.83*abs(j-6);
+          if(c<cost){cost=c;hinge=j}
+        }
+        const joint=(j,along)=>{
+          const v=profile[j],off=max(-far*.135,min(far*.135,v.lateral/(v.mass||1)));
+          return {x:p.x+dx*along-uy*off,y:p.y+dy*along+ux*off,z:p.z+min(2,v.depth*.19),radius:v.depth};
+        };
+        p.hinge=joint(hinge,.49+(hinge-6)*.038);
+        p.ankle=joint(10,.83);
+        p.hingeT=.49+(hinge-6)*.038;
+        if(foot&&far>10)p.sole=extras++;
+        p.profile=profile.map(v=>v.depth);
+      }
       const vert=(x,y)=>{
         const offset=y*(W+1)+x;
         if(coords[offset]>=0)return coords[offset];
@@ -250,21 +352,39 @@ function royalSculptures(gl){
         const X=(x-W*.5)*radius,Y=(H-y)*radius;
         const border=min(distance[j],distance[j+1],distance[j+S],distance[j+S+1])===0;
         const thick=p.z<0?.63:p.name==='core'||p.name==='head'?1.53:1.05;
-        const z=border?.36:min(16,thick*sqrt(5.4*q*radius));
+        const shell=key==='heavymech'?(p.name==='barrel'?1.12:2.05):key==='gunner'?1.37:1;
+        const z=border?.36:min(16*shell,thick*sqrt(5.4*q*radius)*shell);
         const l=clip(hypot(X-p.x,Y-p.y)/(far||1));
-        const weight=which?ease((l-(samples?.33:.37))/(samples?.35:.48)):0;
+        const axial=clip(((X-p.x)*dx+(Y-p.y)*dy)/(far*far||1));
+        const weight=which?(foot?ease((axial-(p.hingeT??.49)+.15)/.3):ease((l-.37)/.48)):0;
         const under=!which&&(behind[j]||behind[j+1]||behind[j+S]||behind[j+S+1]);
         const U=under?((under%S)-.5)/W:x/W,V=under?(Math.floor(under/S)-.5)/H:y/H;
         // Bind the proximal vertices of each limb to the same torso joint.
         let weld=0;
         if(p.name.startsWith('leg'))weld=ease(1+(Y-p.y-2)/max(8,p.y*.43));
+        if(key==='tigers'&&p.name.startsWith('leg'))weld=ease(1+(Y-p.y+14)/16);
+        if(key==='tigers'&&p.name==='paw')weld=max(weld,ease(1.65-1.92*l));
+        if(key==='ironwall'&&p.name==='club')weld=ease(1.46-4.23*l);
+        if(key==='brute'&&p.name==='club')weld=ease(1.4-2.8*l);
+        if(key==='dragonrider'&&p.name==='wing'||key==='whitemech'&&p.name==='cloth'||key==='demonblade'&&p.name==='spirit')weld=max(weld,ease(1.35-l*2));
+        if(key==='beauty'&&p.name==='staff')weld=ease(1.13-l*2.2);
         if(p.name==='hoof')weld=ease(1+(Y-p.y-1)/11);
         if(p.name==='hem')weld=ease(1+(Y-p.y-3)/16);
         if(p.name==='wing'||p.name==='pinion'||p.name==='cloth')weld=ease(1-l*3.4);
-        if(['punch','counter','paw','arm','kneel','stride','wolfleg','swing'].includes(p.name))weld=ease(1-l*2.4);
+        if(['punch','counter','paw','arm','stride','wolfleg','swing'].includes(p.name))weld=ease(1-l*2.4);
+        if(key==='paladin'&&p.name==='cut')weld=ease(1.22-2.95*l);
+        if(key==='goblin'&&(p.name==='counter'||p.name==='jab'||p.name==='head'))weld=max(weld,ease(1.36-l*1.59));
+        if(key==='chargemage'&&p.name==='orb')weld=ease((l-.31)/.45);
+        if(key==='firedrake'&&p.name==='bite')weld=ease(1.48-l*2.16);
+        if(key==='kraken'&&p.name==='spray')weld=ease(1.6-l*1.64);
         if(key==='sorcerer'&&which)weld=ease(1+(Y-p.y-2)/15);
         if(key==='earthgiant'&&p.name==='punch')weld=max(weld,ease(1+(X-p.x-6)/15));
-        for(const sign of [1,-1])vertex.push(X,Y,p.z+sign*(under?z*.53:z),U,V,which*2,weld?0:which*2+1,weld||weight);
+        const ankle=b => b!==undefined&&axial>.69;
+        const a0=ankle(p.sole)?which*2+1:which*2,a1=ankle(p.sole)?p.sole:weld?0:which*2+1;
+        const factor=ankle(p.sole)?ease((axial-.69)/.23):weld||weight;
+        const section=p.profile?.[Math.round(axial*12)]||0;
+        const curve=border?0:Math.min(2,section*.17)*Math.min(1,q*.66);
+        for(const sign of [1,-1])vertex.push(X,Y,p.z+sign*(under?z*.53:z+curve),U,V,a0,a1,factor);
         return a;
       };
       const edge=(a,b)=>faces.push(a,b,a+1,a+1,b,b+1);
@@ -279,7 +399,7 @@ function royalSculptures(gl){
         if(cells[i+S]!==layer)edge(c,e);
       }
     }
-    const shaftMesh=key==='wargoddess';
+    const shaftMesh=key==='wargoddess'||key==='dragonrider';
     if(archery[key]||shaftMesh){
       const tube=(bone,r1,r2,tint)=>{
         const first=vertex.length/8;
@@ -305,7 +425,7 @@ function royalSculptures(gl){
       gl.enableVertexAttribArray(id);gl.vertexAttribPointer(id,n,gl.FLOAT,false,32,off);
     }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(faces),gl.STATIC_DRAW);
-    return {key,side,style,texture,vao,vbo,ibo,count:faces.length,parts,W,H,d,skin:new Float32Array(32*parts.length+(archery[key]?64:shaftMesh?16:0))};
+    return {key,side,style,texture,vao,vbo,ibo,count:faces.length,parts,W,H,d,skin:new Float32Array(16*extras)};
   }
   // Affine frames use a pivot in bind coordinates. A distal frame extends
   // the same parent transform, so the elbow, ankle or pinion stays connected.
@@ -340,6 +460,68 @@ function royalSculptures(gl){
   };
   const flyRate={phoenix:4.45,harpy:9.25,harpies:7.58,fairies:13,dragon:5.2,dragonking:3.65,
     firedrake:3.35,skyvalk:4.52,nightwitch:5.63,beamdrake:4.13,dragonrider:4.73};
+  // Solve the planted ankle, knee and hip as a two-link chain. Measure
+  // both segment lengths from the sculpture, then preserve their lengths
+  // during loading, toe-off, swing, and the last step before a strike.
+  function gaitSolve(b,key,style,s,phase,p,hold,front,elevation,step,thrust,reach,prev){
+    const left=b.name==='legL',k=b.hinge,a=b.ankle;
+    const flag=left?1:-1,mount=style==='mount',heavy=style==='smash';
+    const span=mount?11.7:heavy?12.6:key==='skeletons'?8.4:key==='goblin'?7.5:8;
+    const gait=phase+(left?0:PI)+(mount?(left?.41:-.17):0);
+    const u=((gait/(2*PI))%1+1)%1;
+    const support=mount?.42:heavy?.62:.56;
+    const planted=u<support;
+    const q=planted?u/support:(u-support)/(1-support);
+    const progress=planted?.5-q:ease(q)-.5;
+    const v=planted?0:sin(PI*q)**2;
+    const weight=p*(1-.48*hold);
+    const reachX=min(1.1,max(.66,reach*.22));
+    const len1=hypot(k.x-b.x,k.y-b.y),len2=hypot(a.x-k.x,a.y-k.y);
+    const strideSize=min((len1+len2)*(key==='goblin'||key==='skeletons'?.48:.65),mount?22:heavy?14:17)*reachX;
+    const anchorX=.54*b.x-.46*flag*span;
+    const plantHeight=key==='commander'&&!left?14:key==='harvestblade'&&!left?6:key==='archer'&&!left?4:key==='oneeye'&&left?5:key==='earthgiant'&&left?4:0;
+    const lift=(mount?.28:heavy?.136:.21)*(len1+len2);
+    const toeX=anchorX+s*strideSize*progress*(.93-.29*abs(front));
+    const toeY=a.y-plantHeight+(v*lift-.86*elevation)-s*progress*front*3.1;
+    const goalX=a.x+(toeX-a.x)*weight,goalY=a.y+(toeY-a.y)*weight;
+    const vx=goalX-b.x,vy=goalY-b.y;
+    const dist=min(len1+len2-.00001,max(abs(len1-len2)+.00001,hypot(vx,vy)));
+    const base=Math.atan2(vy,vx);
+    const kneeAngle=Math.acos(min(1,max(-1,(len1*len1+dist*dist-len2*len2)/(2*len1*dist))));
+    const joint=base+s*kneeAngle;
+    const thighAngle=Math.atan2(k.y-b.y,k.x-b.x);
+    const shinAngle=Math.atan2(a.y-k.y,a.x-k.x);
+    const low=Math.atan2(dist*sin(base)-len1*sin(joint),dist*cos(base)-len1*cos(joint));
+    const wrap=x=>Math.atan2(sin(x),cos(x));
+    // Blend with the display stance as the last support foot settles.
+    const constrain=(a,l)=>max(-l,min(l,a));
+    const mix=ease(p);
+    let thigh=prev.roll*(1-mix)+mix*constrain(wrap(joint-thighAngle),mount?.8:.68);
+    let shin=prev.bend*(1-mix)+mix*constrain(wrap(low-joint-shinAngle+thighAngle),1.2);
+    const sweep=sin(gait-.27)*mix;
+    if(key==='goblin'||key==='tigers'||key==='spearimp'||key==='oneeye'||key==='commander'||key==='earthgiant'||key==='harvestblade'){
+      // Neutralise the raised-knee display pose before stepping. Clamp
+      // side swing independently for the boots and the foreshortened paws.
+      const amount=key==='spearimp'?.28:key==='commander'?.44:key==='goblin'?.46:.39;
+      const inwards=left?1:-1;
+      thigh=thigh*.49+(.51*prev.roll)*(1-mix)+(inwards*.17+sweep*amount*s)*mix;
+      shin=shin*.48+prev.bend*.52*(1-mix)-s*.39*v*mix;
+    }
+    if(mount){
+      thigh=prev.roll*(1-mix)+s*.4*sweep+flag*.045*mix;
+      shin=prev.bend*(1-mix)-s*.44*v*mix;
+    }
+    const lag=(planted?-.05*sin(q*PI):.32*sin(q*PI*2))*s*weight;
+    const sole=constrain(-(thigh+shin)*.84+lag,.82);
+    const liftDepth=weight*progress*front*(mount?11:7);
+    const press=key==='commander'&&!left||key==='oneeye'&&!left?4:0;
+    if(key==='commander'){thigh=.63*thigh+flag*.124*p;shin*=.67}
+    const hip=frame(b.x,b.y,b.z,.13*step*flag,.055*step,thigh,
+      (1-mix)*prev.X+s*thrust,-plantHeight*mix*.7-press*(1-v)*mix+3*mix*v-.43*elevation*mix+prev.Y*(1-mix),liftDepth+flag*weight*2.2);
+    const knee=combine(hip,frame(k.x,k.y,k.z,.24*v*weight,0,shin));
+    const ankle=combine(knee,frame(a.x,a.y,a.z,-.12*v*weight,0,sole));
+    return [hip,knee,ankle];
+  }
   function pose(model,state){
     const {key,style,side:s,skin,parts,W,H,d}=model;
     const {t,phase,wind:w,hit:h,recover:r,pace:p,beat,turn,pose:sleep}=state.f;
@@ -349,32 +531,50 @@ function royalSculptures(gl){
     const flight=t*(flyRate[key]||4.5)+phase*.065;
     const airborne=soar||style==='float'||style==='tide';
     const wave=sin(flight),heavy=style==='smash',draw=style==='bow';
-    const rise=style==='root'?8*p*abs(sin(phase)):mount?lift*p*sin(phase-.65):
+    const rise=style==='root'?4*p*sin(phase)**2:mount?lift*p*sin(phase-.65):
       airborne?(soar?-2.8*sin(flight-.53):2.6*beat):lift*p*(1-cos(phase*2))*.57;
     const walk=mount?.62:1,hold=clip(attack+.36*r);
     const q=state.spell||0,arc=sin(q*PI);
     const a=state.yaw,front=cos(a),side=sin(a);
     // Preserve the sculpt's foreshortening as it banks into either lane.
     const toward=state.lead*s;
+    const swivel=state.swivel==null?(toward<0?1:0):(s<0?1-state.swivel:state.swivel);
+    const crossing=sin(PI*swivel);
+    const angle=PI*swivel;
+    const lag=(state.swivel-state.hand||0)*s;
     const view=state.preview??(spell?0:structure?-.08*s+.083*side:
       front*s*(.17+.045*p)-.075*turn);
     const rooted=['priestess','underking','beauty','wargoddess','crimsonqueen','gunner','commander'].includes(key);
     const lean=structure||spell?0:s*(-.037*stride+.09*w-(heavy?.185:.105)*h+.31*trailing*r)*(rooted?.28:1);
     const pitch=state.fall?state.fall*1.45:structure||spell?0:
-      .028*beat+.04*step+.07*h+(mount?.05*wave:0);
+      (.028*beat+.04*step+.07*h+(mount?.05*wave:0))*(key==='heavymech'?.25:1);
     const elevation=structure||spell?0:rise+(.68-.48*p)*beat-w*(heavy?3.7:1.9)-h*(heavy?4.2:1.3)+.86*r;
-    const offset=state.air?7:0;
+    const offset=state.air?7:key==='beauty'||key==='priestess'?p*(5+1.45*sin(t*3.6)):key==='sleeper'?3*p:0;
     const center=H/d*50;
     let root=frame(0,center,0,pitch,view,lean,s*drive*thrust,elevation+offset-center+5,0,1);
-    if(state.preview==null&&toward<0&&!structure&&!spell){
-      for(const i of [0,4,8,12])root[i]=-root[i];
+    if(key==='heavymech'&&state.preview==null)root=combine(root,frame(0,center,0,.03*wave,-.15*crossing,.034*step));
+    if(state.preview==null&&!structure&&!spell&&key!=='heavymech'&&swivel>0){
+      // Both shoulders rotate past the viewer. Depth at the outside of
+      // the turn is measured from the local front of the coloured shell.
+      const a=cos(angle),b=crossing;
+      for(const i of [0,4,8,12]){
+        const x=root[i],z=root[i+2];
+        root[i]=a*x+b*z;
+        root[i+2]=(a<0?b:-b)*x+abs(a)*z;
+      }
     }
     if(key==='bomb')root=combine(root,frame(0,center,0,.25*sin(phase),0,-s*phase*.35));
     if(key==='sleeper')root=combine(root,frame(0,0,0,.24*sleep,0,-s*.18*sleep));
-    if(key==='oneeye')root[13]+=9*w;
-    if(spell)root=frame(0,center,0,.05*arc,.24*sin(q*4),0,0,-center,0,.82+.18*arc);
+    if(key==='oneeye')root[13]+=4.6*w;
+    if(key==='valkyrie')root=combine(root,frame(0,center,0,0,.24*w-.29*h-.08*r,.083*w-.04*h));
+    if(key==='beauty')root[12]+=16*p;
+    if(key==='earthgiant'||key==='golem'||key==='brute'||key==='ironwall'){
+      root[13]-=(key==='brute'?3.5:4.6)*h;
+      root=combine(root,frame(0,center*.67,0,.087*h,0,-s*.076*h));
+    }
+    if(spell)root=frame(0,center,0,.038*arc,.15*sin(q*4),0,0,-center,0,.9+.09*arc);
     const spine=structure||spell||rooted?frame(0,0,0):frame(0,center*.86,0,
-      .03*step+.08*thrust,torque*(.34*stride+w-.83*h+.2*r),-.032*stride+.026*beat,
+      .03*step+.08*thrust,torque*(.46*stride+(state.f.upper??w)-.83*(state.f.settle??h)+.2*r)-.58*lag,-.032*stride+.026*beat,
       .65*step,0,0);
     for(const [idx,b] of parts.entries()){
       const {name:n,x,y,z,dx,dy}=b;
@@ -479,10 +679,10 @@ function royalSculptures(gl){
         skin.set(exhale,idx*32);skin.set(exhale,idx*32+16);continue;
       }
       if(key==='wargoddess'){
-        if(n==='arm'){roll=.55*w-.41*h;X=3*w-4*h;Y=5*w-3*h;Z=3}
+        if(n==='arm'){roll=.26*w-.28*h;X=2*w-3*h;Y=2*w-1.8*h;Z=6}
         if(n==='stride'){roll=-.19*stride-.11*w+.08*h;Y=3*max(0,step);bend=.21*step}
         if(n==='lance'||n==='shaft'){
-          const grip=combine(spine,frame(x,y,z,0,0,-.27*w+.38*h,3*w-6*h,5*w-3*h,-11));
+          const grip=combine(spine,frame(x,y,z,0,0,-.27*w+.38*h,3*w-6*h,5*w-3*h,-11,1-.998*ease((state.f.releaseAge??2)/.05)*(1-ease(((state.f.releaseAge??2)-.32)/.29))));
           skin.set(grip,idx*32);skin.set(grip,idx*32+16);
           if(n==='lance'){
             const handle=frame(0,0,0,0,0,-.34,-26*W/d,92*H/d,5);
@@ -503,7 +703,12 @@ function royalSculptures(gl){
         if(key==='valkyrie'||key==='harvestblade')roll=.26*w-.35*h;
         if(key==='crimsonblade'||key==='paladin')roll=-.42*w+.49*h;
         if(key==='demonblade')roll=.64*w-.31*h;
-        if(key==='knight'){roll=2.39*p-.26*w+1.91*h+1.47*r;Y-=3*p;X-=10*p+3*r;Z=12}
+        if(key==='knight'){
+          const lift=state.f.upper??w,cut=state.f.settle??h;
+          // Keep the return path outside the chin; let the pommel lead.
+          roll=2.13*p+.29*lift+1.74*cut+.59*r;
+          X=-8*p-8*lift-8*cut-12*r;Y=-3*p+2*lift-4*cut-5*r;Z=12;
+        }
       }
       if(n==='lance'&&key==='centaur'){X=s*(5*h-w);Y=3*w;roll=.18*w-.14*h;Z=10+4*h;yaw=.045*thrust}
       if(n==='bow'&&!structure){X*=.6;Y*=.55;roll*=.59}
@@ -675,7 +880,7 @@ function royalSculptures(gl){
       }
       if(spell&&!idx&&key==='thunder'){tilt=-.37*ease((q-.3)/.16);roll=-.13*ease((q-.31)/.18);Y=-4*ease((q-.32)/.17)}
       if(spell&&!idx&&key==='flamepillar'){Y=7*sin(PI*ease((q-.2)/.41));roll=.12*sin(9*q)}
-      if(n==='shaft'){X=3*w-(24-4*idx)*h-9*r;Y=(2-idx)*2*h;Z=6;roll=0;zoom=1-.65*r}
+
       if(n==='rubble'||n==='split'){
         const dir=n==='rubble'?-1:1;
         const shock=ease((q-.24)/.27);
@@ -684,7 +889,7 @@ function royalSculptures(gl){
       if(n==='hoof'){
         // Front pair travels in a staggered canter; rear fetlocks fold
         // beneath the body before the next propulsive stroke.
-        const cycle=phase+[0,2.6,.18,1.32][idx-1];
+        const cycle=phase+[0,2.6,5.28,.18,1.32][idx-1];
         const swing=p*sin(cycle),high=p*max(0,cos(cycle));
         roll=(idx===2?.34:.41)*swing+.14*w-.18*h;
         bend=-.46*high;tilt=.18*swing;Y=6*high+1.6*step;X=1.5*swing;Z=idx===2?-2:2;
@@ -728,9 +933,258 @@ function royalSculptures(gl){
       if(n==='draw'){
         X=s*(9-12*w+1.2*h);Y=2*w-1;roll=s*.08*p;Z=5;
       }
+      // Apply the final articulations at the contact point, after the shared gait.
+      if(n==='vow'){
+        const sign=x<0?-1:1,ankle=sin(phase+sign*1.57)*p;
+        Y=1.65*ankle+1.2*w-1.6*h;
+        X=-sign*(1.9*p+.9*w);Z=sign*step*3;
+        roll=sign*(.085*step+.06*w-.09*h);tilt=.1*ankle;curl=-.25*ankle;bend=-.1*ankle;
+      }
+      if(n==='kneel'&&key==='beauty'){
+        Y=1.6*p+step+1.5*w-1.4*h;X=-1.2*step;tilt=.08*stride;
+        roll=.038*step-.09*w+.12*h;Z=.8*hold;curl=-.07*stride;
+      }
+      if(key==='beauty'&&n==='staff'){roll=.14*w-.21*h;X=1.8*h;Y=1.7*w-2.2*h+step}
+      if(n==='hem'&&(key==='priestess'||key==='beauty')){
+        const sway=sin(phase-.76)*p;
+        roll=.074*sway;tilt=.11*step;Y=1.5*abs(sway);X=2*sway;
+        bend=.13*sin(phase-1.3)*p+.044*beat;curl=.1*stride;
+      }
+      if(n==='lock'){tilt=-.08*step+.14*w;roll=.06*stride+.05*beat;curl=.21*step-.12*r;twist=.12*beat;Y=1.1*beat}
+      if(n==='wheat'){roll=-.085*step-.17*w+.11*r;bend=.18*sin(phase-1.1)*p+.17*h;Y=2*abs(step);tilt=.1*beat}
+      if(n==='cut'&&key==='harvestblade'){roll=.23*w-.41*h-.15*r;X=-4*w+7*h;Y=5*w-4*h-2*r;yaw=.24*w-.17*h}
+      if(n==='cut'&&key==='whiteunit'){roll=.19*p+.33*w-.85*h-.32*r;X=-4*w+6*h;Y=2*w-4*h;Z=7+4*h}
+      if(n==='club'&&key==='oneeye'){roll=.16*w-.57*h-.14*r;X=13*h+6*r;Y=2*w-4*h;Z=7+5*h}
+      if(n==='heave'&&key==='sleeper'){roll=.38*p+.78*w+1.42*h+.36*r;Y=5*p+4*w+5*h;X=7*h-3*p}
+      if(n==='jab'&&key==='goblin'){bend=.12*stride+.17*w-.12*h;tilt=-.17*w+.12*h}
+      if(n==='punch'&&key==='golem'){roll=.24*h-.13*w;X=-2*w-5*h;Y=4*w-6*h;tilt=-.14*w+.18*h}
+      if(n==='punch'&&key==='earthgiant'){X=-6*h;roll=.54*h-.24*w;Y=3*w-6*h;Z=3+4*h;bend=0}
+      if(n==='lance'&&key==='fairies'){X=11*h-3.5*w;Y=5*w-3*h;roll=.24*w-.18*h;bend=-.12*w+.1*r}
+      if(n==='paw'&&key==='tigers'){roll=.06*stride+.105*w-.13*h;X=-1.8*thrust;Y=1.32*step+1.7*w-1.2*h;Z=3*h}
+      if(key==='sorcerer'&&(n==='punch'||n==='counter')){
+        const reach=(n==='punch'?1:-1);
+        X=reach*3.3*stride+1.3*w;Y=4*p+5.2*max(0,reach*step)+6*w-1.3*h;
+        tilt=-.33*w-.19*p;roll=reach*(.14*w-.08*h+.13*stride);bend=.12*step;
+      }
+      if(key==='songmaid'&&n==='staff'){X=-3*w+3*h;Y=2*w-1.8*h;roll=-.23*w+.18*h+.083*r;twist=.1*beat}
+      if(key==='songmaid'&&n==='book'){X=1.3*beat;roll=.055*beat+.086*w-.06*h;Y=.6*beat+.9*h}
+      if(key==='commander'&&n==='horn'){X=.94*h;Y=-2.8*p+.61*w;roll=-.14*p+.084*hold}
+      if(key==='heavymech'&&n==='barrel'){
+        const kick=idx===1?h:state.f.settle??h;
+        X=(idx===1?7:5.6)*kick-1.7*r;Y=-2*kick;Z=-6*kick;
+        tilt=.08*w-.12*kick;roll=-.086*w+.05*kick+.03*r;
+      }
+      if(key==='gunner'&&n==='barrel'){roll=-.16*w+.10*h;X=6*h-1.6*w;Y=2.4*w-3*h;Z=-5*h}
+      if(n==='wing'||n==='pinion'){
+        const late=sin(flight-1.03),side=x<0?-1:1;
+        curl+=.16*late-.09*h;twist+=side*.1*sin(flight-.52);
+        bend+=side*.07*(late-wave);Z+=2.45*sin(flight-.24);
+      }
+      if(n==='bite'&&key==='kraken'){roll*=.68;X*=.61;Y*=.58;tilt=.16*w-.12*h}
+      if(n==='tail'&&key==='mermaid'){tilt*=.64;X*=.55;bend=.12*sin(flight-1.2)}
+      if(n==='spray'&&key==='mermtower'){zoom=1;Y=.7*beat+2.5*h;curl=.14*w-.19*h;tilt=.05*wave}
+      if(n==='bow'&&key==='watch'){
+        const aim=state.f.heading??-.4;
+        const stretch=clip(w+h+.34*r);
+        roll=(-Math.atan2(sin(aim),max(.01,abs(cos(aim))))-.42)*stretch*.68;
+        yaw=-.19*stretch;X=-1.4*h+2.5*w;Y=2*w;Z=7+2*h;
+      }
+      if(n==='shaft'){
+        const a=state.f.heading??PI,dir=cos(a),rise=-sin(a);
+        const load=clip(1.19*w+1.15*h+.65*r),run=(13-idx)*h+3*r;
+        X=run*dir+2*w;Y=run*rise+1.5*(2-idx)*h;Z=8;
+        roll=-Math.atan2(rise,max(.025,abs(dir)))*load;
+        yaw=(dir>0?PI:0)*load;
+        zoom=1-.46*h-.19*r;
+      }
+      if(structure){
+        const recoil=state.f.settle??h;
+        if(n==='lid'){tilt=-.79*hold;roll=.16*w+.26*h;X=-1.4*w;Y=3.1*h;Z=1.8*hold}
+        if(n==='pike'){roll=.17*w-.27*recoil;X=3.6*recoil-1.9*w;Y=1.1*w-1.9*recoil;Z=4}
+        if(n==='lance'){roll=.29*w-.17*h;Y=2.3*w;X=5*h-1.8*r;Z=3.6*h}
+        if(n==='snout'){tilt=.22*w-.16*h;X=1.3*w-4.7*h;Y=4*w-2*h+1.1*r;roll=.23*w-.15*h;Z=6}
+        if(n==='paw'){X=1.1*w-3.3*recoil;Y=1.5*w+1.8*r;roll=.26*w-.22*recoil;bend=.09*r}
+        if(n==='muzzle'){tilt=.14*w-.12*h;zoom=1+.042*w-.062*h;Z=7-6*recoil;Y=.65*w-1.9*recoil+.5*r}
+        if(n==='petal'||n==='counter'){const sign=n==='petal'?1:-1;twist=sign*(.18*beat-.25*recoil);bend=sign*(.18*r+.17*w);Y+=sign*1.6*wave}
+        if(n==='lens'){yaw=.19*wave+.36*w-.26*h;roll=.06*beat+.36*w-.23*recoil;Y=1.5*w+.7*r}
+        if(n==='shard'){roll=.022*sin(t*13);Y=.61*beat+2.1*w-1.37*recoil;zoom=1+.03*h}
+        if(n==='stream'){Y=1.85*sin(t*5+idx*1.83)+1.4*recoil;curl=.13*sin(t*5.5+idx-1)}
+        if(n==='banner'){curl=.36*sin(4*t-.92)+.19*recoil;bend=.31*sin(t*4-1.2)-.12*r}
+        if(n==='orb'){zoom=1;yaw=.19*wave+.16*w;tilt=.09*beat;roll=.24*w-.14*recoil+.046*r}
+        if(n==='drop'){const fall=(t*1.28)%1;Y=4.4-9*fall*fall;X=.23*beat;zoom=.25+.75*sin(PI*fall);Z=2.2*fall}
+      }
+      if(spell){
+        const fall=ease(q/.32),tail=ease((q-.4)/.55);
+        if(key==='thunder'&&n==='bolt'){Y=4.2-6*fall;X=.72*sin(q*32);yaw=.06*sin(q*21);roll=.034*sin(25*q)}
+        if(key==='bigthunder'&&n==='bolt'){Y=4-6*fall;X=.46*sin(34*q);roll=.052*sin(23*q);yaw=.04*tail}
+        if(key==='healarrow'&&idx){
+          // Each tip meets the heart. Stagger the shafts by mass and
+          // leave them planted; don't shrink the arrow halfway to impact.
+          const dir=idx===1?0:idx===2?-1:1;
+          const height=1-ease((q-.034*(idx-1))/.26);
+          X=dir*.91*height;Y=1.8*height-.34*sin(PI*fall);
+          zoom=1;tilt=.024*arc;yaw=0;roll=dir*.04*height;Z=4;
+        }
+        if(key==='impcall'&&idx){const jump=ease((q-.053*(3-idx))/.32);zoom=.93+.07*jump;X*=.28;Y*=.38;roll*=.37;bend=.06*wave}
+        if(key==='judgement'&&n==='spark'){zoom=.79+.21*ease(q/.102);roll=.024*sin(q*22);Y=-.77;Z=5}
+        if(key==='judgement'&&n==='storm'){Y=1.4-1.6*fall;roll=-.045*arc;zoom=1;yaw=-.03*arc}
+        if(key==='gust'&&n==='gale'){twist=.22*sin(q*8);Y=2.25*sin(9*q);bend=.08*sin(10*q);X=-3.5*fall}
+        if(key==='hellfire'&&idx){zoom=1;Y=6.3*arc-2.1*tail;curl=.22*sin(9*q+idx);bend=.13*wave}
+        if(key==='whirlwind'&&idx){yaw=.23*sin(10*q);tilt=-.09*arc;twist=.44*sin(q*10-1.2);bend=.12*sin(q*11-.6)}
+        if(key==='portal'&&idx){zoom=1+.05*fall;Y=1.15*arc;X=-2.5*arc;Z=13*fall;twist=.11*arc}
+        if(key==='ward'&&idx){roll=.035-.14*fall+.105*tail;X=-2.3+3*fall;Y=1.9*arc;Z=4.7*arc;tilt=.115*arc}
+        if(key==='seal'&&idx){roll=-.4*fall+.4*tail;zoom=1+.033*arc;X=0;Y=0;Z=3}
+        if(key==='flamepillar'&&idx){zoom=.88+.13*fall;Y=-13+19*fall;twist=.13*sin(q*9);tilt=.1*sin(q*11)}
+        if(key==='bonerite'&&idx){roll*=.68;Y*=1.46;tilt=-.14*arc;roll+=.12*ease((q-idx*.11)/.25);Z=(idx===1?4:7)*arc}
+        if(key==='poison'&&idx){roll=.12*sin(q*7);Y=19*(q-.42);curl=.15*sin(8*q-1.2);zoom=.84+.19*arc}
+        if(key==='fireball'&&idx){Y=4-19*ease(q/.24);X=3-15*ease(q/.24);zoom=1-.83*ease((q-.41)/.31);tilt=.24*fall}
+      }
+      // During recovery the leading foot stays down until the hips
+      // have crossed the supporting leg. Arms clear the torso on the way out.
+      if(n==='cut'&&key==='knight'){
+        roll+=.08*w-.19*h-.09*r;X-=3.2*h;Z+=4*h;tilt-=.14*r;
+      }
+      if(key==='goblin'&&n==='counter'){X=-.8*step;Y=1.4*step;roll=.083*stride+.05*h;tilt=.06*stride;yaw=0;bend=0}
+      if(key==='goblin'&&n==='jab'){X=3.8*h-1.7*w;Y=.94*w-.59*h;roll=.08*w-.08*h-.04*r;Z=4;yaw=.12*stride;bend=.08*thrust}
+      if(key==='skeletons'&&n==='jab'){X=4*w-11*h-2.5*r;Y=-3*h+2*w;roll=.22*w+.26*h;Z=9}
+      if(key==='skel3'&&n==='cut'){roll=.94*h-.29*w+.15*r;X=-8*h+2*w;Y=5*w-3*h;Z=9}
+      if(key==='valkyrie'&&n==='cut'){roll=.31*w+.16*h-.08*r;X=7.4*h-4*w;Y=6*w+4.1*h;Z=9+10*h;yaw=-.37*w+.53*h-.19*r}
+      if(key==='valkyrie'&&n==='guard'){roll=.25*w-.12*h;Y=3*w-1.5*h;Z=4+6*w-2*h}
+      if(key==='mermaid'&&n==='tail'){X=0;Y=.55*beat;Z=0;roll=.025*wave;bend=.04*wave;tilt=.05*wave;curl=.074*beat}
+      if(key==='mermaid'&&n==='staff'){X=1.8*w-5.1*h;Y=4.3*w+1.1*h;Z=5;roll=-.1*w+.20*h}
+      if(key==='kraken'&&n==='spray'){roll=0;Y=0;X=0;Z=0;tilt=0;twist=0;bend=.035*wave;curl=.06*wave}
+      if(key==='kraken'&&n==='jaw'){roll=-.24*w+.54*h;X=3.8*h-2*w;Y=5*w-2*h;Z=4;tilt=.14*w-.22*h}
+      if(key==='rider'&&n==='lance'){X=-7.5*h+2*w;Y=3.7*w+2.7*h;roll=.02*w+.047*h;Z=7}
+      if(key==='spearimp'&&n==='lance'){
+        const gone=ease((state.f.releaseAge??2)/.045)*(1-ease(((state.f.releaseAge??2)-.29)/.22));
+        roll=.38*w-.12*h+.41*gone;X=s*(8*h-4*w);Y=6*w-1.75*h;
+        // Grip retracts separately after the projectile leaves.
+        Z=6;zoom=1-.98*gone;
+      }
+      if(key==='wolves'&&n==='paw'){X=6.8*thrust-6*stride;Y=5.3*max(0,step)+5*w-2*h;roll=.36*stride+.23*w-.36*h;bend=-.27*step}
+      if(key==='wolves'&&n==='wolfleg'){X=5.6*stride;Y=4.5*max(0,-step);roll=-.37*stride+.09*thrust}
+      if(key==='mandrake'&&n==='tail'){bend=-.26*stride;roll=.16*step;Y=2.1*abs(stride);curl=.18*step}
+      if(key==='trident'&&n==='lance'){roll=.18*w-.12*h;X=-11*h+4*w;Y=3.7*w+1.3*h;tilt=.11*h;Z=8}
+      if(key==='brute'&&n==='club'){roll=.49*h-.18*w+.19*r;X=4.8*h;Y=3.6*w-3*h;tilt=.09*w-.12*h}
+      if(key==='ironwall'&&n==='club'){roll=.91*h-.17*w+.28*r;X=-8*h;Y=4*w-5*h+2*r;Z=15;tilt=.14*w-.17*h}
+      if(key==='twinblade'&&n==='cut'){roll=.88*h-.04*w;X=-5*h;Y=2+3*w-12*h;Z=10}
+      if(key==='twinblade'&&n==='counter'){roll=-.99*h-.49*r;Y=13*h+3*r;X=-4*h;Z=12}
+      if(key==='chained'&&n==='flail'){twist=.24*w-.43*r;tilt=-.16*w+.31*h;bend=.18*(state.f.upper-w)+.16*r;Y=7*w-3*h}
+      if(key==='gunner'&&n==='barrel'){X+=.68*abs(step);Y+=.44*step}
+      if(key==='underking'&&(n==='staff'||n==='counter')){Z=6+3*h;tilt=.13*w-.22*h;Y+=1.48*step}
+      if(key==='nightqueen'&&n==='doll'){yaw*=.35;tilt*=.48;roll=-.11*w+.23*h;Y=6*w+1.6*beat;X=5*h;zoom=1}
+      if(key==='blackunit'&&n==='punch'){X=10.7*h-3*w;Y=6*w-4*h;Z=6+6*h;roll=.18*w-.28*h}
+      if(key==='redmech'&&n==='punch'){roll=-.21*w+.49*h;X=5*w-7*h;Z=7;tilt=.13*thrust}
+      if(key==='chargemage'&&n==='orb'){zoom=1+.047*w-.045*h;Z=5+7*h;X=.35*w-.56*h;Y=.58*w+.4*beat;tilt=.05*wave;roll=.03*wave}
+      if(key==='snowhealer'&&n==='staff'){roll=-.13*w+.14*h;Y=3*w-1.7*h;Z=3.5}
+      if(key==='beamdrake'&&(n==='pinion'||n==='wing')){roll=.19*wave;Y=2.65*wave;tilt=.48*wave;curl=.24*sin(flight-1.2)}
+      if(n==='vow'||n==='kneel'){
+        // The kneeling escorts materialize for the benediction, at rest.
+        const rise=ease((1-p-.04)/.86);
+        Y=Y*rise-y*(1-rise);Z-=4*(1-rise);
+        zoom=.001+.999*rise;tilt+=.34*(1-rise);
+        if(n==='kneel')roll+=.089*rise*h;
+      }
+      if(key==='beauty'&&n==='staff'){X=2.1*h-2.3*p;Y=1.8*w-1.6*p;roll=-.33*p+.14*w-.15*h;Z=6}
+      if(n==='hem'&&(key==='beauty'||key==='priestess'||key==='underking')){
+        X+=2.5*stride;Y=2.1*max(0,step);bend+=.16*stride;curl+=.23*step;
+      }
+      if(key==='commander'&&n==='horn'){tilt=.085*w-.056*r}
+      if(key==='oneeye'&&n==='club'){roll=.09*w-.42*h-.09*r;X=14*h+6*r;Y=2.7*w+1.9*h;Z=10}
+      if(key==='earthgiant'&&n==='punch'){roll=.58*h-.18*w;X=-7*h;Y=4*w-8.2*h;Z=4+7*h}
+      if(key==='whiteunit'&&n==='cut'){roll=.18*p+.28*w-.73*h+.075*r;Y=5*w-1.7*h+2.4*r;X=7*h-3.1*r;Z=8+.8*r}
+      if(n==='hoof'){const foot=phase+[0,2.1,4.16,.36,3.42][idx-1];X=3.6*p*sin(foot);Y=5*p*max(0,cos(foot));roll=.34*p*sin(foot)+.08*w-.11*h;bend=-.33*max(0,cos(foot))*p}
+      if(leg&&key==='tigers'){X*=.33;Y*=.32;roll*=.56;tilt*=.48;bend*=.48}
+      if(leg&&p<.98&&!mount&&key!=='tigers'){
+        const fore=left?s<0:s>0;
+        X+=s*(fore?2.8:-1.2)*(h-.3*w)*(1-p);Y+=fore?0:.92*w;
+        roll+=s*(fore?.107:-.13)*thrust;
+      }
+      // A release and a follow-through share an anchor, not a time curve.
+      const follow=state.f.settle??h;
+      const flex=state.f.upper??w;
+      if(n==='bow'&&key==='archer'){X+=s*1.45*flex;roll+=s*.071*follow;Z+=1.6*flex}
+      if(n==='draw'&&key==='archer'){X-=s*3.2*flex;Y+=1.37*r;Z+=2.1*follow}
+      if(n==='draw'&&key==='ranger'){X-=s*4.3*flex;Y+=1.1*r;roll+=s*.12*r}
+      if(n==='draw'&&key==='moonhunter'){X-=s*2.7*flex;Y-=1.7*follow;Z+=2.6*r}
+      if(n==='shard'&&key==='bomb'){X+=1.2*step;tilt=.14*step-.11*h;roll+=.12*stride}
+      if(n==='bite'&&key==='dragon'){Y+=4.6*flex-2.8*h;tilt=.21*flex-.18*h;Z=6+3*follow}
+      if(n==='paw'&&key==='harpy'){Y+=3.35*w-2.8*follow;tilt=.11*flex-.28*h;Z+=3*follow}
+      if(n==='pinion'&&key==='harpies'){curl+=.26*sin(flight-1.4);twist-=.14*r;Y+=2.7*flex}
+      if(n==='lance'&&key==='fairies'){tilt=.16*flex-.28*h;Z+=4.3*follow}
+      if(n==='staff'&&key==='nightwitch'){Y+=2.35*flex-2.64*follow;roll+=.17*r;twist=.12*beat}
+      if(n==='stride'&&key==='wargoddess'){X=-4.1*stride;Y=6.5*max(0,step);roll=-.32*stride-.16*w+.08*h;bend=.19*step}
+      if(n==='staff'&&key==='necro'){Y+=2.83*flex-1.8*follow;Z+=4*h;roll+=.09*r}
+      if(n==='pendant'&&key==='siren'){roll+=.25*sin(t*3.1-.8)+.17*r;Y+=2*flex;twist=.18*wave}
+      if(n==='jab'&&key==='shadow'){X+=s*5.9*thrust;Y+=3.6*w-1.4*h;roll+=.11*flex-.19*follow}
+      if(n==='counter'&&key==='ninjamaster'){roll+=.29*r+.19*(h-follow);X-=4.3*follow;Y-=3.8*r;Z+=3.9*follow}
+      if(n==='spray'&&key==='selkie'){Y=.87*beat+1.38*follow;X=-.68*wave;roll=.04*wave;bend=.061*step}
+      if(n==='lance'&&key==='shieldrider'){X-=4.3*thrust;Y+=2.3*flex;Z+=4.1*h}
+      if(n==='bite'&&key==='firedrake'){X=.81*h-.34*w;Y=1.16*flex-1.13*follow;roll=.038*flex-.049*follow;tilt=.04*w-.045*h;Z=5}
+      if(n==='staff'&&key==='crimsonqueen'){X+=1.7*flex-3.3*h;roll+=.11*r;Z=4.8+4*follow}
+      if(n==='orb'&&key==='deathmage'){const a=t*3.45+(idx-1)*2.094;X=6*cos(a)+6.5*h;Y=6*sin(a)+3*flex;Z=4*cos(a)}
+      if(n==='stride'&&key==='interceptor'){X=3.6*stride;Y=4.6*max(0,step);roll=.36*stride-.22*flex+.12*h}
+      if(n==='staff'&&key==='spiritgirl'){X+=s*3.1*thrust;Y+=2.53*flex;tilt=.12*w-.24*follow}
+      if(n==='cut'&&key==='paladin'){X=s*1.3*h;Y=.71*flex-.24*follow;roll=-.24*w+.51*h+.16*r;Z=6;tilt=.12*thrust;yaw=.09*thrust}
+      if(n==='ear'&&key==='pigpal'){tilt=.32*stride-.34*flex+.15*r;bend=.2*sin(phase-.8)*p;Y+=1.2*step}
+      if(n==='bite'&&key==='dragonking'){X+=s*3.3*follow;Y+=3.5*flex-2.5*h;tilt=.18*w-.2*h;Z+=3.8*follow}
+      if(n==='bird'&&key==='lovegoddess'){X+=s*2.8*r;Y+=2.6*flex+1.4*sin(t*4.1);tilt=.31*follow-.12*r}
+      if(n==='heave'&&key==='skyvalk'){X+=s*4.1*thrust;Y+=1.6*flex-3.3*follow;roll+=.12*w-.19*follow}
+      if(n==='spirit'&&key==='summoner'){Y+=2.8*cos(t*4.5-.56)+3*follow;Z=5+3*flex;roll+=.14*r}
+      if(n==='jab'&&key==='miasma'){X-=3.1*thrust;tilt=.16*flex-.21*follow;Y+=1.8*w-2.1*h}
+      if(n==='banner'&&key==='flagmaiden'){curl=.23*sin(4.5*t-.89)+.2*r;bend=.13*step-.28*follow;Z=4}
+      if(n==='staff'&&key==='bride'){Y+=3*flex-2.06*h;tilt=.27*follow-.11*r;Z+=3*h}
+      if(n==='barrel'&&key==='scoutunit'){X=-4.6*h+2*r;Y=2.1*follow;tilt=.12*w-.13*h;roll=-.09*w+.07*h}
+      if(n==='lance'&&key==='dragonrider'){
+        // Rigid spear. The shank bridges the sub-pixel gap between head and grip.
+        const grip=combine(spine,frame(x,y,z,.04*thrust,0,-.11*w+.17*h+.037*r,-1.5*h,1.5*w,4));
+        const from=[-.32*W/d,.865*H/d,6],dx=.218*W/d,dy=-.128*H/d;
+        const shaft=frame(...from,0,0,Math.atan2(dy,dx));
+        shaft[0]=dx;shaft[1]=dy;shaft[12]=from[0];shaft[13]=from[1];shaft[14]=from[2];
+        skin.set(grip,idx*32);skin.set(grip,idx*32+16);
+        skin.set(combine(grip,shaft),parts.length*32);continue;
+      }
+      if(n==='tail'&&key==='songmaid'){bend=.21*sin(flight-.6)+.11*r;twist=.18*wave;X*=.64;Y*=.68}
+      if(n==='pan'&&key==='soulchooser'){roll=.096*sin(t*3.8-.64)+.092*r;Y=3.3*follow-3*flex;tilt=.074*wave}
+      if(n==='cut'&&key==='crimsonblade'){X+=s*4*thrust;Y+=2.23*flex-2.56*h;roll+=.11*r;Z=8.6}
+      if(key==='whitemech'&&n==='cloth'){
+        roll=.026*wave;tilt=.064*step;X=0;Y=0;Z=-1;
+        bend=.06*sin(flight-.83);twist=.08*wave;curl=.12*stride;
+      }
+      if(n==='lance'&&key==='whitemech'){X=1.1*thrust;Y=1.2*w-.8*h;roll=.055*w-.11*h+.035*r;Z=6;tilt=.09*step;yaw=.08*thrust}
+      if(n==='cut'&&key==='demonblade'){X+=s*2.8*thrust;Y+=2.86*w-2.37*h;roll+=.08*r;Z=8.2}
+      if(n==='orb'&&key==='arkprincess'){X-=3.3*follow;Y+=1.8*flex-.88*r;Z+=3.4*h;zoom=1+.055*flex-.21*h}
+      if(lag&&/cut|guard|staff|punch|lance|club|bow|draw|paw|banner|heave/.test(n))yaw-=lag*.74;
+      if(leg&&key==='whiteunit'&&p<.99){
+        const brace=ease(1-p);
+        roll+=(left?.62:-.67)*brace;X+=(left?2.4:-2.1)*brace;
+        Y+=brace*(left?1.1:-1.2);bend+=s*(left?.12:-.14)*brace;
+      }
+      if(leg&&key==='shieldrider'){
+        X=(left?-1:1)*2.4*p;Y=5*max(0,(left?1:-1)*step);Z=4*stride;
+        roll=(left?-.09:.09)*p+.08*stride;tilt=(left?1:-1)*.35*stride;bend=-.16*step;
+      }
+      if(leg&&key==='tigers'){
+        // Keep the thigh attached to the turning hip during both claw strikes.
+        parent=spine;X=(left?-1:1)*stride;Y=2.9*max(0,(left?1:-1)*step);
+        roll=(left?.17:-.17)*stride;tilt=.20*step;bend=.17*max(0,step);
+      }
+      if(leg&&b.sole!==undefined&&b.ankle&&p>.002&&key!=='shieldrider'&&key!=='tigers'){
+        const [hip,knee,ankle]=gaitSolve(b,key,style,s,phase,p,hold,front,elevation,step,thrust,state.f.reach||3,{roll,bend,X,Y});
+        skin.set(hip,idx*32);skin.set(knee,idx*32+16);skin.set(ankle,b.sole*16);
+        continue;
+      }
+      if(key==='heavymech'&&n==='barrel'){
+        yaw=.24+.77*angle;
+        Z=21+7*crossing;X=(idx===1?1:-1)*2+X*cos(angle);
+        roll=cos(angle)*(idx===1?-.285:-.216)+roll*.62;
+        tilt=-.19*crossing;
+        Y+=idx===1?3:-1;
+      }
       const main=combine(parent,frame(x,y,z,tilt,yaw,roll,X,Y,Z,zoom));
       const end=combine(main,frame(x+dx*.45,y+dy*.45,z,curl,twist,bend));
       skin.set(main,idx*32);skin.set(end,idx*32+16);
+      if(b.sole!==undefined)skin.set(end,b.sole*16);
     }
     if(archery[key]){
       const [upper,lower,serve]=archery[key],offset=parts.length*2;
@@ -820,7 +1274,7 @@ function royalSculptures(gl){
       const focus=light[model.key];
       if(focus){
         const [x,y,k,r,g,b]=focus,{wind,hit,beat}=state.f;
-        const flash=state.spell!=null?sin(PI*ease((state.spell-.165)/.45)):.16*wind+.63*hit;
+        const flash=state.spell!=null?(model.key==='judgement'?.35:.26)*sin(PI*ease((state.spell-.13)/.54)):.16*wind+.63*hit;
         gl.uniform4f(u[3],r,g,b,.055+.041*beat+flash);gl.uniform4f(u[4],x,y,k,k);
       }else gl.uniform4f(u[3],0,0,0,0);
       gl.uniformMatrix4fv(u[0],false,model.skin);gl.uniformMatrix4fv(u[1],false,root);

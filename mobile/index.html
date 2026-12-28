@@ -555,11 +555,11 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <link rel="stylesheet" href="royal/collection.css?v=142">
 <link rel="stylesheet" href="royal/sanctum.css?v=146">
 <script src="royal/pieces.js?v=136"></script>
-<script src="royal/anatomy.js?v=148"></script>
-<script src="royal/sculpt.js?v=148"></script>
+<script src="royal/anatomy.js?v=149"></script>
+<script src="royal/sculpt.js?v=149"></script>
 <script src="royal/volume.js?v=148"></script>
-<script src="royal/actors.js?v=148"></script>
-<script src="royal/field-figures.js?v=148"></script>
+<script src="royal/actors.js?v=149"></script>
+<script src="royal/field-figures.js?v=149"></script>
 </head>
 <body>
 <section id="titleGate" aria-labelledby="titleIdentity">
@@ -676,7 +676,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 </div>
 <script src="battle-archery.js?v=124"></script>
 <script src="royal/armory.js?v=1"></script>
-<script src="royal/arena.js?v=129"></script>
+<script src="royal/arena.js?v=149"></script>
 <script src="combat-animation.js?v=125"></script>
 <script src="combat-body.js?v=49"></script>
 <script src="combat-ballistics.js?v=124"></script>
@@ -2939,6 +2939,16 @@ function paintEngine(e,image,cue,frozen){
   ctx.restore();
 }
 function projectileLaunchPoint(e,angle,cue){
+  if((e.key==='watch'||e.key==='cannon'||e.key==='redtower')&&FieldFigures.ready(e.key)){
+    // A visual origin only. Collision and flight time still use ground coordinates.
+    const image=battleArt(e.key,e);
+    if(image?.naturalWidth){
+      const [width,height]=spriteSize(e,image),extent=1.08*Math.max(width,height);
+      if(e.key==='cannon')return {x:e.x,y:e.y-.414*extent};
+      if(e.key==='watch')return {x:e.x+.262*extent+Math.cos(angle)*4,y:e.y-.61*extent+Math.sin(angle)*4};
+      return {x:e.x-.065*extent+Math.cos(angle)*8,y:e.y-.475*extent+Math.sin(angle)*8};
+    }
+  }
   if(e.key==='redtower'||e.key==='doomtower')return {x:e.x+Math.cos(angle)*22,y:e.y-24+Math.sin(angle)*22};
   if(e.key==='wargoddess')return {x:battleX(e)+Math.cos(angle)*10,y:e.y-18+Math.sin(angle)*10,length:32,heading:angle};
   if((e.key==='cannon'||e.key==='watch')&&engineAtlas.naturalWidth){
@@ -4178,7 +4188,13 @@ function draw(){
     else paintWithClashLighting(p);
   }
   for(const f of G.fx){
-    if(f.kind==='strike'&&CARDS[f.style?.key]?.type==='spell')FieldFigures.spell(ctx,f,reducedEffects);
+    if(f.kind==='strike'&&CARDS[f.style?.key]?.type==='spell'&&FieldFigures.spell(ctx,f,reducedEffects)){
+      // The sculpt owns the book, portal, arrows and shield. Keep secondary
+      // recipient reactions, but never superimpose a second casting object.
+      if(['seal','portal','ward','healarrow','judgement','thunder','flamepillar'].includes(f.style.key))continue;
+    }
+    if(f.kind==='spellWarp'&&f.style?.key==='portal'&&FieldFigures.ready('portal')&&f.t<.42)continue;
+    if(f.kind==='spellHeal'&&FieldFigures.ready('healarrow')&&G.fx.some(a=>a.kind==='strike'&&a.style?.key==='healarrow'&&a.t<a.max*.92))continue;
     if(f.kind==='drainSpark'||f.breath||texturedArrival(f)||f.kind==='leadingHit'||f.kind==='focusedContact'||f.kind==='defeatPose'||spellArt?.behindUnits(f))continue;
     const k=f.t/f.max;ctx.globalAlpha=(1-k)*effectOpacity(f,f.x,f.y);
     if(!reducedEffects&&window.BattleMaterials?.ready()&&

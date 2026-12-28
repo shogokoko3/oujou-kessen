@@ -108,10 +108,29 @@ function paint(g,e,cue,flip,width,height,time,reduced,layer,packed,fall){
 }
 function spell(g,f,reduce){
   if(!company.slot(f))return;
-  const p=clamp(f.t/f.max),fade=1-smooth((p-.53)/.47);
-  const size=Math.min(76,Math.max(44,f.r*1.06));
-  g.save();g.globalAlpha*=(reduce?.56:.93)*fade;
-  g.translate(f.x,f.y-4);company.draw(g,{id:f},size);g.restore();
+  const p=clamp(f.t/f.max),key=f.style.key;
+  // Recurring zone artwork takes over after the short summoning phase.
+  const zone=key==='whirlwind'||key==='hellfire'||key==='poison';
+  const entrance=smooth((p+.03)/.18),fade=1-smooth(zone?(p-.11)/.29:(p-.55)/.45);
+  const extent={seal:39,portal:59,ward:51,healarrow:53,thunder:49,judgement:84,impcall:53,
+    gust:53,whirlwind:84,flamepillar:68,hellfire:56,poison:58,bonerite:56};
+  const size=extent[key]||Math.min(76,Math.max(44,f.r*1.06));
+  const altitude=key==='seal'?25+22*smooth(p/.54):key==='portal'?32:key==='judgement'?-size*.16:
+    key==='healarrow'?28:key==='ward'?30:key==='thunder'?-4:key==='whirlwind'?size*.16:5;
+  // The previous effect can be ending on this frame. Its alpha is not
+  // the alpha of a newly cast spell.
+  g.save();g.globalAlpha=(reduce?.56:.94)*fade*entrance;
+  g.translate(f.x+(key==='judgement'?size*.255:0),f.y-altitude);
+  if(key==='thunder'){
+    // The victim already stands below the descending bolt.
+    g.beginPath();
+    g.moveTo(-size,-size*1.41);g.lineTo(size,-size*1.41);
+    g.lineTo(size,-size*.51);
+    for(let i=0;i<=16;i++)g.lineTo(size*(1-i/8),-size*(.51+.065*Math.cos(i*2.25)));
+    g.closePath();g.clip();
+  }
+  if(key==='gust')g.rotate(.46*(f.angle??0)*smooth(p/.36));
+  company.draw(g,{id:f},size);g.restore();
   return true;
 }
 function ghost(g,key,x,y,size){

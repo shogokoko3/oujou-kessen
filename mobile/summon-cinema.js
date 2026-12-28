@@ -164,9 +164,32 @@
       line(ctx, a.x, a.y, b.x, b.y, 3.5 * weight + .4, beam, weight * .54);
       line(ctx, a.x, a.y, b.x, b.y, Math.max(.5, weight * 1.28), sheen, weight * .75);
     }
+    // Threads of the light collected at the button wind into the core
+    // in flight. Their radius collapses just before contact with the gate.
     const capture = ease((t - .84) / .16);
-    glow(ctx, head.x, head.y, 26 - 13 * capture, beam, .56 + .25 * capture);
-    glow(ctx, head.x, head.y, 9 - 4 * capture, core, .94);
+    const force = 1 - capture * .78;
+    for (let j = 0; j < 28; j++) {
+      const u = j / 28, age = t - u * .38;
+      if (age < 0) break;
+      const q = path(age), strength = (1 - u) ** 1.6;
+      const phase = 8 * t - 10 * u;
+      const radius = Math.sin(u * Math.PI) * (12 + curl * 3) * force;
+      glow(ctx, q.x, q.y, 26 * strength + 2, beam, .17 * strength);
+      for (const side of [-1, 1]) {
+        const x = q.x + side * Math.cos(phase) * radius;
+        const y = q.y + side * Math.sin(phase) * radius * .4;
+        glow(ctx, x, y, 4 * strength + 1, sheen, strength * .84);
+        if (j % 3 === 1) {
+          const spark = sparks[j];
+          glow(ctx, x + side * spark.spread * radius * 1.8, y + u * 9,
+            spark.size * 2, core, strength);
+        }
+      }
+    }
+    const pulse = envelope((t - .64) / .36);
+    glow(ctx, head.x, head.y, 42 - 23 * capture, beam, .79 + .17 * capture);
+    glow(ctx, head.x, head.y, 15 - 8 * capture, core, .96);
+    reflection(ctx, head.x, head.y, 27 + 21 * pulse, 2.4, .66 * pulse, core);
   }
 
   function transition(start, end, time) {

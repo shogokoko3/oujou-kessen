@@ -100,24 +100,27 @@ function bindSummonReveal(dialog,showResults){
   async function receiveFirst(s,source){
     const jewel=mountSeal(s,0),dst=box(jewel);
     const x=source.x-dst.x,y=source.y-dst.y;
-    const step=(f,size,turn,opacity,dy=0)=>({
-      transform:'perspective(750px) translate3d('+x*f+'px,'+(y*f+dy)+'px,0) rotateY('+turn+'deg) scale('+size+')',
-      opacity
-    });
     const single=s.cards.length===1;
     // The last, largest seal catches up from the horizon and lands alone.
     // Don't light the dais or enable it while the others are still falling.
     const lag=single?280:2810,flight=single?2370:2220;
     stage.dataset.arriving='yes';
-    await move(s,jewel,[
-      {...step(1,.04,0,0),offset:0},
-      {...step(.97,.19,26,1,-8),offset:.19},
-      {...step(.78,.43,129,1,-26),offset:.36},
-      {...step(.38,.73,281,1,-32),offset:.53},
-      {...step(.05,1,353,1,-17),offset:.73},
-      {...step(0,1,360,1,-14),offset:.8,easing:'ease-in'},
-      {...step(0,1,360,1),offset:1}
-    ],flight,{delay:lag,fill:'backwards'});
+    const poses=[],path=[],host=box(dialog);
+    for(let n=0;n<=60;n++){
+      const t=n/60;
+      const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
+      const reach=ease(t/.81),turn=360*ease((t-.055)/.745);
+      const fall=Math.max(0,(t-.78)/.22);
+      const bank=-13*Math.sin(2*Math.PI*reach);
+      const dx=x*(1-reach)+Math.sin(reach*Math.PI)*host.width*.075;
+      const dy=y*(1-reach)-26*Math.sin(Math.PI*reach)-14*(reach-fall*fall);
+      const size=.045+.955*reach;
+      path.push({x:dst.x+dx-host.x+host.width/2,y:dst.y+dy-host.y+host.height/2,bank,turn,size:size*dst.width});
+      poses.push({transform:'perspective(750px) translate3d('+dx+'px,'+dy+'px,0) rotateZ('+bank+'deg) rotateY('+turn+'deg) scale('+size+')',
+        opacity:ease(t/.16),offset:t});
+    }
+    weather.trail(path,before(s.cards[0]),flight,lag,true);
+    await move(s,jewel,poses,flight,{delay:lag,fill:'backwards'});
     if(!live(s))return;
     s.slots[0].dataset.arrived='true';highlight(s,0);
     weather.settle(box(dialog),box(jewel),before(s.cards[0]));
@@ -138,8 +141,7 @@ function bindSummonReveal(dialog,showResults){
     const lane=(i%5-2)/2;
     // Outer flights curve inward, leaving room for the outstretched wings.
     const bow=Math.abs(lane)===1?-lane*host.width*.16:lane*host.width*.18+sign*host.width*.056;
-    if(launch)weather.trail(host,from,to,rank,arc*(.61+.37*(i%3)/2),bow,ms,lag);
-    const poses=[];
+    const poses=[],path=[];
     for(let n=0;n<=36;n++){
       const t=n/36,b=t*t*(3-2*t),u=1-Math.pow(1-t,2.4);
       const h=Math.sin(t*Math.PI);
@@ -148,9 +150,11 @@ function bindSummonReveal(dialog,showResults){
       const bank=h*(launch?-lane*28+sign*8:sign*10);
       const spin=launch?sign*360*b:sign*23*h;
       const size=launch?.08+.92*u+.52*h:(from.width/w)*(1-b)+b;
+      if(launch)path.push({x:from.x-host.x+host.width/2+x,y:from.y-host.y+host.height/2+y,bank,turn:spin,size:size*w});
       poses.push({transform:'perspective(650px) translate3d('+x+'px,'+y+'px,0) rotateZ('+bank+'deg) rotateY('+spin+'deg) scale('+size+')',
         opacity:launch?Math.min(1,t*6):1,offset:t});
     }
+    if(launch)weather.trail(path,rank,ms,lag,false);
     await move(s,tile,poses,ms,{delay:lag,fill:'both'});
     tile.remove();
   }
@@ -238,6 +242,26 @@ function bindSummonReveal(dialog,showResults){
     }
     return seal;
   }
+  // A radial cut would wash over the entire piece. Trace the stone's
+  // crown and girdle, then let the new material run out into the setting.
+  const facets=[[0,-1],[.74,-.5],[.95,.08],[.61,.64],[0,1],[-.61,.64],[-.95,.08],[-.74,-.5]];
+  function cutGem(u){
+    const x=50,y=49,rx=13*u+80*u**3,ry=33*u+61*u**3;
+    return 'polygon('+facets.map(([a,b])=>(x+a*rx)+'% '+(y+b*ry)+'%').join(',')+')';
+  }
+  function illuminate(s,spot,duration){
+    const pulse=document.createElement('i');
+    pulse.className='riteFlash';pulse.setAttribute('aria-hidden','true');
+    const b=focus.getBoundingClientRect();
+    pulse.style.cssText='left:'+(spot.x-b.left-spot.width/2)+'px;top:'+(spot.y-b.top-spot.height/2)+'px;width:'+spot.width+'px;height:'+spot.height+'px';
+    focus.append(pulse);
+    const keys=[];
+    for(let n=0;n<=20;n++){
+      const t=n/20;
+      keys.push({offset:t,opacity:.78*Math.sin(t*Math.PI),clipPath:cutGem(Math.min(1,t+.072))});
+    }
+    move(s,pulse,keys,duration).then(()=>pulse.remove());
+  }
   async function ascend(s,i,jewel,rank,fast){
     const from=before(s.cards[i]),host=box(dialog),spot=box(jewel);
     // A false lull precedes the second heartbeat. Keep the original colour
@@ -264,11 +288,14 @@ function bindSummonReveal(dialog,showResults){
     legend.hidden=false;
     move(s,jewel,[{opacity:1},{opacity:.92,offset:.28},{opacity:0,offset:.85},{opacity:0}],
       change);
-    await move(s,brighter,[
-      {clipPath:'circle(0% at 50% 51%)',filter:'brightness(3)'},
-      {clipPath:'circle(34% at 50% 51%)',filter:'brightness(1.45)',offset:.44},
-      {clipPath:'circle(74% at 50% 51%)',filter:'brightness(1)'}
-    ],change,{easing:'cubic-bezier(.42,.04,.16,1)'});
+    illuminate(s,spot,change);
+    weather.awaken(host,spot,rank,change+390);
+    const cuts=[];
+    for(let n=0;n<=20;n++){
+      const t=n/20;
+      cuts.push({clipPath:cutGem(t),filter:'brightness('+(1+1.64*(1-t)**2)+')',offset:t});
+    }
+    await move(s,brighter,cuts,change);
     if(!live(s))return;
     jewel.dataset.grade=rank;brighter.remove();
     await delay(s,fast?510:880);
@@ -290,6 +317,34 @@ function bindSummonReveal(dialog,showResults){
       {opacity:0,transform:'rotate('+turn*1.5+'deg) scale(1.09)'}
     ],span).then(()=>node.remove());
   }
+  // Each seal retains its own ornament. Transition the gilded feathers or
+  // the folded dragon wings from their exact position on the reliquary
+  // to the space behind the silhouette; keep the name and model uncovered.
+  function spreadWings(s,spot,rank,span){
+    if(rank!=='LE'&&rank!=='GR')return;
+    const dragon=rank==='LE',area=stage.getBoundingClientRect();
+    const frame=document.createElement('div');
+    frame.className='riteMantle';frame.setAttribute('aria-hidden','true');
+    frame.style.cssText='width:'+spot.width+'px;height:'+spot.height+'px;left:'+(spot.x-area.left-spot.width/2)+'px;top:'+(spot.y-area.top-spot.height/2)+'px';
+    frame.innerHTML='<span><i></i></span><span><i></i></span>';
+    stage.prepend(frame);
+    const open=Math.min(dragon?1.67:1.84,(area.width/spot.width*.48-.16)/.27);
+    const pose=(t,dx,dy,a,scale,opacity,light)=>({offset:t,opacity,
+      transform:'translate('+dx+'%,'+dy+'%) rotate('+a+'deg) scale('+scale+')',
+      filter:'brightness('+light+') drop-shadow(0 0 5px var(--rank))'});
+    const keys=dragon?[
+      pose(0,0,0,0,1,0,1),pose(.14,0,0,-6,1,.74,1.6),
+      pose(.38,-1,-5,14,open*.9,1,1.16),pose(.54,-1,-8,23,open,.96,1.26),
+      pose(.67,-2,-5,4,open*.99,.85,1.54),pose(.86,-5,-9,12,open*1.1,0,2.1)
+    ]:[
+      pose(0,0,0,0,1,0,1),pose(.15,0,0,0,1,.64,1.7),
+      pose(.38,0,-2,-19,open,1,1.1),pose(.56,-3,-7,1,open,.95,1.27),
+      pose(.76,-5,-13,7,open*1.05,0,1.94)
+    ];
+    keys.push({...keys.at(-1),offset:1});
+    Promise.all(Array.from(frame.querySelectorAll('i'),wing=>move(s,wing,keys,span,{fill:'both'})))
+      .then(()=>frame.remove());
+  }
   async function breakSeal(s,i,jewel,rank,fast){
     const rhythm=SUMMON_EFFECTS[rank],host=box(dialog),spot=box(jewel);
     const strike=Math.round((725+rhythm.impact*.92)*(fast?.69:1));
@@ -301,8 +356,10 @@ function bindSummonReveal(dialog,showResults){
       // The silhouette will be legible against the opening, even at noon.
       const span=strike+emergence+landing;
       move(s,one('.riteSky'),[
-        {opacity:1},{opacity:.53,offset:.72*strike/span},
-        {opacity:.44,offset:(strike+emergence)/span},{opacity:1}
+        {opacity:1,transform:'scale(1)'},
+        {opacity:.53,transform:'scale(1.038)',offset:.72*strike/span},
+        {opacity:.36,transform:'scale(1.082)',offset:(strike+emergence)/span,easing:'ease-out'},
+        {opacity:1,transform:'scale(1)'}
       ],span);
       jewel.style.setProperty('--charge',strike+'ms');
       jewel.classList.add('riteKindled');
@@ -331,6 +388,7 @@ function bindSummonReveal(dialog,showResults){
       weather.burst(host,spot,rank,false);
       weather.awaken(host,spot,rank,emergence+landing*.89);
       corona(s,spot,rank,emergence+landing);
+      spreadWings(s,spot,rank,emergence+landing);
       sides.forEach((piece,k)=>{
         const dir=k?1:-1;
         move(s,piece,[
@@ -365,7 +423,10 @@ function bindSummonReveal(dialog,showResults){
     describe(s,i);
     move(s,legend,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],landing*.33,{easing:'ease-out'});
     await revealFigure;
-    if(live(s))weather.settle(host,box(actor),rank);
+    if(live(s)){
+      weather.settle(host,box(actor),rank,true);
+      move(s,one('.riteFoot'),[{opacity:.6},{opacity:1,offset:.25},{opacity:.85}],410);
+    }
   }
   async function unveil(s,i){
     const slot=s.slots[i],entry=s.cards[i],card=CARDS[entry.k],rank=card.rarity;
@@ -613,6 +674,17 @@ function ritualWeather(canvas){
       const u=1-(1-f)**2.6;
       const power=(1-f)**2;
       glow(x,y,d*(.19+u*.51),c,power*.93,.115);
+      if(e.landing){
+        const sweep=Math.sin(f*Math.PI)**.64;
+        for(let j=0;j<48;j++){
+          const angle=j*2.4,side=j%2?1:-1,reach=.35+.43*rnd(j*.92);
+          const px=x+side*d*reach*u,py=y+Math.cos(angle)*d*.053*u;
+          const twinkle=clamp(1.4-2.1*f+rnd(j)*.33);
+          const tint=rank==='LE'&&j%3===1?'#77e9ff':j%5?c:'#fffce5';
+          glow(px,py,7+6*rnd(j+2),tint,twinkle*.65,.13);
+          glow(px,py-sweep*d*.18*rnd(j*2.94),3.8,tint,twinkle*sweep,1.8);
+        }
+      }
       for(let j=0;j<36;j++){
         const angle=j*2.4,v=d*u*(.16+rnd(j*2.92)*.46);
         const px=x+v*Math.cos(angle),py=y+v*.16*Math.sin(angle)-d*Math.sin(f*Math.PI)*rnd(j+8.21)*.066;
@@ -651,18 +723,111 @@ function ritualWeather(canvas){
       const side=j%2?1:-1,arc=Math.sin(Math.PI*age);
       const px=x+side*d*(.035+rnd(j*3.14)*.32+lift*.26+.045*Math.sin(j+6*age));
       const py=y+d*(.39-(.54+rnd(j*8.21)*.65)*lift);
-      glow(px,py,(2+4*rnd(j))*arc,j%3?c:rim,arc*.84,1+2.8*(1-age));
+      if(rank==='BR'){
+        // Short-lived cinders thrown off hot bronze drift back down.
+        const fall=d*.32*age*age,dx=Math.sin(age*6+j)*d*.045;
+        glow(px+dx,py+fall,arc*7,c,arc*.74);
+        glow(px+dx,py+fall,arc*1.8,'#fff3ae',arc,1+2*(1-age));
+      }else if(rank==='SR'){
+        // Individual frost splinters spin in the cold updraft.
+        sky.save();sky.translate(px,py);sky.rotate(j+age*(j%2?4:-6));
+        const r=(3+8*rnd(j*8.1))*arc;
+        sky.globalAlpha=arc*.89;
+        sky.beginPath();sky.moveTo(0,-r);sky.lineTo(.34*r,0);sky.lineTo(0,r*.7);
+        sky.lineTo(-.18*r,.1*r);sky.closePath();sky.fillStyle=c;sky.fill();
+        sky.restore();
+        glow(px,py,arc*6,rim,arc**4);
+      }else glow(px,py,(2+4*rnd(j))*arc,j%3?c:rim,arc*.84,1+2.8*(1-age));
     }
   }
-  function wisps(rect,p,rank,span,floor=false){
+  function wisps(rect,p,rank,span,floor=false,landing=false){
     if(reducedEffects)return;
     events.push({at:performance.now(),span,x:p.x-rect.x+rect.width/2,
-      y:p.y-rect.y+rect.height/2+(floor?p.height*.45:0),size:Math.min(p.width,p.height),rank,floor});
+      y:p.y-rect.y+rect.height/2+(floor?p.height*.45:0),size:Math.min(p.width,p.height),rank,floor,landing});
+  }
+  // The metalwork rotates over an eight-sided crystal. Project the two
+  // girdles and both tips so there is a lit side even at 90 and 270 degrees.
+  const reliquary=new Image();
+  reliquary.src='royal/reliquaries.webp';
+  const gemTones={
+    BR:['#451010','#bc460e','#ffad38','#fff3a1'],
+    SR:['#072d69','#067acf','#63e2ff','#edffff'],
+    GR:['#722e04','#d2840c','#ffe650','#fffde5'],
+    LE:['#36106d','#9732dc','#f88dff','#f0faff']
+  };
+  function prism(p,rank,angle){
+    const edge=Math.abs(Math.sin(angle));
+    if(edge<.58||p.size<12)return;
+    const palette=gemTones[rank],r=p.size;
+    const face=(a,b,c,v)=>{
+      const det=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+      if(det<=0)return;
+      sky.beginPath();sky.moveTo(...a);sky.lineTo(...b);sky.lineTo(...c);sky.closePath();
+      sky.fillStyle=palette[v];sky.fill();sky.strokeStyle=palette[Math.min(3,v+1)];sky.lineWidth=.46;sky.stroke();
+    };
+    const girdle=(i,side)=>{
+      const a=angle+i*tau/8;
+      const depth=Math.cos(a),project=1/(1-depth*.15);
+      return [r*.105*Math.sin(a)*project,side*r*.09*project];
+    };
+    sky.save();sky.translate(p.x,p.y);sky.rotate(p.bank*tau/360);
+    sky.globalCompositeOperation='source-over';
+    const alpha=clamp((edge-.58)/.32);
+    sky.globalAlpha=alpha;
+    // The cast metal has depth as well. Use the actual metalwork and
+    // inset crystal for the sides, keeping the cap and foot at full height.
+    const textured=reliquary.complete&&reliquary.naturalWidth;
+    if(textured){
+      const sx=rank==='LE'||rank==='SR'?1:0,sy=rank==='LE'||rank==='GR'?1:0;
+      const ww=reliquary.naturalWidth/2,hh=reliquary.naturalHeight/2;
+      const breadth=(rank==='BR'?.52:.43)*r;
+      sky.drawImage(reliquary,sx*ww,sy*hh,ww,hh,-breadth*.5,-r*.5,breadth,r);
+      sky.globalAlpha=alpha*.92;
+      const tx=rank==='BR'?.52:.5;
+      sky.drawImage(reliquary,(sx+tx-.118)*ww,(sy+.299)*hh,.236*ww,.39*hh,-r*.105,-r*.232,r*.21,r*.454);
+      sky.globalAlpha=alpha*.34;
+    }
+    const top=[0,-r*.224],base=[0,r*.227];
+    for(let i=0;i<8;i++){
+      const a=girdle(i,-1),b=girdle(i+1,-1),c=girdle(i+1,1),d=girdle(i,1);
+      const light=clamp(.5+.5*Math.cos(angle+(i+.5)*tau/8+.78));
+      const v=Math.min(2,Math.floor(light*2.8));
+      face(top,b,a,v+1);face(a,b,d,v);face(b,c,d,i%2?Math.min(3,v+1):Math.max(0,v-1));face(d,c,base,v);
+    }
+    sky.restore();
+    const glint=clamp((edge-.971)*34);
+    glow(p.x,p.y,r*.36,shades[rank],.7*glint);
+    glow(p.x,p.y,r*.51,palette[3],.84*glint,.053);
+  }
+  function sample(path,f){
+    const n=clamp(f)*(path.length-1),i=Math.min(path.length-2,Math.floor(n)),u=n-i;
+    const a=path[i],b=path[i+1];
+    return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,bank:a.bank+(b.bank-a.bank)*u,
+      turn:a.turn+(b.turn-a.turn)*u,size:a.size+(b.size-a.size)*u};
+  }
+  function comet(e,f){
+    const crown=e.rank==='LE',color=shades[e.rank],p=sample(e.path,f),angle=p.turn*tau/360;
+    const opacity=Math.sin(f*Math.PI)*clamp((1-f)*6);
+    const depth=e.lead?1.4:1;
+    // Use time along the same path as the DOM animation. Sparks peel off the
+    // tail and coast under gravity instead of following the seal to its slot.
+    for(let j=0;j<18;j++){
+      const life=j/18,k=f-.29*life;if(k<0)break;
+      const q=sample(e.path,k),fade=opacity*(1-life);
+      const side=j%2?1:-1,a=life*8+angle+e.at*.002;
+      const drift=side*life*depth*(16+Math.sin(a)*8);
+      const x=q.x+drift,y=q.y+life*life*33+7*Math.sin(a)*life;
+      const tint=crown&&j%3===1?'#73edff':color;
+      glow(q.x,q.y,Math.min(q.size*.41,w*.091)*(1-life*.48),tint,fade*.36);
+      glow(x,y,(j%4?4:8)*depth,tint,fade);
+      if(j%4===0)glow(x,y,1.6*depth,'#fff8cf',fade);
+    }
+    prism(p,e.rank,angle);
   }
   function draw(time){
     if(!root.open||!root.isConnected)return;
     frame=requestAnimationFrame(draw);
-    if(time-stamp<32)return;
+    if(time-stamp<(trails.length?15:32))return;
     stamp=time;const t=(time-t0)/1000;
     sky.clearRect(0,0,w,h);
     sky.globalCompositeOperation='lighter';
@@ -681,16 +846,7 @@ function ritualWeather(canvas){
       else embers(e,clamp(age/e.span));
     }
     trails=trails.filter(e=>time-e.at<e.span);
-    for(const e of trails){
-      const age=(time-e.at)/e.span;
-      if(age<0)continue;
-      const c=shades[e.rank];
-      for(let j=0;j<9;j++){
-        const v=clamp(age-j*.024),a=1-(1-v)**2.4,arc=Math.sin(v*Math.PI);
-        const x=e.x+e.dx*a+e.sway*arc,y=e.y+e.dy*v*v*(3-2*v)-arc*e.arc;
-        glow(x,y,(1-j/10)*w*.085,c,(1-j/10)*Math.sin(age*Math.PI)*.58);
-      }
-    }
+    for(const e of trails)if(time>=e.at)comet(e,(time-e.at)/e.span);
     sky.globalAlpha=1;
   }
   function burst(rect,p,rank,ascent){
@@ -715,11 +871,10 @@ function ritualWeather(canvas){
         size:Math.min(p.width,p.height),rank,rise:true});
     },
     gather(rect,p,rank,ms){wisps(rect,p,rank,ms)},
-    settle(rect,p,rank){wisps(rect,p,rank,740,true)},
+    settle(rect,p,rank,landing){wisps(rect,p,rank,landing?1030:740,true,landing)},
     strike(rect,p){burst(rect,p,kind,true)},
-    trail(host,from,to,rank,arc,sway,ms,lag){
-      if(!reducedEffects)trails.push({at:performance.now()+lag,span:ms,rank,arc,sway,
-        x:from.x-host.x+host.width/2,y:from.y-host.y+host.height/2,dx:to.x-from.x,dy:to.y-from.y});
+    trail(path,rank,span,lag,lead){
+      if(!reducedEffects)trails.push({at:performance.now()+lag,span,rank,path,lead});
     }
   };
 }

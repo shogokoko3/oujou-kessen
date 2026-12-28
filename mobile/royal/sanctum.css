@@ -49,6 +49,18 @@
 @media(prefers-reduced-motion:no-preference){
   #app #summonSummary[open] #pullOut{animation:riteReceipt .23s ease-out}
   @keyframes riteReceipt{from{opacity:.64;transform:translateY(5px)}to{opacity:1;transform:none}}
+  /* Keep the text and controls responsive while the miniatures resolve. */
+  #app #summonSummary[open] #pullCards .summonResultPortrait{animation:riteSettle .29s ease-out both}
+  #app #summonSummary[open] #summonResultArt .miniature{animation:riteSettle .33s ease-out both}
+  #app #summonSummary[open] #summonResultArt .sculpture{animation:ritePolish .84s ease-out .17s}
+  @keyframes riteSettle{
+    0%,20%{opacity:0;transform:translateY(-4px)}
+    100%{opacity:1;transform:none}
+  }
+  @keyframes ritePolish{
+    0%,100%{filter:brightness(1)}
+    30%{filter:brightness(1.27) drop-shadow(0 0 7px var(--rank))}
+  }
 }
 #summonReveal .riteRoom:after,#summonReveal .riteSky:after{
   content:'';position:absolute;inset:0;
@@ -147,6 +159,26 @@
 }
 #app #summonReveal[data-single=true] #riteFocus{inset:20% 3% 31%}
 #app #summonReveal[data-single=true] #riteFocus .riteJewel{align-self:end;max-height:min(80cqw,40dvh)}
+#app #summonReveal .riteMantle{position:absolute;z-index:1;pointer-events:none}
+#app #summonReveal .riteMantle span,#app #summonReveal .riteMantle i{position:absolute;inset:0;display:block}
+#app #summonReveal .riteMantle span+span{transform:scaleX(-1)}
+#app #summonReveal .riteMantle i{
+  background:url(reliquaries.webp) var(--rx) var(--ry)/200% 200% no-repeat;
+  transform-origin:30% 44%;
+  clip-path:polygon(0 2%,29% 2%,28% 32%,35% 35%,35% 61%,19% 62%,0 52%);
+  mask-image:radial-gradient(ellipse 23% 39% at 12% 25%,black 65%,transparent 98%);
+}
+#app #summonReveal [data-grade=LE] .riteMantle i{
+  transform-origin:28% 36%;
+  clip-path:polygon(0 2%,28% 2%,39% 20%,36% 35%,24% 55%,27% 71%,0 66%);
+  mask-image:radial-gradient(ellipse 28% 47% at 9% 32%,black 59%,transparent 100%)
+}
+#app #summonReveal .riteFlash{
+  position:absolute;pointer-events:none;z-index:1;
+  background:radial-gradient(ellipse at 50% 49%,#ffffff 0%,var(--rank) 38%,#fff5d7 64%,transparent 80%);
+  mask:url(reliquaries.webp) var(--rx) var(--ry)/200% 200% no-repeat;
+  mix-blend-mode:screen
+}
 #app #summonReveal #riteHero .riteCorona{
   position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
   background:

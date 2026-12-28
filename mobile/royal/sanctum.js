@@ -4,7 +4,7 @@ function bindSummonReveal(dialog,showResults){
   const el=id=>dialog.querySelector('#'+id),one=selector=>dialog.querySelector(selector);
   const gate=one('.revealGate'),cascade=one('.riteCascade');
   const stage=el('riteHero'),focus=el('riteFocus'),legend=el('riteLegend');
-  const tray=el('revealTray'),next=el('revealAdvance'),skip=el('revealResults');
+  const tray=el('revealTray'),next=el('revealAdvance'),all=el('revealAll'),skip=el('revealResults');
   const hint=el('revealHint'),queue=el('revealQueue'),progress=el('revealProgress');
   const cinema=createSummonCinema(one('.revealInvocation'),reducedEffects,gate,one('.revealVaultMiasma'));
   const weather=ritualWeather(one('.riteWeather'));
@@ -39,8 +39,10 @@ function bindSummonReveal(dialog,showResults){
   }
   function update(s){
     const finished=s.opened===s.cards.length;
-    const remaining=s.slots.some(b=>b.dataset.state==='sealed');
-    const canOpen=remaining&&!finished;
+    const remaining=s.slots.filter(b=>b.dataset.state==='sealed').length;
+    const canOpen=remaining>0&&!finished;
+    all.hidden=remaining<2;
+    next.parentElement.classList.toggle('hasBatch',!all.hidden);
     dialog.dataset.complete=String(finished);
     skip.hidden=finished;
     progress.value=s.opened;
@@ -52,7 +54,7 @@ function bindSummonReveal(dialog,showResults){
     next.hidden=finished;el('riteFinish').hidden=!finished;
     el('riteSelect').disabled=!canOpen;
     next.setAttribute('aria-disabled',String(!canOpen));
-    const label=finished?'召喚結果へ':!remaining?'開封中':s.busy?'次も開封する':s.opened?'次の封印を解く':'封印を解く';
+    const label=finished?'召喚結果へ':!remaining?'開封中':s.busy?'次も開封する':s.cards.length>1?'次の封印を解く':'封印を解く';
     next.firstElementChild.textContent=label;
     next.setAttribute('aria-label',label);
     el('riteSelect').setAttribute('aria-label',label);
@@ -454,11 +456,13 @@ function bindSummonReveal(dialog,showResults){
     if(!live(s))return;
     s.busy=false;openPending();
   }
-  function queueCard(i){
+  function queueCard(i,refresh=true){
     const s=session,slot=s?.slots[i];
     if(!s||dialog.dataset.portal!=='ready'||slot?.dataset.state!=='sealed')return false;
     slot.dataset.state='queued';slot.setAttribute('aria-label',(i+1)+'個目、開封待ち');
-    s.pending.push(i);update(s);return true;
+    s.pending.push(i);
+    if(refresh)update(s);
+    return true;
   }
   function openPending(){
     const s=session;
@@ -517,14 +521,20 @@ function bindSummonReveal(dialog,showResults){
   for(const type of ['pointercancel','lostpointercapture'])tray.addEventListener(type,event=>{
     if(gesture?.id===event.pointerId)gesture=null;
   });
-  next.onclick=()=>{
+  // Append to the same queue as swipes. Keep the current seal on its
+  // pedestal and visit each remaining slot exactly once in deck order.
+  function advance(batch){
     const s=session;
-    if(!s||next.hidden)return;
+    if(!s||next.hidden||(batch&&all.hidden))return;
     const start=s.pending.at(-1)??(s.busy?s.mark:s.shown);
     for(let j=1;j<=s.slots.length;j++){
-      if(queueCard((start+j)%s.slots.length)){openPending();return}
+      if(queueCard((start+j)%s.slots.length,false)&&!batch)break;
     }
-  };
+    if(s.busy)update(s);
+    else openPending();
+  }
+  next.onclick=()=>advance(false);
+  all.onclick=()=>advance(true);
   el('riteSelect').onclick=()=>next.click();
   // Cancel delayed releases immediately. Closing the dialog and opening
   // the already committed result in one task avoids a flash of the lobby.
@@ -574,7 +584,7 @@ function bindSummonReveal(dialog,showResults){
       cinema.prepareEngraving(variant.id,variant.door);
       hint.textContent='';queue.hidden=true;
       el('riteFinish').hidden=true;
-      next.hidden=true;skip.hidden=false;stage.dataset.acting='no';legend.hidden=true;
+      all.hidden=true;next.hidden=true;skip.hidden=false;stage.dataset.acting='no';legend.hidden=true;
       delete stage.dataset.arriving;grade(before(cards[0]));
       progress.max=cards.length;progress.value=0;
       el('ritePlace').textContent=variant.name+'　／　'+(cards.length===1?'1回召喚':'10連召喚');

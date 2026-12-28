@@ -248,7 +248,7 @@
   background:linear-gradient(#132644eb,#091429f0);color:#ffe5ad;border:1px solid #e9c392ac;
   font:650 14px/1 system-ui;letter-spacing:0;clip-path:var(--cut);border-radius:0;
 }
-#app #summonReveal .riteBase :is(#revealAdvance,#riteFinish){
+#app #summonReveal .riteBase :is(#revealAdvance,#revealAll,#riteFinish){
   display:block;border:0;border-radius:0;box-shadow:none;padding:0;min-height:44px;height:100%;width:100%;
   color:#ffedbc;text-shadow:0 2px 3px #000;letter-spacing:.1em;
   font:700 clamp(16px,2.14dvh,22px)/1.15 var(--gold-face);
@@ -256,8 +256,18 @@
 }
 #app #summonReveal .riteBase #revealAdvance[aria-disabled=true]{filter:saturate(.45);pointer-events:none}
 #app #summonReveal:not([data-portal=ready]) .riteBase{display:none}
-#app #summonReveal.ritual .riteBase :is(#revealAdvance,#riteFinish)[hidden]{display:none}
-#app #summonReveal.ritual .riteBase :is(#revealAdvance,#riteFinish){max-width:316px}
+#app #summonReveal.ritual .riteBase :is(#revealAdvance,#revealAll,#riteFinish)[hidden]{display:none}
+#app #summonReveal.ritual .riteBase :is(#revealAdvance,#revealAll,#riteFinish){max-width:316px}
+/* Keep both labels clear of the gold wings, including at 320px. */
+#app #summonReveal .riteBase.hasBatch{padding-inline:1.2%;gap:1%}
+#app #summonReveal.ritual .riteBase.hasBatch :is(#revealAdvance,#revealAll){
+  flex:46 1 0;min-width:0;white-space:nowrap;letter-spacing:0;
+  font-size:clamp(12.5px,4cqw,19px);background-size:100% 467%;
+}
+#app #summonReveal.ritual .riteBase.hasBatch #revealAll{
+  flex-grow:54;background-position:center 35.5%;color:#fff6dd
+}
+#app #summonReveal .riteBase.hasBatch button:active{filter:brightness(1.28)}
 @media(max-height:665px){
   #app #summonReveal #riteLegend strong{margin:1px 0;font-size:19px}
   #app #summonReveal #riteLegend{top:73%;bottom:0}

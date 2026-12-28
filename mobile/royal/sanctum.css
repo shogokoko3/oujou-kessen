@@ -449,3 +449,36 @@
   }
   #app #summonSummary[data-count="10"] #summonSummaryBody #pullOut{gap:3px}
 }
+
+/* Keep the side controls outside the silhouette of the rotating LE piece. */
+#app #gatePoster{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#app #overlay #tabBody .gateShowcase #gatePoster #gateChampion .miniature{animation:none}
+#app #overlay #gatePoster :is(.gateArrow,#gateRotation){
+  position:absolute;z-index:3;display:flex;align-items:center;justify-content:center;
+  padding:0;margin:0;min-width:44px;min-height:44px;border:0;box-shadow:none;
+  background:none;color:#fff1c5;touch-action:pan-y;cursor:pointer
+}
+#app #overlay #gatePoster :is(.gateArrow,#gateRotation)[hidden]{display:none}
+#app #overlay #gatePoster .gateArrow{
+  top:calc(50% - var(--caption)/2);left:1%;transform:translateY(-50%);
+  width:clamp(44px,12vw,58px);height:32%;background:radial-gradient(ellipse closest-side,#081125a6,transparent)
+}
+#app #overlay #gatePoster .gateArrow[data-gate-step="1"]{left:auto;right:1%}
+#app #gatePoster .gateArrow:before{
+  content:'';display:block;width:17px;height:29px;
+  background:linear-gradient(90deg,#a16b34,#fff7c8 37%,#edc480 65%,#fff9d5);
+  clip-path:polygon(96% 0,52% 50%,96% 100%,0 50%)
+}
+#app #gatePoster .gateArrow[data-gate-step="1"]:before{transform:scaleX(-1)}
+#app #gatePoster .gateArrow:active:before{background:white}
+#app #overlay #gatePoster #gateRotation{
+  right:1.5%;bottom:0;gap:5px;width:clamp(48px,14vw,66px);
+  background:radial-gradient(ellipse closest-side,#020c1eac,transparent);
+  font:600 clamp(10px,2.8vw,13px)/1 system-ui;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #020617
+}
+#app #gateRotation:before{content:'';box-sizing:border-box;width:8px;height:10px;border-inline:solid 2px currentColor}
+#app #gateRotation[data-paused="true"]:before{border:0;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+@media(max-width:350px){
+  #app #overlay #gatePoster #gateRotation{right:0;gap:3px}
+  #app #overlay #tabBody .gateShowcase #gatePoster #summonTitle{font-size:clamp(17px,5.9vw,19px)}
+}

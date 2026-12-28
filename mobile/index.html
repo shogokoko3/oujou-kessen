@@ -553,7 +553,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <link rel="stylesheet" href="royal/pieces.css?v=131">
 <link rel="stylesheet" href="royal/atelier.css?v=133">
 <link rel="stylesheet" href="royal/collection.css?v=142">
-<link rel="stylesheet" href="royal/sanctum.css?v=144">
+<link rel="stylesheet" href="royal/sanctum.css?v=145">
 <script src="royal/pieces.js?v=136"></script>
 <script src="royal/field-figures.js?v=133"></script>
 </head>
@@ -5895,6 +5895,109 @@ function summonPromotion(entry){
   return `${SUMMON_EFFECTS[entry.promotionFrom].label}から${SUMMON_EFFECTS[CARDS[entry.k].rarity].label}へ昇格`;
 }
 
+// The gate's LE showcase is independent of the draw and pity counters.
+function bindGateShowcase(stage){
+  const champion=$('gateChampion'),rotation=$('gateRotation');
+  const arrows=stage.querySelectorAll('[data-gate-step]');
+  const interval=4000;
+  let keys=[],index=0,timer,gesture=null,swiped=false,paused=false;
+  const canRotate=()=>stage.isConnected&&!document.hidden&&!paused&&!gesture&&
+    keys.length>1&&$('app').classList.contains('menuOpen')&&!document.querySelector('dialog[open]');
+  function schedule(){
+    clearTimeout(timer);
+    if(!stage.isConnected){
+      observer.disconnect();
+      document.removeEventListener('visibilitychange',schedule);
+      return;
+    }
+    if(canRotate())timer=setTimeout(()=>{if(canRotate())move(1);},interval);
+  }
+  // Stop while another view covers the figure. Give it a full turn on return.
+  const observer=new MutationObserver(schedule);
+  observer.observe(document,{subtree:true,attributes:true,attributeFilter:['open']});
+  observer.observe($('overlay'),{childList:true});
+  observer.observe($('app'),{attributes:true,attributeFilter:['class']});
+  document.addEventListener('visibilitychange',schedule);
+
+  function paint(direction){
+    const key=keys[index],card=CARDS[key];
+    setText('summonTitle',card.name);
+    setText('gateTheme',SUMMON_EFFECTS[card.rarity].label);
+    setText('gateIndex',(index+1)+' / '+keys.length);
+    stage.style.setProperty('--feature',`url("${new URL(`cards/${key}.webp`,document.baseURI).href}")`);
+    champion.innerHTML=figurine(card);
+    champion.setAttribute('aria-label',card.name+'の詳細');
+    $('gateLead').setAttribute('aria-label',card.name+'の詳細');
+    if(direction&&!reducedEffects){
+      champion.firstElementChild.animate([
+        {opacity:.15,transform:'translateX('+direction*12+'%)'},
+        {opacity:1,transform:'none'}
+      ],{duration:320,easing:'cubic-bezier(.18,.65,.23,1)'});
+    }
+    for(const offset of [-1,1]){
+      const neighbor=keys[(index+offset+keys.length)%keys.length];
+      if(neighbor!==key)new Image().src=figureTexture(neighbor);
+    }
+    schedule();
+  }
+  function move(direction){
+    if(gesture||keys.length<2)return;
+    index=(index+direction+keys.length)%keys.length;
+    paint(direction);
+  }
+  for(const arrow of arrows)arrow.onclick=()=>move(Number(arrow.dataset.gateStep));
+  champion.onclick=$('gateLead').onclick=()=>showCardDetails(keys[index]);
+  rotation.onclick=()=>{
+    paused=!paused;
+    rotation.dataset.paused=String(paused);
+    rotation.setAttribute('aria-label',paused?'自動切り替えを再開':'自動切り替えを停止');
+    schedule();
+  };
+  stage.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    e.preventDefault();
+    move(e.key==='ArrowLeft'?-1:1);
+  });
+  stage.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    swiped=false;
+    if(e.target.closest('#summonSound,#gateLead,#gateRotation'))return;
+    gesture={id:e.pointerId,x:e.clientX,y:e.clientY};
+    clearTimeout(timer);
+    const target=e.target.closest('button')||stage;
+    target.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove',e=>{
+    if(gesture?.id!==e.pointerId)return;
+    const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+    if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.25)swiped=true;
+    if(swiped&&!reducedEffects)champion.style.transform='translateX('+clamp(dx*.28,-42,42)+'px)';
+  });
+  function release(e){
+    if(gesture?.id!==e.pointerId)return;
+    const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+    gesture=null;
+    champion.style.removeProperty('transform');
+    if(e.type==='pointerup'&&Math.abs(dx)>=Math.max(26,stage.clientWidth*.08)&&Math.abs(dx)>Math.abs(dy)*1.25){
+      swiped=true;
+      move(dx<0?1:-1);
+    }else schedule();
+  }
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(type,release);
+  // Touch browsers may synthesize a click after a swipe. Keep keyboard clicks.
+  stage.addEventListener('click',e=>{
+    if(swiped&&e.detail){e.preventDefault();e.stopPropagation();swiped=false;}
+  },true);
+  return gate=>{
+    const first=gate.examples[0],featured=gate.pools.LE.featured;
+    keys=featured.includes(first)?[first,...featured.filter(k=>k!==first)]:featured.slice();
+    index=0;
+    gesture=null;
+    champion.style.removeProperty('transform');
+    for(const control of [...arrows,rotation])control.hidden=keys.length<2;
+    paint(0);
+  };
+}
 function tabGacha(el){
   const engraving='<canvas class="revealGateEngraving" width="152" height="432"></canvas>';
   const wing=`<div class="revealGateWing">
@@ -5911,6 +6014,9 @@ function tabGacha(el){
     <section class="gatePoster" id="gatePoster" aria-labelledby="summonTitle">
       <div class="gateHalo" aria-hidden="true"></div>
       <button type="button" id="gateChampion" aria-haspopup="dialog"></button>
+      <button type="button" class="gateArrow" data-gate-step="-1" aria-label="前のレジェンド駒"></button>
+      <button type="button" class="gateArrow" data-gate-step="1" aria-label="次のレジェンド駒"></button>
+      <button type="button" id="gateRotation" data-paused="false" aria-label="自動切り替えを停止"><span id="gateIndex"></span></button>
       <div><span id="gateTheme"></span><h2 id="summonTitle"></h2><button type="button" class="softKey" id="gateLead">駒の詳細</button></div>
       <button class="softKey" type="button" id="summonSound" aria-label="召喚の効果音" aria-pressed="false">効果音 オフ</button>
     </section>
@@ -6051,26 +6157,19 @@ function tabGacha(el){
     const card=event.target.closest('[data-pool-card]');
     if(card)showCardDetails(card.dataset.poolCard);
   };
+  const showLegends=bindGateShowcase($('gatePoster'));
   function renderGate(){
     for(const url of [selected.hall,selected.door])new Image().src=url;
     $('gatePoster').dataset.sanctum=selected.id;
     for(const button of gateButtons)button.setAttribute('aria-pressed',String(button.dataset.summonGate===selected.id));
     setText('summonActionGate',selected.name+'で召喚');
-    const key=selected.examples[0],lead=CARDS[key];
-    setText('summonTitle',lead.name);
-    setText('gateTheme',SUMMON_EFFECTS[lead.rarity].label);
+    showLegends(selected);
     setText('focusCount','全'+selected.focus.size+'種');
     updateGateOdds();
-    $('gateLead').onclick=()=>showCardDetails(key);
     setText('rateHeading',selected.name+'の提供割合');
     const stage=$('gatePoster');
     stage.style.setProperty('--hall',`url("${new URL(selected.hall,document.baseURI).href}")`);
-    stage.style.setProperty('--feature',`url("${new URL(`cards/${selected.examples[0]}.webp`,document.baseURI).href}")`);
     stage.dataset.gate=selected.id;
-    const champion=$('gateChampion');
-    champion.innerHTML=figurine(lead);
-    champion.setAttribute('aria-label',lead.name+'の詳細');
-    champion.onclick=() =>showCardDetails(key);
     stage.closest('.gateShowcase').dataset.gate=selected.id;
     stage.getAnimations().forEach(a=>a.cancel());
     if(!reducedEffects)stage.animate([{opacity:.55},{opacity:1}],{duration:330});

@@ -382,8 +382,9 @@
   transform:none;opacity:.9;width:auto;height:auto
 }
 #app #overlay #tabBody .gateShowcase #gatePoster #gateChampion{
-  inset:2% 0 auto;margin-inline:auto;height:calc(98% - var(--caption));
-  width:76%;width:min(80%,calc(102cqh - var(--caption)));border-radius:0
+  inset:auto 0 var(--caption);margin-inline:auto;
+  --size:min(55cqw,calc(98cqh - var(--caption)));
+  width:var(--size);height:var(--size);border-radius:0
 }
 #app #overlay #tabBody #gatePoster>div:not(.gateHalo){
   inset:0;align-items:center;justify-content:flex-end;pointer-events:none;gap:0;
@@ -450,8 +451,14 @@
   #app #summonSummary[data-count="10"] #summonSummaryBody #pullOut{gap:3px}
 }
 
-/* Keep the side controls outside the silhouette of the rotating LE piece. */
+/* A pair of smaller, recessed stands flank the principal sculpture. */
 #app #gatePoster{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#app #gatePoster :is(.gateSky,.gateSparks){
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0
+}
+#app #gatePoster .gateSparks{z-index:2}
+#app #overlay #tabBody #gatePoster>div:not(.gateHalo){z-index:4}
+#app #overlay #tabBody .gateShowcase #gatePoster #summonSound{z-index:5}
 #app #overlay #tabBody .gateShowcase #gatePoster #gateChampion .miniature{animation:none}
 #app #overlay #gatePoster :is(.gateArrow,#gateRotation){
   position:absolute;z-index:3;display:flex;align-items:center;justify-content:center;
@@ -460,17 +467,28 @@
 }
 #app #overlay #gatePoster :is(.gateArrow,#gateRotation)[hidden]{display:none}
 #app #overlay #gatePoster .gateArrow{
-  top:calc(50% - var(--caption)/2);left:1%;transform:translateY(-50%);
-  width:clamp(44px,12vw,58px);height:32%;background:radial-gradient(ellipse closest-side,#081125a6,transparent)
+  --preview:min(21cqw,calc(100cqh - var(--caption) - 73px));
+  left:.45%;bottom:calc(var(--caption) + clamp(2px,100cqh - var(--caption) - 21cqw - 73px,7cqh));
+  width:22%;height:auto;flex-direction:column;gap:1px;overflow:visible;z-index:1;
+  background:radial-gradient(ellipse at 50% 69%,#060e23e6,#07122955 48%,transparent 70%);
 }
-#app #overlay #gatePoster .gateArrow[data-gate-step="1"]{left:auto;right:1%}
-#app #gatePoster .gateArrow:before{
-  content:'';display:block;width:17px;height:29px;
-  background:linear-gradient(90deg,#a16b34,#fff7c8 37%,#edc480 65%,#fff9d5);
-  clip-path:polygon(96% 0,52% 50%,96% 100%,0 50%)
+#app #overlay #gatePoster .gateArrow[data-gate-step="1"]{left:auto;right:.45%}
+#app #overlay #gatePoster .gateArrow .miniature{
+  width:var(--preview);height:var(--preview);filter:drop-shadow(0 2px 3px #020415ea);
+  pointer-events:none
 }
-#app #gatePoster .gateArrow[data-gate-step="1"]:before{transform:scaleX(-1)}
-#app #gatePoster .gateArrow:active:before{background:white}
+#app #overlay #gatePoster .gateArrow b{
+  width:100%;position:relative;display:grid;place-items:center;
+  background:linear-gradient(90deg,transparent,#081225ed 14% 86%,transparent);
+  color:#fff2d3;text-shadow:0 1px 3px #000;font:700 clamp(11px,3.08cqw,16px)/1.7 var(--serif);
+  letter-spacing:0;white-space:nowrap
+}
+#app #overlay #gatePoster .gateArrow b:before,#app #overlay #gatePoster .gateArrow b:after{
+  content:'';height:1px;position:absolute;inset:0 0 auto;
+  background:linear-gradient(90deg,transparent,#b28d53 18%,#fff0bf 50%,#b28d53 82%,transparent)
+}
+#app #overlay #gatePoster .gateArrow b:after{top:auto;bottom:0;opacity:.72}
+#app #overlay #gatePoster .gateArrow:active .miniature{filter:brightness(1.19) drop-shadow(0 1px 5px var(--accent,#fcc87e))}
 #app #overlay #gatePoster #gateRotation{
   right:1.5%;bottom:0;gap:5px;width:clamp(48px,14vw,66px);
   background:radial-gradient(ellipse closest-side,#020c1eac,transparent);

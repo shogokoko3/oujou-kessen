@@ -553,9 +553,9 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <link rel="stylesheet" href="royal/pieces.css?v=131">
 <link rel="stylesheet" href="royal/atelier.css?v=133">
 <link rel="stylesheet" href="royal/collection.css?v=142">
-<link rel="stylesheet" href="royal/sanctum.css?v=145">
+<link rel="stylesheet" href="royal/sanctum.css?v=146">
 <script src="royal/pieces.js?v=136"></script>
-<script src="royal/field-figures.js?v=133"></script>
+<script src="royal/field-figures.js?v=146"></script>
 </head>
 <body>
 <section id="titleGate" aria-labelledby="titleIdentity">
@@ -5899,12 +5899,14 @@ function summonPromotion(entry){
 function bindGateShowcase(stage){
   const champion=$('gateChampion'),rotation=$('gateRotation');
   const arrows=stage.querySelectorAll('[data-gate-step]');
+  const procession=gateProcession(stage,champion,arrows,reducedEffects);
   const interval=4000;
   let keys=[],index=0,timer,gesture=null,swiped=false,paused=false;
   const canRotate=()=>stage.isConnected&&!document.hidden&&!paused&&!gesture&&
     keys.length>1&&$('app').classList.contains('menuOpen')&&!document.querySelector('dialog[open]');
   function schedule(){
     clearTimeout(timer);
+    if(!stage.isConnected||document.hidden||document.querySelector('dialog[open]'))procession.stop();
     if(!stage.isConnected){
       observer.disconnect();
       document.removeEventListener('visibilitychange',schedule);
@@ -5925,19 +5927,12 @@ function bindGateShowcase(stage){
     setText('gateTheme',SUMMON_EFFECTS[card.rarity].label);
     setText('gateIndex',(index+1)+' / '+keys.length);
     stage.style.setProperty('--feature',`url("${new URL(`cards/${key}.webp`,document.baseURI).href}")`);
-    champion.innerHTML=figurine(card);
+    const neighbor=step=>keys[(index+step+keys.length)%keys.length];
+    procession.arrive(direction,key,neighbor);
     champion.setAttribute('aria-label',card.name+'の詳細');
     $('gateLead').setAttribute('aria-label',card.name+'の詳細');
-    if(direction&&!reducedEffects){
-      champion.firstElementChild.animate([
-        {opacity:.15,transform:'translateX('+direction*12+'%)'},
-        {opacity:1,transform:'none'}
-      ],{duration:320,easing:'cubic-bezier(.18,.65,.23,1)'});
-    }
-    for(const offset of [-1,1]){
-      const neighbor=keys[(index+offset+keys.length)%keys.length];
-      if(neighbor!==key)new Image().src=figureTexture(neighbor);
-    }
+    // Both adjacent sculptures are now visible. Warm the next pair as well.
+    if(keys.length>3)for(const step of [-2,2])new Image().src=figureTexture(neighbor(step));
     schedule();
   }
   function move(direction){
@@ -6013,6 +6008,8 @@ function tabGacha(el){
     </div>
     <section class="gatePoster" id="gatePoster" aria-labelledby="summonTitle">
       <div class="gateHalo" aria-hidden="true"></div>
+      <canvas class="gateSky" aria-hidden="true"></canvas>
+      <canvas class="gateSparks" aria-hidden="true"></canvas>
       <button type="button" id="gateChampion" aria-haspopup="dialog"></button>
       <button type="button" class="gateArrow" data-gate-step="-1" aria-label="前のレジェンド駒"></button>
       <button type="button" class="gateArrow" data-gate-step="1" aria-label="次のレジェンド駒"></button>
@@ -6469,6 +6466,7 @@ function loop(ts){
 </script>
 <script src="royal/realm.js?v=141"></script>
 <script src="royal/lobby.js?v=142"></script>
+<script src="royal/procession.js?v=146"></script>
 <script src="royal/sanctum.js?v=139"></script>
 </body>
 </html>

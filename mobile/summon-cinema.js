@@ -70,7 +70,8 @@
     const y = source.y - 21 * lift - (LAUNCH_LIFT - 21) * release;
     const radius = button.width * .67;
     const compression = transition(.83, 1, t);
-    const halo = charge * (1 - compression * .60);
+    const breath = envelope((t - .48) / .34);
+    const halo = charge * (1 + .46 * breath - compression * .67);
     const tremor = Math.sin(t * 36) * .04 * charge * (1 - compression);
     // The pressed button catches the same warm light that is condensing above it.
     reflection(ctx, x, source.y, button.width * .77, button.height * .94,
@@ -120,7 +121,18 @@
         if (j === 0) glow(ctx, b.x, b.y, 2 + spark.size * 1.9, sheen, strength * .72);
       }
     }
-    const coreSize = 5.3 + charge * 12 - compression * 9;
+    // The outer halo collapses first, leaving a small, intense moving core.
+    const draw = transition(.51, .89, t);
+    if (draw > 0 && draw < 1) {
+      for (let i = 0; i < 26; i++) {
+        const s = sparks[i], a = s.angle + 2.35 * draw;
+        const distance = (.27 + s.spread * .52) * radius * (1 - draw);
+        const px = x + Math.cos(a) * distance, py = y + Math.sin(a) * distance * .42;
+        glow(ctx, px, py, s.size * 4, sheen, envelope(draw));
+      }
+    }
+    const coreSize = 5.3 + charge * 12 + breath * 4 - compression * 9;
+    reflection(ctx, x, y, radius * .57, 2.1, envelope((t - .76) / .19) * .74, core);
     reflection(ctx, x, y + release * 18, 5.4 + release * 3.1, 5 + release * 29, release * .90, sheen);
     glow(ctx, x, y, 16 + halo * 51, beam, .14 + halo * .61);
     glow(ctx, x, y, coreSize * 1.9, sheen, charge * (.67 + tremor));
@@ -164,9 +176,9 @@
 
   function doorAngle(time, delay, rest) {
     const t = time - delay;
-    // Two overlapping loads. The hinge never recoils or reverses.
-    const unseat = 6.4 * transition(.015, .275, t);
-    const swing = (rest - 6.4) * transition(.228, .902, t);
+    // A hairline gap holds as pressure builds. Both hinges remain monotone.
+    const unseat = 6.4 * transition(.01, .226, t);
+    const swing = (rest - 6.4) * transition(.312, .925, t);
     return unseat + swing;
   }
 
@@ -208,12 +220,12 @@
     const awake = transition(.06, .51, strike) * (1 - transition(.40, .93, opening) * .68);
     gate.style.setProperty('--variant-light', (1 + awake * .13).toFixed(3));
     if (theme === 'frost') {
-      const slide = .069 * transition(.035, .27, opening) + .931 * transition(.24, .865, opening);
+      const slide = .069 * transition(.025, .21, opening) + .931 * transition(.306, .90, opening);
       gate.style.setProperty('--frost-slide', `${(slide * 101).toFixed(2)}%`);
       return { strike, opening, gap: width * slide, lift: 0 };
     }
     // A heavy portcullis first bears the hoist's weight, then clears the lintel.
-    const lift = .054 * transition(.04, .28, opening) + .946 * transition(.24, .94, opening);
+    const lift = .054 * transition(.02, .22, opening) + .946 * transition(.32, .95, opening);
     gate.style.setProperty('--ember-lift', `${(-lift * 101).toFixed(2)}%`);
     return { strike, opening, gap: width * lift, lift };
   }
@@ -250,6 +262,42 @@
       line(ctx, x, y, x - direction * tail * .54, y + tail * (frost ? -1 : 1), shard.size * .62, sheen, alpha);
       glow(ctx, x, y, shard.size * 2.5, beam, alpha * .53);
     }
+  }
+
+  // Light from the carved panels collapses into the socket before the
+  // leaves separate. Only the exposed seal colours the light beyond it.
+  function threshold(ctx, strike, opening, target, floor, geometry, tone, theme, rank) {
+    if (strike < .42 || opening > .77) return;
+    const {width:w, height:h} = geometry;
+    const focus = transition(.44, .96, strike) * (1 - transition(.09, .38, opening));
+    const inhaling = transition(.53, 1.03, strike);
+    const release = transition(.19, .35, opening) * (1 - transition(.38, .74, opening));
+    const ember = theme === 'ember';
+    const center = target.x, y = target.y;
+    const tint = PALETTES[rank];
+    const r = w * (.16 - .117 * inhaling);
+    glow(ctx, center, y, r * 1.8, tone.beam, .49 * focus);
+    glow(ctx, center, y, r * .64, tone.core, .97 * focus);
+    reflection(ctx, center, y, w * .21, 3, focus ** 3 * .57, tone.sheen);
+    // Both sides feed the same point. The last motes hang there for a beat.
+    for (let i = 0; i < 32; i++) {
+      const s = sparks[i];
+      const age = (strike - .42 - s.spread * .28) / .39;
+      if (age <= 0 || age >= 1) continue;
+      const p = 1 - age ** 2;
+      const a = s.angle + Math.sin(age * Math.PI) * .49;
+      const x = center + Math.cos(a) * w * .42 * p;
+      const z = y + Math.sin(a) * h * .36 * p;
+      const shine = envelope(age) * .92;
+      glow(ctx, x, z, 3.9 * s.size, tone.beam, shine * .83);
+      glow(ctx, x, z, 1.6 * s.size, tone.core, shine);
+    }
+    if (release <= 0) return;
+    const seamY = ember ? floor.y - .08 * h : y;
+    const span = w * (.028 + .34 * transition(.29, .68, opening));
+    glow(ctx, center, seamY, span * 1.6, tint, .76 * release);
+    reflection(ctx, center, seamY, ember ? .43 * w : span, ember ? span : .36 * h, release * .64, tone.sheen);
+    reflection(ctx, center, floor.y + h * .07, span * 2.7, h * .064, release * .8, tint);
   }
 
   function strikeFlash(ctx, strike, target, floor, width) {
@@ -549,6 +597,7 @@
           const openingTime = duration - points.strikeTime;
           const opening = (elapsed - points.strikeTime) / openingTime;
           engraving?.paint(elapsed / points.strikeTime, 1 - transition(.09, .39, opening), tone);
+          threshold(ctx, elapsed / points.strikeTime, opening, target, floor, points.geometry, tone, theme, points.rank);
           if (theme === 'royal') {
             const motion = gateMotion(gate, elapsed, points.strikeTime, openingTime);
             const edges = projectedEdges(motion.left, motion.right, points.geometry);

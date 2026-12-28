@@ -555,7 +555,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <link rel="stylesheet" href="royal/pieces.css?v=131">
 <link rel="stylesheet" href="royal/atelier.css?v=133">
 <link rel="stylesheet" href="royal/collection.css?v=136">
-<link rel="stylesheet" href="royal/sanctum.css?v=135">
+<link rel="stylesheet" href="royal/sanctum.css?v=137">
 <script src="royal/pieces.js?v=136"></script>
 <script src="royal/field-figures.js?v=133"></script>
 </head>
@@ -683,7 +683,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <script src="combat-spells.js?v=5"></script>
 <script src="combat-magic.js?v=54"></script>
 <script src="summon-engraving.js?v=77"></script>
-<script src="summon-cinema.js?v=135"></script>
+<script src="summon-cinema.js?v=137"></script>
 <script src="title-mist.js?v=3"></script>
 <script>
 const MOVE_SPEED_SCALE=.6;
@@ -5629,8 +5629,8 @@ function tabDeck(el){
   sortDeck();
   filterDeck();
 }
-const SUMMON_CHARGE_TIME=1410,SUMMON_TRAVEL_TIME=780,SUMMON_STRIKE_TIME=1530;
-const SUMMON_GATE_TIME=3250;
+const SUMMON_CHARGE_TIME=2250,SUMMON_TRAVEL_TIME=1120,SUMMON_STRIKE_TIME=2360;
+const SUMMON_GATE_TIME=4850;
 const SUMMON_FOCUS_RATE=.60;
 const SUMMON_GATES=[
   {id:'royal',name:'王城の門',theme:'兵団・守備',hall:'summon-vault.webp',door:'summon-bronze-doors.webp',
@@ -5714,8 +5714,10 @@ function startSummonAudio(enabled){
           noise.start(now);
           noise.stop(now+length);
         }
+        const pace=cue==='charge'?SUMMON_CHARGE_TIME/1410:cue==='strike'?SUMMON_STRIKE_TIME/1530:cue==='gate'?SUMMON_GATE_TIME/3250:1;
         for(const [frequency,offset,length,volume] of SUMMON_NOTES[cue]||[]){
-          const start=now+offset;
+          // Match the existing door and charge cues to the length of each shot.
+          const start=now+offset*pace;
           const note=audio.createOscillator(),envelope=audio.createGain();
           note.type=frequency<300?'sine':'triangle';
           note.frequency.value=frequency;
@@ -6202,6 +6204,6 @@ function loop(ts){
 </script>
 <script src="royal/realm.js?v=133"></script>
 <script src="royal/lobby.js?v=133"></script>
-<script src="royal/sanctum.js?v=135"></script>
+<script src="royal/sanctum.js?v=137"></script>
 </body>
 </html>

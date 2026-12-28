@@ -8,6 +8,7 @@ function bindSummonReveal(dialog,showResults){
   const hint=el('revealHint'),queue=el('revealQueue'),progress=el('revealProgress');
   const cinema=createSummonCinema(one('.revealInvocation'),reducedEffects,gate,one('.revealVaultMiasma'));
   const weather=ritualWeather(one('.riteWeather'));
+  const crossingTime=Math.round(SUMMON_GATE_TIME*.32);
   const places={royal:'天空の王城',frost:'極光の氷殿',ember:'竜の火口'};
   const frame=(rank)=>'<i class="riteJewel" data-grade="'+rank+'"></i>';
   const before=e=>e.promotionFrom||CARDS[e.k].rarity;
@@ -104,16 +105,20 @@ function bindSummonReveal(dialog,showResults){
       opacity
     });
     const single=s.cards.length===1;
+    // The last, largest seal catches up from the horizon and lands alone.
+    // Don't light the dais or enable it while the others are still falling.
+    const lag=single?280:2810,flight=single?2370:2220;
     stage.dataset.arriving='yes';
     await move(s,jewel,[
       {...step(1,.04,0,0),offset:0},
-      {...step(.95,.15,48,1),offset:.18},
-      {...step(.56,.58,282,1,-19),offset:.49},
-      {...step(.09,.96,352,1,-12),offset:.77},
+      {...step(.97,.19,26,1,-8),offset:.19},
+      {...step(.78,.43,129,1,-26),offset:.36},
+      {...step(.38,.73,281,1,-32),offset:.53},
+      {...step(.05,1,353,1,-17),offset:.73},
+      {...step(0,1,360,1,-14),offset:.8,easing:'ease-in'},
       {...step(0,1,360,1),offset:1}
-    ],single?1540:1360,{delay:single?110:1300,fill:'backwards',easing:'cubic-bezier(.25,.1,.27,1)'});
+    ],flight,{delay:lag,fill:'backwards'});
     if(!live(s))return;
-    delete stage.dataset.arriving;
     s.slots[0].dataset.arrived='true';highlight(s,0);
     weather.settle(box(dialog),box(jewel),before(s.cards[0]));
     s.audio?.play('land');
@@ -155,14 +160,15 @@ function bindSummonReveal(dialog,showResults){
       // One spin per seal. Arc the two wings away from centre, with a
       // short breath between the front and back rows.
       const order=[2,1,3,4,7,6,8,5,9];
-      const beat=[50,232,355,515,865,1040,1160,1330,1480];
+      const beat=[80,478,796,1070,1770,2100,2360,2610,2890];
       const destinations=s.slots.map(slot=>box(slot.querySelector('.riteJewel')));
       for(const [n,i] of order.entries()){
-        const duration=1120+Math.abs(i%5-2)*76+(i>4?145:0);
+        const duration=1440+Math.abs(i%5-2)*94+(i>4?185:0);
         jobs.push(fly(s,i,origin,destinations[i],duration,true,beat[n]).then(()=>{
           if(!live(s))return;
           const slot=s.slots[i];
           slot.dataset.arrived='true';
+          weather.settle(box(dialog),destinations[i],before(s.cards[i]));
           move(s,slot,[{filter:'brightness(1.9)'},{filter:'brightness(1)'}],330);
           s.audio?.play('land');
         }));
@@ -171,6 +177,7 @@ function bindSummonReveal(dialog,showResults){
     await Promise.all(jobs);
   }
   function ready(s){
+    delete stage.dataset.arriving;
     portal('ready');s.busy=false;
     tray.inert=false;
     for(const node of s.slots)node.dataset.arrived='true';
@@ -199,11 +206,12 @@ function bindSummonReveal(dialog,showResults){
     portal('opening');s.audio?.play('gate');
     // Begin releasing while there is still a visible opening. The first
     // wave passes through the doorway, not an empty sky after a cut.
-    await delay(s,SUMMON_GATE_TIME*.65);if(!live(s))return;
+    await delay(s,SUMMON_GATE_TIME-crossingTime);if(!live(s))return;
     dialog.dataset.crossing='yes';
     const origin={x:points.altar.x,y:door.top+door.height*(variant.id==='ember'?.68:.53)};
+    weather.burst(box(dialog),origin,variant.id,true);
     const settling=deal(s,origin);
-    await delay(s,SUMMON_GATE_TIME*.35);if(!live(s))return;
+    await delay(s,crossingTime);if(!live(s))return;
     cinema.stop();portal('dealing');
     await settling;
     if(live(s))ready(s);
@@ -214,7 +222,7 @@ function bindSummonReveal(dialog,showResults){
     const old=focus.firstElementChild;
     if(old){
       await move(s,old,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-5%) scale(.94)'}],
-        s.pending.length?120:190,{easing:'ease-in'});
+        s.pending.length?180:255,{easing:'ease-in'});
       if(!live(s))return;
       old.remove();
     }
@@ -224,7 +232,7 @@ function bindSummonReveal(dialog,showResults){
     const seal=mountSeal(s,i);
     if(!reducedEffects){
       seal.style.visibility='hidden';
-      await fly(s,i,from,box(seal),s.pending.length?310:458,false);
+      await fly(s,i,from,box(seal),s.pending.length?430:620,false);
       if(!live(s))return;
       seal.style.visibility='';
     }
@@ -232,10 +240,18 @@ function bindSummonReveal(dialog,showResults){
   }
   async function ascend(s,i,jewel,rank,fast){
     const from=before(s.cards[i]),host=box(dialog),spot=box(jewel);
-    const gather=fast?380:610;
+    // A false lull precedes the second heartbeat. Keep the original colour
+    // through the lull, even for a two-tier promotion.
+    const gather=fast?915:1380,change=fast?635:910;
     weather.gather(host,spot,from,gather);
-    await move(s,jewel,[{filter:'brightness(1)'},{filter:'brightness(1.26)',offset:.70},
-      {filter:'brightness(2) saturate(.55)'}],gather,{easing:'ease-in'});
+    move(s,one('.riteSky'),[{opacity:1},{opacity:.43,offset:.63},{opacity:.68,offset:.92},{opacity:1}],gather+change);
+    await move(s,jewel,[
+      {filter:'brightness(1)'},
+      {filter:'brightness(1.55)',offset:.29},
+      {filter:'brightness(.57) saturate(.7)',offset:.59},
+      {filter:'brightness(.62)',offset:.73},
+      {filter:'brightness(2.15) saturate(.52)'}
+    ],gather);
     if(!live(s))return;
     grade(rank);s.audio?.play('ascend');
     // The new facets emerge outwards from the stone; the old frame is still
@@ -247,24 +263,59 @@ function bindSummonReveal(dialog,showResults){
     legend.innerHTML='<div class="riteTitle">'+SUMMON_EFFECTS[from].label+' から昇格</div><strong>'+SUMMON_EFFECTS[rank].label+'</strong>';
     legend.hidden=false;
     move(s,jewel,[{opacity:1},{opacity:.92,offset:.28},{opacity:0,offset:.85},{opacity:0}],
-      fast?400:590);
+      change);
     await move(s,brighter,[
       {clipPath:'circle(0% at 50% 51%)',filter:'brightness(3)'},
       {clipPath:'circle(34% at 50% 51%)',filter:'brightness(1.45)',offset:.44},
       {clipPath:'circle(74% at 50% 51%)',filter:'brightness(1)'}
-    ],fast?400:590,{easing:'cubic-bezier(.27,.62,.35,1)'});
+    ],change,{easing:'cubic-bezier(.42,.04,.16,1)'});
     if(!live(s))return;
     jewel.dataset.grade=rank;brighter.remove();
-    await delay(s,fast?205:475);
+    await delay(s,fast?510:880);
+  }
+  // A backlight, anchored to the physical centre of the jewel. It belongs
+  // behind the model, not in the particle layer above the illustration.
+  function corona(s,spot,rank,span){
+    if(rank!=='GR'&&rank!=='LE')return;
+    const node=document.createElement('span'),bounds=stage.getBoundingClientRect();
+    const width=spot.width*2.36;
+    const turn=rank==='LE'?27:11;
+    node.className='riteCorona';node.setAttribute('aria-hidden','true');
+    node.style.cssText='width:'+width+'px;height:'+width+'px;left:'+(spot.x-bounds.left-width/2)+'px;top:'+(spot.y-bounds.top-width/2)+'px';
+    stage.prepend(node);
+    move(s,node,[
+      {opacity:0,transform:'scale(.29)'},
+      {opacity:.95,transform:'rotate('+turn+'deg) scale(.93)',offset:.38},
+      {opacity:.66,transform:'rotate('+turn*1.35+'deg) scale(1.03)',offset:.71},
+      {opacity:0,transform:'rotate('+turn*1.5+'deg) scale(1.09)'}
+    ],span).then(()=>node.remove());
   }
   async function breakSeal(s,i,jewel,rank,fast){
     const rhythm=SUMMON_EFFECTS[rank],host=box(dialog),spot=box(jewel);
-    const strike=Math.round((200+rhythm.impact*.44)*(fast?.72:1));
+    const strike=Math.round((725+rhythm.impact*.92)*(fast?.69:1));
+    const split=Math.round((610+rhythm.impact*.41)*(fast?.8:1));
+    const landing=Math.round((990+rhythm.turn*.66)*(fast?.71:1));
+    const emergence=Math.round(split*.54);
     if(!reducedEffects){
+      // Focus the light on the facets while the room falls into shadow.
+      // The silhouette will be legible against the opening, even at noon.
+      const span=strike+emergence+landing;
+      move(s,one('.riteSky'),[
+        {opacity:1},{opacity:.53,offset:.72*strike/span},
+        {opacity:.44,offset:(strike+emergence)/span},{opacity:1}
+      ],span);
+      jewel.style.setProperty('--charge',strike+'ms');
+      jewel.classList.add('riteKindled');
       weather.gather(host,spot,rank,strike);
-      await move(s,jewel,[{filter:'brightness(1)'},{filter:'brightness(1.07)',offset:.6},
-        {filter:'brightness(1.86) saturate(.75)'}],strike);
+      await move(s,jewel,[
+        {filter:'brightness(1)'},
+        {filter:'brightness(.91) contrast(1.16)',offset:.34},
+        {filter:'brightness(1.28) saturate(1.2)',offset:.71},
+        {filter:'brightness(1.33)',offset:.85},
+        {filter:'brightness(2.18) saturate(.72)'}
+      ],strike);
       if(!live(s))return;
+      jewel.classList.remove('riteKindled');
       // The housing opens at a faceted seam. Its centre stays aligned with
       // the pedestal; the revealed piece has its own motion and lighting.
       const sides=[-1,1].map(side=>{
@@ -278,15 +329,18 @@ function bindSummonReveal(dialog,showResults){
       });
       jewel.remove();
       weather.burst(host,spot,rank,false);
+      weather.awaken(host,spot,rank,emergence+landing*.89);
+      corona(s,spot,rank,emergence+landing);
       sides.forEach((piece,k)=>{
         const dir=k?1:-1;
         move(s,piece,[
           {transform:'rotateY(0deg)',opacity:1,filter:'brightness(2.4)'},
-          {transform:'translateX('+dir*6+'%) rotateY('+dir*29+'deg)',opacity:.98,filter:'brightness(1.55)',offset:.35},
-          {transform:'translateX('+dir*19+'%) rotateY('+dir*84+'deg) rotateZ('+dir*8+'deg)',filter:'brightness(1)',opacity:0}
-        ],fast?310:486,{easing:'cubic-bezier(.48,.12,.18,1)'}).then(()=>piece.remove());
+          {transform:'translateX('+dir*2+'%) rotateY('+dir*7+'deg)',opacity:1,filter:'brightness(1.42)',offset:.26},
+          {transform:'translateX('+dir*13+'%) rotateY('+dir*39+'deg)',opacity:.94,filter:'brightness(1.68)',offset:.51},
+          {transform:'translateX('+dir*34+'%) translateY(6%) rotateY('+dir*83+'deg) rotateZ('+dir*11+'deg)',filter:'brightness(.84)',opacity:0}
+        ],split).then(()=>piece.remove());
       });
-      await delay(s,fast?93:145);
+      await delay(s,emergence);
       if(!live(s))return;
     }else jewel.remove();
     s.onDais=null;
@@ -295,18 +349,21 @@ function bindSummonReveal(dialog,showResults){
     actor.className='riteModel';actor.innerHTML=figurine(card);focus.prepend(actor);
     s.shown=i;
     s.audio?.play(rank);
-    const landing=Math.round((530+rhythm.turn*.25)*(fast?.78:1));
-    const turn=rank==='LE'?36:rank==='GR'?28:18;
+    // Backlight outlines the actual piece first. Reveal its materials,
+    // then return its full weight to the plinth before the next seal.
+    const turn=rank==='LE'?39:rank==='GR'?31:22;
     const revealFigure=move(s,actor,[
-      {transform:'perspective(800px) translateY(5%) rotateY(-'+turn+'deg) scale(.58)',opacity:0,filter:'brightness(2.4)'},
-      {transform:'perspective(800px) translateY(-6%) rotateY(-6deg) scale(.94)',opacity:1,filter:'brightness(1.19)',offset:.38},
-      {transform:'perspective(800px) translateY(-5%) rotateY(3deg) scale(1)',opacity:1,filter:'brightness(1.04)',offset:.59},
-      {transform:'perspective(800px) translateY(0) rotateY(0deg) scale(1)',opacity:1,filter:'brightness(1)'}
-    ],landing,{easing:'cubic-bezier(.23,.48,.24,1)'});
-    await delay(s,reducedEffects?0:landing*.45);
+      {transform:'perspective(800px) translateY(7%) rotateY(-'+turn+'deg) scale(.57)',opacity:0,filter:'brightness(.13)'},
+      {transform:'perspective(800px) translateY(-3%) rotateY(-15deg) scale(.84)',opacity:1,filter:'brightness(.19) drop-shadow(0 0 10px #fff8d3)',offset:.21},
+      {transform:'perspective(800px) translateY(-6%) rotateY(-8deg) scale(.92)',opacity:1,filter:'brightness(.38) drop-shadow(0 0 12px #fff2bf)',offset:.36},
+      {transform:'perspective(800px) translateY(-7%) rotateY(-2deg) scale(.99)',opacity:1,filter:'brightness(1.23) drop-shadow(0 0 4px #fff8d3)',offset:.54},
+      {transform:'perspective(800px) translateY(-5%) rotateY(1deg) scale(1)',opacity:1,filter:'brightness(1.08) drop-shadow(0 3px 3px #130a1c80)',offset:.72,easing:'ease-in'},
+      {transform:'perspective(800px) translateY(0) rotateY(0deg) scale(1)',opacity:1,filter:'brightness(1) drop-shadow(0 6px 5px #130a1cca)'}
+    ],landing);
+    await delay(s,reducedEffects?0:landing*.65);
     if(!live(s))return;
     describe(s,i);
-    move(s,legend,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],landing*.53,{easing:'ease-out'});
+    move(s,legend,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],landing*.33,{easing:'ease-out'});
     await revealFigure;
     if(live(s))weather.settle(host,box(actor),rank);
   }
@@ -332,7 +389,7 @@ function bindSummonReveal(dialog,showResults){
     stage.dataset.acting='no';
     if(!s.pending.length){s.busy=false;update(s);return}
     update(s);
-    await delay(s,reducedEffects?165:rank==='LE'?590:rank==='GR'?390:255);
+    await delay(s,reducedEffects?165:rank==='LE'?1140:rank==='GR'?875:640);
     if(!live(s))return;
     s.busy=false;openPending();
   }
@@ -450,6 +507,8 @@ function bindSummonReveal(dialog,showResults){
       dialog.style.setProperty('--door-art',"url('"+variant.door+"')");
       dialog.style.setProperty('--charge-time',SUMMON_CHARGE_TIME+'ms');
       dialog.style.setProperty('--gate-time',SUMMON_GATE_TIME+'ms');
+      dialog.style.setProperty('--impact-time',SUMMON_STRIKE_TIME+'ms');
+      dialog.style.setProperty('--cross-time',crossingTime+'ms');
       portal('charging');gate.removeAttribute('style');
       cinema.prepareEngraving(variant.id,variant.door);
       hint.textContent='';queue.hidden=true;
@@ -564,6 +623,8 @@ function ritualWeather(canvas){
     const pull=1-f;
     const surge=Math.sin(f*Math.PI*.57);
     glow(x,y,d*(.32-.12*f),c,surge*.72);
+    const kindle=clamp((f-.42)/.58);
+    glow(x,y,d*.035,'#fffad7',kindle,1+kindle*8);
     glow(x,y,d*.55,c,f**5,.058);
     for(let j=0;j<48;j++){
       const r=d*(.18+.51*rnd(j*.42+1))*(pull**.82);
@@ -572,6 +633,25 @@ function ritualWeather(canvas){
       const radius=1+rnd(j+2)*3;
       glow(px,py,radius*2.8,c,surge*.81);
       if(j%3===0)glow(px,py,radius,'#fff7d4',surge);
+    }
+  }
+  // The upward current bends away from the centre as the silhouette
+  // resolves. The strongest light stays below the face and nameplate.
+  function updraft(e,f){
+    const {x,y,size:d,rank}=e,c=shades[rank];
+    const power=clamp(f*5)*(1-f)**1.45;
+    const rim=rank==='LE'?'#8ff4ff':'#fff1bb';
+    glow(x,y,d*.21,c,power*1.35,2.1);
+    glow(x,y,d*.045,rim,power*1.7,9);
+    glow(x,y+d*.39,d*(.25+.57*f),c,power,.105);
+    for(let j=0;j<46;j++){
+      const age=clamp((f-rnd(j+4)*.29)*1.5);
+      if(!age||age===1)continue;
+      const lift=1-(1-age)**1.75;
+      const side=j%2?1:-1,arc=Math.sin(Math.PI*age);
+      const px=x+side*d*(.035+rnd(j*3.14)*.32+lift*.26+.045*Math.sin(j+6*age));
+      const py=y+d*(.39-(.54+rnd(j*8.21)*.65)*lift);
+      glow(px,py,(2+4*rnd(j))*arc,j%3?c:rim,arc*.84,1+2.8*(1-age));
     }
   }
   function wisps(rect,p,rank,span,floor=false){
@@ -596,7 +676,9 @@ function ritualWeather(canvas){
     events=events.filter(e=>time-e.at<e.span);
     for(const e of events){
       const age=Math.max(0,time-e.at);
-      if(e.floor==null)flare(e,age);else embers(e,clamp(age/e.span));
+      if(e.rise)updraft(e,clamp(age/e.span));
+      else if(e.floor==null)flare(e,age);
+      else embers(e,clamp(age/e.span));
     }
     trails=trails.filter(e=>time-e.at<e.span);
     for(const e of trails){
@@ -627,6 +709,10 @@ function ritualWeather(canvas){
       w=b.width;h=b.height;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
       sky.setTransform(dpr,0,0,dpr,0,0);
       kind=gate;t0=performance.now();frame=requestAnimationFrame(draw);
+    },
+    awaken(rect,p,rank,span){
+      events.push({at:performance.now(),span,x:p.x-rect.x+rect.width/2,y:p.y-rect.y+rect.height/2,
+        size:Math.min(p.width,p.height),rank,rise:true});
     },
     gather(rect,p,rank,ms){wisps(rect,p,rank,ms)},
     settle(rect,p,rank){wisps(rect,p,rank,740,true)},

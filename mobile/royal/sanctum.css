@@ -67,17 +67,17 @@
  content:"";position:absolute;inset:3% 1% 0;
  background:url(sanctums.webp) var(--pan) center/300% 100%;pointer-events:none;
  mask-image:radial-gradient(ellipse 58% 69% at 50% 52%,black 51%,transparent 91%);
- animation:riteBeyond 2.4s ease both
+ animation:riteBeyond calc(var(--gate-time) * .74) ease both
 }
 @keyframes riteBeyond{0%,7%{opacity:0;filter:brightness(3)}48%{opacity:.74;filter:brightness(1.45)}100%{opacity:1;filter:brightness(1)}}
-#summonReveal[data-portal=travel] .riteRoom{animation:riteEntry .62s ease-out both}
+#summonReveal[data-portal=travel] .riteRoom{animation:riteEntry .94s ease-out both}
 @keyframes riteEntry{from{opacity:.13;transform:scale(1.12)}to{opacity:1;transform:none}}
-#summonReveal[data-portal=impact] .riteRoom{animation:riteLoad 1.5s ease-out both}
+#summonReveal[data-portal=impact] .riteRoom{animation:riteLoad var(--impact-time) ease-out both}
 @keyframes riteLoad{0%{transform:scale(1.005)}12%{transform:scale(1.025)}100%{transform:scale(1.042)}}
 #summonReveal[data-portal=opening] .riteRoom{transform:scale(1.042)}
-#summonReveal[data-crossing=yes] .riteRoom{animation:ritePass 1.12s cubic-bezier(.4,.03,.4,1) both}
-#summonReveal[data-crossing=yes] .riteSky{animation:riteLand 2.0s cubic-bezier(.22,.65,.22,1) both}
-#summonReveal[data-crossing=yes] .riteRoom:after{animation:riteWhite 1.08s ease-out both}
+#summonReveal[data-crossing=yes] .riteRoom{animation:ritePass var(--cross-time) cubic-bezier(.4,.03,.4,1) both}
+#summonReveal[data-crossing=yes] .riteSky{animation:riteLand 2.65s cubic-bezier(.22,.65,.22,1) both}
+#summonReveal[data-crossing=yes] .riteRoom:after{animation:riteWhite var(--cross-time) ease-out both}
 #app #summonReveal:is([data-portal=ready],[data-portal=dealing]) .riteRoom{display:none}
 #app #summonReveal[data-portal=ready] .riteSky{opacity:1}
 @keyframes ritePass{0%{transform:scale(1.042)}39%{opacity:1}100%{transform:scale(1.72);opacity:0}}
@@ -106,6 +106,20 @@
   grid-area:1 / 1;place-self:center;width:auto;aspect-ratio:1;max-height:min(72cqw,32dvh);filter:drop-shadow(0 4px 12px #050922)
 }
 #app #summonReveal #riteFocus .riteVeil{z-index:2;pointer-events:none}
+/* Use the actual alpha of this rank's reliquary so the travelling
+   reflection catches the goldwork without lighting its bounding box. */
+#app #summonReveal #riteFocus .riteKindled:after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(116deg,transparent 32%,var(--rank) 44%,#fffbe5 47%,transparent 50%,#fff4d5 53%,transparent 55%) 100% center / 310% 100%;
+  -webkit-mask:url(reliquaries.webp) var(--rx) var(--ry)/200% 200% no-repeat;
+  mask:url(reliquaries.webp) var(--rx) var(--ry)/200% 200% no-repeat;
+  mix-blend-mode:screen;animation:riteRefraction var(--charge) ease-in-out both
+}
+@keyframes riteRefraction{
+  0%{opacity:0;background-position:100% center}
+  24%{opacity:.63}
+  76%,100%{opacity:0;background-position:0 center}
+}
 #app #summonReveal #riteHero[data-arriving=yes]{visibility:visible}
 #app #summonReveal #riteHero[data-arriving=yes] :is(.riteFoot,#riteSelect){visibility:hidden}
 #app #summonReveal #revealTray button[data-focused=true][data-state=sealed] small:before{content:'台座 ';font:600 10px system-ui}
@@ -131,7 +145,20 @@
   position:absolute;z-index:5;inset:16% 0 0;pointer-events:auto;
   width:100%;height:84%;background:transparent;box-shadow:none;border:none;
 }
-#app #summonReveal[data-single=true] #riteFocus{inset:20% 3% 32%}
+#app #summonReveal[data-single=true] #riteFocus{inset:20% 3% 31%}
+#app #summonReveal[data-single=true] #riteFocus .riteJewel{align-self:end;max-height:min(80cqw,40dvh)}
+#app #summonReveal #riteHero .riteCorona{
+  position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+  background:
+    radial-gradient(ellipse at center,#fffaed 0%,var(--rank) 19%,transparent 65%),
+    repeating-conic-gradient(from 9deg,transparent 2deg,#fff3ce55 8deg,transparent 16deg,var(--rank) 18deg,transparent 21deg,transparent 29deg,var(--rank) 40deg,transparent 47deg);
+  mask-image:radial-gradient(ellipse 50% 50%,black 16%,#000a 46%,transparent 96%);
+}
+#app #summonReveal #riteHero[data-grade=LE] .riteCorona{
+  background:
+    radial-gradient(ellipse at center,#fffaed 0%,#d8a2ff 18%,transparent 59%),
+    repeating-conic-gradient(from 5deg,transparent 0deg,#9b72ffd1 9deg,#ffeaff 11deg,transparent 15deg,#9ff7ff9e 29deg,transparent 32deg,#db71f9 36deg,transparent 43deg,#99f5ff8f 51deg,transparent 60deg)
+}
 #app #summonReveal[data-single=true] #riteLegend{top:70%;bottom:12%}
 #app #summonReveal[data-single=true] .riteFoot{top:56%}
 #app #summonReveal .riteFlier{display:block;position:absolute;transform-origin:50% 50%;will-change:transform;filter:drop-shadow(0 4px 4px #0a061a)}

@@ -3185,7 +3185,7 @@
     if(e.shield>0&&Number.isFinite(e.lordShieldAt)){
       const bearing=e.motionState?.facing??(e.team?1.57:-1.57);
       const sign=Math.cos(bearing)<0?-1:1;
-      const open=ease((time-e.lordShieldAt)*4.2),charge=clamp(e.shield/(e.maxHp*.35));
+      const open=ease((time-e.lordShieldAt)*4.2),charge=clamp(e.shield/(e.maxHp*LORDS.guard.shieldRatio));
       ctx.save();ctx.translate(x+sign*r*.82,y-r*.86);
       ctx.rotate(sign*(.55-.41*open));ctx.scale(sign,1);
       ctx.globalAlpha*=.58+.39*charge;

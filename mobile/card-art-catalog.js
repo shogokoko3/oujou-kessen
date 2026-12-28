@@ -14,7 +14,7 @@ window.cardArtCatalog = [
   {"id":"phoenix","name":"不死鳥","type":"unit","rarity":"LE","lord":false,"effect":"空を飛ぶ。倒されても3秒後に一度だけよみがえる。"},
   {"id":"rider","name":"疾風騎兵","type":"unit","rarity":"GR","lord":true,"effect":"【鼓舞の将専用】建物だけを狙う、とても速い兵。川でも減速しない。"},
   {"id":"thunder","name":"雷撃","type":"spell","rarity":"SR","lord":true,"effect":"【氷結の将専用】狭い範囲にダメージを与え、0.5秒しびれさせる。水中の敵にも当たる。"},
-  {"id":"kraken","name":"大海蛇","type":"unit","rarity":"LE","lord":true,"effect":"【潮流の将専用】とても速い水中タイプ。攻撃は強いが体力は低め。空は攻撃できない。"},
+  {"id":"kraken","name":"大海蛇","type":"unit","rarity":"LE","lord":true,"effect":"【潮流の将専用】水中に潜って川を渡る高速の近接兵。橋の脇から攻めると潜りやすい。飛行する敵には攻撃できない。"},
   {"id":"watch","name":"見張りの塔","type":"building","rarity":"SR","lord":true,"effect":"【守護の将専用】素早く撃ち続ける建物。空も撃てる。40秒で崩れる。"},
   {"id":"spearimp","name":"槍小鬼","type":"unit","rarity":"BR","lord":false,"effect":"3体出る、とても速い槍投げの小鬼。空も撃てる。"},
   {"id":"wolves","name":"狼男の群れ","type":"unit","rarity":"BR","lord":false,"effect":"4体出る近接の群れ。地上だけを攻撃。"},

@@ -677,7 +677,7 @@ html.battleLocked,html.battleLocked body{width:100%;height:100%;min-height:0;ove
 <script src="combat-body.js?v=49"></script>
 <script src="combat-ballistics.js?v=124"></script>
 <script src="court-battle.js?v=133"></script>
-<script src="battle-materials.js?impact=2&v=125"></script>
+<script src="battle-materials.js?impact=2&v=143"></script>
 <script src="combat-spells.js?v=5"></script>
 <script src="combat-magic.js?v=54"></script>
 <script src="summon-engraving.js?v=77"></script>
@@ -719,10 +719,10 @@ const CARDS={
   skeletons:{name:'骸骨兵団',rarity:'GR',cost:3,type:'unit',count:16,desc:'16体の骸骨が出る大軍勢。1体ずつはとても弱い。',stats:{hp:34,dmg:34,range:16,atk:1.0,speed:70,r:6}},
   valkyrie:{name:'戦乙女',rarity:'LE',cost:3,type:'unit',count:1,desc:'周りの敵をまとめて斬る近接兵。軍勢に強い。',stats:{hp:564,dmg:132,range:24,atk:1.5,speed:70,r:13,splash:50}},
   phoenix:{name:'不死鳥',rarity:'LE',cost:5,type:'unit',count:1,desc:'空を飛ぶ。倒されても3秒後に一度だけよみがえる。',stats:{hp:356,dmg:94,range:106,atk:1.5,speed:50,r:14,air:true,hitsAir:true,proj:true,revive:true}},
-  rider:{name:'疾風騎兵',rarity:'GR',cost:4,type:'unit',count:1,lord:'inspire',desc:'【鼓舞の将専用】建物だけを狙う、とても速い兵。川でも減速しない。',stats:{hp:834,dmg:141,range:22,atk:1.6,speed:85,r:14,noRiverSlow:true,buildingsOnly:true}},
-  thunder:{name:'雷撃',rarity:'SR',cost:2,type:'spell',radius:50,dmg:77,stun:0.5,lord:'frost',desc:'【氷結の将専用】狭い範囲にダメージを与え、0.5秒しびれさせる。水中の敵にも当たる。',hitsWater:true},
-  kraken:{name:'大海蛇',rarity:'LE',cost:6,type:'unit',count:1,lord:'tide',desc:'【潮流の将専用】とても速い水中タイプ。攻撃は強いが体力は低め。空は攻撃できない。',stats:{hp:414,dmg:339,range:22,atk:1.1,speed:85,r:14,water:true}},
-  watch:{name:'見張りの塔',rarity:'SR',cost:5,type:'building',lord:'guard',desc:'【守護の将専用】素早く撃ち続ける建物。空も撃てる。40秒で崩れる。',stats:{hp:916,dmg:32,range:158,atk:0.4,r:16,hitsAir:true,proj:true,life:40}},
+  rider:{name:'疾風騎兵',rarity:'GR',cost:4,type:'unit',count:1,lord:'inspire',desc:'【鼓舞の将専用】建物だけを狙う、とても速い兵。川でも減速しない。',stats:{hp:1200,dmg:204,range:22,atk:1.45,speed:85,r:14,noRiverSlow:true,buildingsOnly:true}},
+  thunder:{name:'雷撃',rarity:'SR',cost:2,type:'spell',radius:54,dmg:89,stun:0.5,lord:'frost',desc:'【氷結の将専用】狭い範囲にダメージを与え、0.5秒しびれさせる。水中の敵にも当たる。',hitsWater:true},
+  kraken:{name:'大海蛇',rarity:'LE',cost:4,type:'unit',count:1,lord:'tide',desc:'【潮流の将専用】水中に潜って川を渡る高速の近接兵。橋の脇から攻めると潜りやすい。飛行する敵には攻撃できない。',stats:{hp:675,dmg:339,range:22,atk:1.1,speed:85,r:14,water:true}},
+  watch:{name:'見張りの塔',rarity:'SR',cost:5,type:'building',lord:'guard',desc:'【守護の将専用】素早く撃ち続ける建物。空も撃てる。40秒で崩れる。',stats:{hp:916,dmg:40,range:158,atk:0.4,r:16,hitsAir:true,proj:true,life:40}},
 };
 /* ---------- 追加カード（元のゲームの残り88枚を、オリジナルの名前で再現） ----------
    数値の換算は上と同じ（体力・攻撃×0.66、射程1→22px）。「推定」は元の数値が見つからず、同じマナの近いカードから決めたもの。
@@ -834,10 +834,10 @@ Object.assign(CARDS,{
 });
 
 const LORDS={
-  inspire:{name:'鼓舞の将',spell:'鼓舞の号令',cost:2,cd:30,radius:110,card:'rider',desc:'範囲内の味方の移動と攻撃が1.3倍速くなる（6秒）。初心者向け。'},
-  frost:{name:'氷結の将',spell:'凍てつく呼び声',cost:3,cd:30,radius:90,card:'thunder',desc:'範囲内の敵を4秒間凍らせる。砦や本陣の攻撃も止まる。'},
-  guard:{name:'守護の将',spell:'守護の誓い',cost:2,cd:30,radius:110,card:'watch',desc:'範囲内の味方にバリアを張る。体力が高い兵ほど厚くなる（最大体力の35%）。'},
-  tide:{name:'潮流の将',spell:'押し流す潮',cost:2,cd:30,radius:100,card:'kraken',desc:'範囲内の敵の使い魔を、水流で外側へ押し流して散らす（少しの間ふらつく）。上級者向け。'},
+  inspire:{name:'鼓舞の将',spell:'鼓舞の号令',cost:2,cd:30,radius:110,card:'rider',desc:'範囲内の味方の移動・攻撃速度が1.25倍になる（6秒）。初心者向け。'},
+  frost:{name:'氷結の将',spell:'凍てつく呼び声',cost:2,cd:30,radius:90,card:'thunder',desc:'範囲内の敵を3.5秒間凍らせる。砦や本陣の攻撃も止まる。'},
+  guard:{name:'守護の将',spell:'守護の誓い',shieldRatio:0.18,cost:3,cd:30,radius:110,card:'watch',desc:'範囲内の味方にバリアを張る。体力が高い兵ほど厚くなる（最大体力の18%）。'},
+  tide:{name:'潮流の将',spell:'押し流す潮',cost:1,cd:25,radius:110,card:'kraken',desc:'範囲内の敵の使い魔を、水流で外側へ押し流して散らす（2秒間ふらつく）。上級者向け。'},
 };
 /* ---------- ガチャと育成の設定 ---------- */
 const RARITIES=['BR','SR','GR','LE'];
@@ -1401,14 +1401,14 @@ function castLord(team,x,y){
         const fromX=e.x,fromY=e.y;
         e.x=clamp(e.x+(e.x-x)/d*push,8,W-8);e.y=clamp(e.y+(e.y-y)/d*push,8,H-8);
         if(!reducedEffects)G.fx.push({x:e.x,y:e.y,fromX,fromY,r:e.r,t:0,max:.64,kind:'tideTrail',lord:'tide',col:'#5fb4ff'});
-        e.stunUntil=Math.max(e.stunUntil,G.t+0.6);e.stunKind='zap';e.target=null;
+        e.stunUntil=Math.max(e.stunUntil,G.t+2);e.stunKind='zap';e.target=null;
       }
     }else if(s.lord==='frost'){
-      if(e.team!==team&&!submerged(e)){e.stunUntil=Math.max(e.stunUntil,G.t+4);e.stunKind='ice';spell.recipients.push(e);}
+      if(e.team!==team&&!submerged(e)){e.stunUntil=Math.max(e.stunUntil,G.t+3.5);e.stunKind='ice';spell.recipients.push(e);}
     }else if(e.team===team&&!e.isStruct){
       spell.recipients.push(e);
       if(s.lord==='inspire')e.buffUntil=G.t+6;
-      else {e.shield=Math.max(e.shield,e.maxHp*0.35);e.lordShieldAt=G.t;}
+      else {e.shield=Math.max(e.shield,e.maxHp*L.shieldRatio);e.lordShieldAt=G.t;}
     }
   }
   setInfo((team===0?'':'敵の')+`${L.spell}！`);
@@ -1598,7 +1598,7 @@ function onHit(src,t,standard=null){
 function attackStyle(e){return (cardFx[e.key]||fortFx[e.kind])?.[e.team];}
 function attackReach(e,t){return ((submerged(e)&&e.waterRange)||e.range)+t.r+e.r*.3;}
 function attackWindup(e,style){return style?Math.min(style.lead,e.atk*.55):0;}
-function attackTempo(e){return (G.t<e.buffUntil?1.3:1)*(e.zoneBoost>G.t?1.3:1);}
+function attackTempo(e){return (G.t<e.buffUntil?1.25:1)*(e.zoneBoost>G.t?1.3:1);}
 function returningFacing(e){
   const shot=e.attackPose;
   if(!shot||e.asleep)return;
@@ -2085,9 +2085,34 @@ const fy=(T,y)=>T===1?y:H-y;
 function aiLord(T=1){
   const O=1-T,s=G.sides[T],L=LORDS[s.lord];
   if(!L||s.lordCd>0||(!s.freeLord&&s.mana<L.cost+1))return false;
+  if(s.lord==='frost'){
+    const allies=G.ents.filter(e=>e.alive&&e.team===T&&!e.isStruct&&e.spawnUntil<=G.t);
+    for(const fort of G.ents){
+      if(fort.team!==O||!fort.alive||fort.locked||!['tower','core'].includes(fort.kind))continue;
+      const attackers=allies.filter(e=>e.target===fort);
+      if(attackers.some(e=>dist(e,fort)<attackReach(e,fort)+24&&(e.maxHp>=600||e.buildingsOnly||attackers.length>=2)))
+        return castLord(T,fort.x,fort.y);
+    }
+  }
   if(s.lord==='frost'||s.lord==='tide'){
     const foes=G.ents.filter(e=>e.alive&&e.team===O&&!e.isStruct&&fy(T,e.y)<MID+40);
     const b=bestCluster(foes,L.radius);
+    if(s.lord==='tide'){
+      // Buy time at our fort even against a single heavy attacker.
+      const danger=foes.find(e=>!submerged(e)&&(e.buildingsOnly||e.maxHp>=750)&&
+        e.target?.isStruct&&e.target.team===T&&e.target.alive&&dist(e,e.target)<=attackReach(e,e.target)+20);
+      if(danger)return castLord(T,danger.x,clamp(danger.y-front(T)*18,10,H-10));
+      if(b.count<2)return false;
+      // Cast on our side of the cluster so the central target also gets pushed away.
+      const group=foes.filter(e=>!submerged(e)&&dist(e,b.at)<=L.radius);
+      if(group.length<2)return false;
+      const close=group.some(e=>fy(T,e.y)<205);
+      const value=group.reduce((n,e)=>n+(CARDS[e.key]?.cost||1)/(CARDS[e.key]?.count||1),0);
+      if(!close&&value<4)return false;
+      const x=group.reduce((n,e)=>n+e.x,0)/group.length;
+      const nearest=Math.min(...group.map(e=>fy(T,e.y)));
+      return castLord(T,x,fy(T,Math.max(10,nearest-24)));
+    }
     return b.count>=2?castLord(T,b.at.x,b.at.y):false;
   }
   const mine=G.ents.filter(e=>e.alive&&e.team===T&&!e.isStruct&&G.t>=e.spawnUntil);
@@ -2152,6 +2177,9 @@ function aiTactical(dt,T,pace){
         if(c.type==='building'){x=clamp(tx+(tx<200?50:-50),15,W-15);ym=clamp(ty-90,150,limM(x));}
         else if(st.range>60){x=clamp(tx+(tx<200?35:-35),15,W-15);ym=clamp(ty-110,40,limM(x));}
         else ym=clamp(ty-45,30,limM(x));
+        if(best==='kraken'&&ty>=MID-12&&onBridge(t)){
+          x=LX[l]+(l?-39:39);ym=Math.min(MID-30,limM(x));
+        }
         tryDeploy(T,best,x,fy(T,ym));return;}
       // no answer in hand -> do NOT freeze: fall through to offence / cycling
     }
@@ -2184,8 +2212,10 @@ function aiTactical(dt,T,pace){
     }
     if(best){const st=CARDS[best].stats;const lead=myPush.slice().sort((a,b)=>fy(T,b.y)-fy(T,a.y))[0];
       let x=LX[lane]+Math.random()*30-15,ym=limM(x)-8;
+      // Approach the river beside the bridge to allow submerging.
+      if(best==='kraken'&&ym<MID)x=LX[lane]+(lane?-51:51);
       if(lead&&(st.range>60))ym=Math.min(ym,fy(T,lead.y)-45);
-      if(!tank&&!pushing&&st.hp>=1000&&s.mana<9.8)ym=Math.min(ym,150);   // slow tank from the back builds mana behind it
+      if(!tank&&!pushing&&st.hp>=1000&&!st.noRiverSlow&&s.mana<9.8)ym=Math.min(ym,150);   // slow tank from the back builds mana behind it
       tryDeploy(T,best,x,fy(T,clamp(ym,30,limM(x))));s.pushLane=lane;s.pushUntil=G.t+14;return;}
   }
   // ---------- support spells on an actual push
@@ -2533,7 +2563,7 @@ function drawHealthGauge(e,top,width,height,color,center=battleX(e)){
   }
   if(e.shield>0){
     ctx.fillStyle='#b7eeff';
-    const charge=clamp(e.shield/(e.maxHp*.35),0,1);
+    const charge=clamp(e.shield/(e.maxHp*LORDS.guard.shieldRatio),0,1);
     ctx.fillStyle='#0b2040';ctx.fillRect(left,y-3,width,3);
     ctx.fillStyle='#a2efff';ctx.fillRect(left+1,y-3,fillWidth*charge,2);
   }
@@ -5043,10 +5073,10 @@ function tabBattle(el){
     $('matchGuide').querySelector('.guideBody').scrollTop=0;
   };
   const battleSpells={
-    inspire:'範囲内の味方の移動・攻撃速度が6秒間、1.3倍になる。',
-    guard:'範囲内の味方に最大HPの35%分のバリアを張る。',
-    frost:'範囲内の敵・砦・本陣を4秒間凍結する。',
-    tide:'範囲内の敵兵を外側へ押し流し、一時的にふらつかせる。'
+    inspire:'範囲内の味方の移動・攻撃速度が6秒間、1.25倍になる。',
+    guard:'範囲内の味方に最大HPの18%分のバリアを張る。',
+    frost:'範囲内の敵・砦・本陣を3.5秒間凍結する。',
+    tide:'範囲内の敵兵を外側へ押し流し、2秒間ふらつかせる。'
   };
   function updateMatchSelection(){
     const deck=selectedDeck(),lord=LORDS[deck.lord],lineup=deck.cards.filter(Boolean);

@@ -1,7 +1,7 @@
 // Shared deck, status and inspection controls.
 function isActive(key){
   const deck=selectedDeck();
-  return deck.cards.includes(key)||key===LORDS[deck.lord].card;
+  return deck.cards.includes(key);
 }
 function chiefArt(key){
   const lord=LORDS[key];

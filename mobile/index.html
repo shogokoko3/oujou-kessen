@@ -37,7 +37,6 @@ html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,
 #handRow{display:flex;gap:5px;padding:6px 4px;align-items:flex-end}
 #hand{display:flex;gap:5px;flex:1}
 .card{flex:1;height:84px;border-radius:9px;background:var(--panel);border:2px solid #3a4258;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;cursor:pointer;padding:2px;font:inherit;min-width:0}
-.card.lordc{border-color:#8a6d1f}
 .card .em{font-size:28px;line-height:1.1}
 .card .nm{font-size:10px;margin-top:2px;white-space:nowrap}
 .card .cost{position:absolute;top:-7px;left:-7px;width:22px;height:22px;border-radius:50%;background:var(--mana);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
@@ -196,7 +195,6 @@ body{background:radial-gradient(ellipse at 50% 6%,#283344 0,var(--bg) 64%)}
 .cc.b-BR{border-color:#947356}.cc.b-SR{border-color:#9baabd}.cc.b-GR{border-color:#b49154}.cc.b-LE{border-color:#c696e9}
 .cc.on{border-color:var(--blue)}
 .cc.locked .em{filter:grayscale(1)}
-.card.lordc{border-color:var(--gold)}
 .card.sel{border-color:#ffdc9e;box-shadow:0 0 0 1px #ffdc9e}
 .card .cost{color:#fff;background:#65459b}
 .team{min-width:0;padding:4px 6px;border-radius:5px;background:#242b37}
@@ -721,10 +719,10 @@ const CARDS={
   skeletons:{name:'骸骨兵団',rarity:'GR',cost:3,type:'unit',count:16,desc:'16体の骸骨が出る大軍勢。1体ずつはとても弱い。',stats:{hp:34,dmg:34,range:16,atk:1.0,speed:70,r:6}},
   valkyrie:{name:'戦乙女',rarity:'LE',cost:3,type:'unit',count:1,desc:'周りの敵をまとめて斬る近接兵。軍勢に強い。',stats:{hp:564,dmg:132,range:24,atk:1.5,speed:70,r:13,splash:50}},
   phoenix:{name:'不死鳥',rarity:'LE',cost:5,type:'unit',count:1,desc:'空を飛ぶ。倒されても3秒後に一度だけよみがえる。',stats:{hp:356,dmg:94,range:106,atk:1.5,speed:50,r:14,air:true,hitsAir:true,proj:true,revive:true}},
-  rider:{name:'疾風騎兵',rarity:'GR',cost:4,type:'unit',count:1,lord:'inspire',desc:'【鼓舞の将 専用】建物だけを狙う、とても速い兵。川でも減速しない。',stats:{hp:834,dmg:141,range:22,atk:1.6,speed:85,r:14,noRiverSlow:true,buildingsOnly:true}},
-  thunder:{name:'雷撃',rarity:'SR',cost:2,type:'spell',radius:50,dmg:77,stun:0.5,lord:'frost',desc:'【氷結の将 専用】狭い範囲にダメージを与え、0.5秒しびれさせる。水中の敵にも当たる。',hitsWater:true},
-  kraken:{name:'大海蛇',rarity:'LE',cost:6,type:'unit',count:1,lord:'tide',desc:'【潮流の将 専用】とても速い水中タイプ。攻撃は強いが体力は低め。空は攻撃できない。',stats:{hp:414,dmg:339,range:22,atk:1.1,speed:85,r:14,water:true}},
-  watch:{name:'見張りの塔',rarity:'SR',cost:5,type:'building',lord:'guard',desc:'【守護の将 専用】素早く撃ち続ける建物。空も撃てる。40秒で崩れる。',stats:{hp:916,dmg:32,range:158,atk:0.4,r:16,hitsAir:true,proj:true,life:40}},
+  rider:{name:'疾風騎兵',rarity:'GR',cost:4,type:'unit',count:1,desc:'建物だけを狙う、とても速い兵。川でも減速しない。',stats:{hp:834,dmg:141,range:22,atk:1.6,speed:85,r:14,noRiverSlow:true,buildingsOnly:true}},
+  thunder:{name:'雷撃',rarity:'SR',cost:2,type:'spell',radius:50,dmg:77,stun:0.5,desc:'狭い範囲にダメージを与え、0.5秒しびれさせる。水中の敵にも当たる。',hitsWater:true},
+  kraken:{name:'大海蛇',rarity:'LE',cost:6,type:'unit',count:1,desc:'とても速い水中タイプ。攻撃は強いが体力は低め。空は攻撃できない。',stats:{hp:414,dmg:339,range:22,atk:1.1,speed:85,r:14,water:true}},
+  watch:{name:'見張りの塔',rarity:'SR',cost:5,type:'building',desc:'素早く撃ち続ける建物。空も撃てる。40秒で崩れる。',stats:{hp:916,dmg:32,range:158,atk:0.4,r:16,hitsAir:true,proj:true,life:40}},
 };
 /* ---------- 追加カード（元のゲームの残り88枚を、オリジナルの名前で再現） ----------
    数値の換算は上と同じ（体力・攻撃×0.66、射程1→22px）。「推定」は元の数値が見つからず、同じマナの近いカードから決めたもの。
@@ -853,8 +851,10 @@ const MAX_LV=10,PITY=50;
 const lvMult=lv=>1+0.08*(lv-5);
 const soulNeed=(k,lv)=>Math.round(DUP_SOUL[CARDS[k].rarity]*(lv-INIT_LV[CARDS[k].rarity]+1)*0.5);
 
-const STARTER=['knight','archer','goblin','golem','mermaid','fireball','dragon','rider','thunder','watch','kraken'];
-const COMMON_KEYS=Object.keys(CARDS).filter(k=>!CARDS[k].lord&&!CARDS[k].hidden);
+// Eight ordinary options are available from the first visit, even without a summon.
+const DEFAULT_DECK=['rider','knight','archer','goblin','golem','mermaid','fireball','dragon'];
+const DECK_SIZE=DEFAULT_DECK.length;
+const STARTER=[...DEFAULT_DECK,'spearimp','thunder','watch','kraken'];
 const DECK_KEYS=Object.keys(CARDS).filter(k=>!CARDS[k].hidden);
 
 /* ---------- 保存データ（この端末のブラウザだけに保存） ---------- */
@@ -866,24 +866,32 @@ const AI_LEVELS={
 };
 const validDifficulty=value=>typeof value==='string'&&Object.hasOwn(AI_LEVELS,value)?value:'normal';
 const DECK_SET_COUNT=3;
-const DEFAULT_DECK=['knight','archer','goblin','golem','mermaid','fireball','dragon'];
 const DEFAULT_LORD=Object.keys(LORDS)[0];
 function loadDeckSets(profile){
   const validKeys=keys=>Array.isArray(keys)&&new Set(keys).size===keys.length&&
-    keys.every(key=>COMMON_KEYS.includes(key)&&profile.cards[key]);
-  const valid=keys=>validKeys(keys)&&keys.length===7;
-  const validDraft=keys=>validKeys(keys)&&keys.length>0&&keys.length<7;
-  const original=valid(profile.deck)?profile.deck:DEFAULT_DECK;
-  profile.decks=Array.from({length:DECK_SET_COUNT},(_,index)=>{
-    const old=profile.decks?.[index];
-    const deck={cards:[...(valid(old?.cards)?old.cards:original)],
-      lord:typeof old?.lord==='string'&&Object.hasOwn(LORDS,old.lord)?old.lord:DEFAULT_LORD};
-    if(validDraft(old?.draft))deck.draft=[...old.draft];
-    return deck;
-  });
+    keys.every(key=>DECK_KEYS.includes(key)&&profile.cards[key]);
+  // Before free formation the first piece was implicit. Materialize it only
+  // for old saves, preserving the player's visible order, including drafts.
+  function readLineup(keys,lord,draft=false){
+    if(!validKeys(keys)||!keys.length)return null;
+    const limit=draft?DECK_SIZE-1:DECK_SIZE;
+    if(keys.length>limit)return null;
+    if(profile.deckFormat!==2 && keys.length<limit && !keys.includes(LORDS[lord].card)){
+      keys=[LORDS[lord].card,...keys];
+    }
+    return draft||keys.length===DECK_SIZE?[...keys]:null;
+  }
   const i=profile.activeDeck;
   profile.activeDeck=Number.isInteger(i)&&i>=0&&i<DECK_SET_COUNT?i:0;
-  if(validDraft(profile._draft))profile.decks[profile.activeDeck].draft=[...profile._draft];
+  profile.decks=Array.from({length:DECK_SET_COUNT},(_,index)=>{
+    const old=profile.decks?.[index];
+    const lord=typeof old?.lord==='string'&&Object.hasOwn(LORDS,old.lord)?old.lord:DEFAULT_LORD;
+    const cards=readLineup(old?.cards,lord)||readLineup(profile.deck,lord)||[...DEFAULT_DECK];
+    const draft=readLineup(old?.draft,lord,true)||
+      (index===profile.activeDeck&&readLineup(profile._draft,lord,true));
+    return draft?{lord,cards,draft}:{lord,cards};
+  });
+  profile.deckFormat=2;
   delete profile.deck;
   delete profile._draft;
   return profile;
@@ -904,14 +912,14 @@ function sanitizeProfile(d){
     if(c&&typeof c==='object'&&!Array.isArray(c))cards[k]={lv:num(c.lv,start,start,MAX_LV),souls:num(c.souls,0)};
   }
   if(!Object.keys(cards).length)return base;
-  return {...base,decks:d.decks,deck:d.deck,_draft:d._draft,activeDeck:d.activeDeck,cards,
+  return {...base,deckFormat:d.deckFormat,decks:d.decks,deck:d.deck,_draft:d._draft,activeDeck:d.activeDeck,cards,
     gems:num(d.gems,base.gems),gold:num(d.gold,base.gold),pity:num(d.pity,0,0,PITY-1),pulls:num(d.pulls,0),
     summonGate:['royal','frost','ember'].includes(d.summonGate)?d.summonGate:'royal',
     mode:d.mode==='tourn'?'tourn':'normal',difficulty:validDifficulty(d.difficulty),seen:{rules:d.seen?.rules===true}};
 }
 let P=freshProfile();
 try{const s=localStorage.getItem(SAVE_KEY);if(s)P=sanitizeProfile(JSON.parse(s));}catch(e){P=freshProfile();}
-// あとから増えた初期カード（ロード専用カードなど）を、古い保存データにも足す
+// 追加された初期駒を、育成状況を残したまま補う
 for(const k of STARTER)if(!P.cards[k])P.cards[k]={lv:INIT_LV[CARDS[k].rarity],souls:0};
 P=loadDeckSets(P);
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(P));}catch(e){}}
@@ -933,7 +941,7 @@ const inRiver=e=>Math.abs(e.y-MID)<RIVER&&!onBridge(e);
 const submerged=e=>e.water&&!e.isStruct&&inRiver(e);
 
 function mkSide(lord,deck,levels){
-  const lineup=shuffle(lord?[...deck,LORDS[lord].card]:deck);
+  const lineup=shuffle(deck);
   return {lord,levels,mana:5,hand:lineup.slice(0,4),queue:lineup.slice(4),lordCd:lord?10:0,freeLord:false,stars:0,think:1.5};
 }
 function mkEnt(team,o){
@@ -959,8 +967,7 @@ function levelsFor(team,deck){
   }
   if(team===1&&P.mode!=='tourn'){
     // 通常戦：自分のデッキの平均レベルに合わせた相手と当たる
-    const mine=[...selectedDeck().cards,LORDS[G.sides[0].lord].card].map(k=>P.cards[k].lv);
-    const avg=Math.round(mine.reduce((a,b)=>a+b,0)/mine.length);
+    const avg=avgLevel(G.sides[0].levels);
     for(const k of deck)lv[k]=avg;
   }
   return lv;
@@ -968,7 +975,7 @@ function levelsFor(team,deck){
 function opponentDeck(){
   let deck;
   for(let attempt=0;attempt<60;attempt++){
-    deck=shuffle(COMMON_KEYS).slice(0,7);
+    deck=shuffle(DECK_KEYS).slice(0,DECK_SIZE);
     const units=deck.filter(k=>CARDS[k].type==='unit').length;
     const spells=deck.filter(k=>CARDS[k].type==='spell').length;
     const antiAir=deck.filter(k=>CARDS[k].stats?.hitsAir&&!CARDS[k].stats.buildingsOnly).length;
@@ -995,13 +1002,13 @@ function addStartingStructures(team,lv=5){
 function newGame(myLord,enemyLord=randomLord()){
   const enemyDeck=opponentDeck();
   resetBattle(myLord);
-  const myAll=[...selectedDeck().cards,LORDS[myLord].card];
-  G.sides[0]=mkSide(myLord,selectedDeck().cards,levelsFor(0,myAll));
-  G.sides[1]=mkSide(enemyLord,enemyDeck,levelsFor(1,[...enemyDeck,LORDS[enemyLord].card]));
+  const myDeck=selectedDeck().cards;
+  G.sides[0]=mkSide(myLord,myDeck,levelsFor(0,myDeck));
+  G.sides[1]=mkSide(enemyLord,enemyDeck,levelsFor(1,enemyDeck));
   const sl=t=>P.mode==='tourn'?5:avgLevel(G.sides[t].levels);
   addStartingStructures(0,sl(0));
   addStartingStructures(1,sl(1));
-  const el=G.sides[1].levels[LORDS[enemyLord].card];
+  const el=sl(1);
   $('enemyLord').textContent=`${LORDS[enemyLord].name} Lv${el}`;
   renderHand();
 }
@@ -4528,9 +4535,6 @@ function lordPortrait(key){
 }
 function originalArt(c){
   const art=individualArt.get(c);
-  if(c.lord&&art){
-    return `<span class="portrait lordArt" aria-hidden="true"><img class="lordArtImage" src="cards/${art}.webp" width="256" height="256" alt=""></span>`;
-  }
   const portrait=art?` style="--portrait:url('cards/${art}.webp')"`:'';
   return `<span class="portrait motif-${cardMotif(c)}" aria-hidden="true"${portrait}></span>`;
 }
@@ -4621,7 +4625,7 @@ function renderHand(){
   $('hand').innerHTML='';
   s.hand.forEach(k=>{
     if(CARDS[k].stats)battleSprite(k);
-    const b=document.createElement('button');b.className='card rank-'+CARDS[k].rarity+(CARDS[k].lord?' lordc':'');b.dataset.key=k;b.dataset.kind=CARDS[k].type;b.innerHTML=cardHTML(k,s.levels[k],true);
+    const b=document.createElement('button');b.className='card rank-'+CARDS[k].rarity;b.dataset.key=k;b.dataset.kind=CARDS[k].type;b.innerHTML=cardHTML(k,s.levels[k],true);
     if(CARDS[k].type!=='unit')b.insertAdjacentHTML('beforeend',`<span class="handKind">${CARDS[k].type==='spell'?'術':'塔'}</span>`);
     bindCardDrag(b,k);
     b.onclick=ev=>{if(!G||G.over||G.ending||G.paused||boardAim||(b.dataset.dragged==='true'&&ev.detail>0))return;G.selected=G.selected===k?null:k;
@@ -4632,7 +4636,7 @@ function renderHand(){
   });
   const next=s.queue[0];
   $('next').classList.toggle('hidden',!next);
-  $('nextCard').innerHTML=next?`<div class="card rank-${CARDS[next].rarity}${CARDS[next].lord?' lordc':''}">${cardHTML(next,s.levels[next])}</div>`:'';
+  $('nextCard').innerHTML=next?`<div class="card rank-${CARDS[next].rarity}">${cardHTML(next,s.levels[next])}</div>`:'';
   updateUI();
 }
 function setText(id,value){
@@ -5011,7 +5015,7 @@ function tabBattle(el){
     tide:'範囲内の敵兵を外側へ押し流し、一時的にふらつかせる。'
   };
   function updateMatchSelection(){
-    const deck=selectedDeck(),lord=LORDS[deck.lord],lineup=[lord.card,...deck.cards];
+    const deck=selectedDeck(),lord=LORDS[deck.lord],lineup=deck.cards;
     const tournament=P.mode==='tourn';
     setText('matchSelection',`${tournament?'大会戦':'通常戦'} · ${lord.name}`);
     setText('matchAverage',(lineup.reduce((sum,key)=>sum+CARDS[key].cost,0)/lineup.length).toFixed(1));
@@ -5028,11 +5032,11 @@ function tabBattle(el){
       <b>${lord.name}</b><small>ロード変更</small>
       <span class="spellName">${lord.spell}　マナ ${lord.cost}</span>
       <span id="matchLordEffect">${battleSpells[deck.lord]}</span>
-    </button>`+lineup.map((key,index)=>{
+    </button>`+lineup.map(key=>{
       const card=CARDS[key],level=tournament?TOURN_LV[card.rarity]:P.cards[key]?.lv;
-      const isLord=index===0,role=cardRole(card);
-      const body=lineupCardFace(card,level,{role,name:card.name,badge:card.stats?.buildingsOnly?'攻城':isLord?'専用':''});
-      return `<button type="button" data-tier="${card.rarity}" class="matchPortrait${isLord?' matchLord':''}" data-match-card="${key}" aria-label="${isLord?`${lord.name}の専用駒、`:''}${card.name}の詳細、役割 ${CARD_ROLES[role].label}">${body}</button>`;
+      const role=cardRole(card);
+      const body=lineupCardFace(card,level,{role,name:card.name,badge:card.stats?.buildingsOnly?'攻城':''});
+      return `<button type="button" data-tier="${card.rarity}" class="matchPortrait" data-match-card="${key}" aria-label="${card.name}の詳細、役割 ${CARD_ROLES[role].label}">${body}</button>`;
     }).join('');
     el.querySelectorAll('[data-mode]').forEach(choice=>{
       const selected=P.mode===choice.dataset.mode;
@@ -5079,9 +5083,9 @@ $('copyShare').onclick=async()=>{
     $('shareStatus').textContent='リンクを選択しました。コピーして共有してください';
   }
 };
-function deckEntry(key,preview=false){
-  const card=CARDS[key],owned=P.cards[key],role=cardRole(card),editable=owned&&!preview;
-  const status=preview?'専用':owned?'':'未入手';
+function deckEntry(key){
+  const card=CARDS[key],owned=P.cards[key],role=cardRole(card),editable=!!owned;
+  const status=owned?'':'未入手';
   const face=`<strong class="pieceName" data-length="${card.name.length}">${card.name}</strong>
     <span class="pieceAttributes">${cardRoleBadge(role)}<small class="r-${card.rarity}">${card.rarity}</small>
       ${editable?'<i class="plateMark" aria-hidden="true"></i>':''}
@@ -5328,8 +5332,7 @@ function tabDeck(el){
       </header>
       <div class="deckLineup" id="deckLineup">
         <button type="button" class="chief" id="openDeckSettings" aria-haspopup="dialog"></button>
-        <button type="button" class="deckLordSlot" id="deckLordSlot"></button>
-        ${Array.from({length:7},(_,i)=>`<button type="button" class="deckSlot" data-slot="${i}" aria-pressed="false"></button>`).join('')}
+        ${Array.from({length:DECK_SIZE},(_,i)=>`<button type="button" class="deckSlot" data-slot="${i}" aria-pressed="false"></button>`).join('')}
 
       </div>
     </section>
@@ -5378,11 +5381,7 @@ function tabDeck(el){
       <div class="deckBrowse" id="deckBrowse" role="region" aria-labelledby="catalogTitle" tabindex="0">
       <div class="cardCatalog" id="cardCatalog">
       <p id="noDeckCards" hidden>該当する駒がありません。<button type="button" class="softKey" id="resetSearch">条件をクリア</button></p>
-      <div class="grid deckGrid">${COMMON_KEYS.map(key=>deckEntry(key)).join('')}</div>
-      <section id="lordCatalog">
-        <h2>ロード専用駒</h2>
-        <div class="grid lordGrid">${Object.values(LORDS).map(lord=>deckEntry(lord.card,true)).join('')}</div>
-      </section>
+      <div class="grid deckGrid">${DECK_KEYS.map(key=>deckEntry(key)).join('')}</div>
       </div>
       </div>
       <div class="deckSwapBar" id="deckSwapBar" hidden>
@@ -5424,19 +5423,17 @@ function tabDeck(el){
   $('foldLineup').onclick=()=>expandFormation(lineup.hidden);
   const actions=[...catalog.querySelectorAll('.catalogSelect')];
   $('openDeckSettings').onclick=()=>chooseCommander(()=>renderDeck(),slots);
-  $('deckLordSlot').onclick=()=>showCardDetails(LORDS[deck.lord].card);
   function filterDeck({search,type,owned,cost,role}=browseFilters,preview=false){
     const term=search.trim().toLowerCase();
-    let total=0,lordTotal=0;
+    let total=0;
     for(const entry of entries){
       const key=entry.dataset.cardKey,card=CARDS[key];
-      const hide=Boolean((outgoing&&(!P.cards[key]||card.lord||selected.has(key)))||(owned&&!P.cards[key])||(type&&card.type!==type)||
+      const hide=Boolean((outgoing&&(!P.cards[key]||selected.has(key)))||(owned&&!P.cards[key])||(type&&card.type!==type)||
         (role&&role!==cardRole(card))||(cost&&Number(cost)!==card.cost)||
         (term&&!(card.name+card.desc+(techniqueNames[key]||'')).toLowerCase().includes(term)));
       if(!preview)entry.hidden=hide;
       if(hide)continue;
       total++;
-      if(card.lord)lordTotal++;
     }
     if(preview)return total;
     const tags=[term?'「'+term+'」':'',type?DECK_KIND_LABELS[type]:'',role?CARD_ROLES[role].label:'',cost?'マナ '+cost:''].filter(Boolean);
@@ -5454,18 +5451,14 @@ function tabDeck(el){
     $('poolSummon').hidden=!!choices.length;
     $('poolSummon').textContent=filtered?'条件解除':'ガチャへ';
     $('poolSummon').onclick=()=>filtered?$('resetSearch').click():showMenu('gacha');
-    $('lordCatalog').hidden=lordTotal===0;
     $('noDeckCards').hidden=total>0;
     $('noDeckCards').firstChild.textContent=outgoing?'交換できる未編成駒がありません。':'該当する駒がありません。';
     $('resetSearch').hidden=!(tags.length||owned);
 
   }
   function sortDeck(){
-    for(const grid of catalog.querySelectorAll('.deckGrid,.lordGrid')){
-      const cards=[...grid.children];
-      cards.sort((a,b)=>compareDeckCards(a.dataset.cardKey,b.dataset.cardKey,browseFilters.sort,selected));
-      grid.append(...cards);
-    }
+    const sorted=[...entries].sort((a,b)=>compareDeckCards(a.dataset.cardKey,b.dataset.cardKey,browseFilters.sort,selected));
+    catalog.querySelector('.deckGrid').append(...sorted);
   }
   const filters=$('catalogFilter');
   const criteria=()=>({search:$('cardSearch').value,type:$('cardFilter').value,role:$('roleFilter').value,
@@ -5560,20 +5553,15 @@ function tabDeck(el){
   function renderDeck(note){
     selected.clear();
     for(const key of slots)selected.add(key);
-    const lordKey=LORDS[deck.lord].card,lordCard=CARDS[lordKey];
-    const cards=[...slots.map(key=>CARDS[key]),lordCard];
+    const cards=slots.map(key=>CARDS[key]);
     const counts={unit:0,spell:0,building:0};
     let total=0;
     for(const card of cards){total+=card.cost;counts[card.type]++;}
-    $('deckCount').textContent=`編成 ${slots.length}/7 ＋専用`;
+    $('deckCount').textContent=`編成 ${slots.length}/${DECK_SIZE}`;
     $('deckStats').innerHTML=`<span>平均マナ ${(total/cards.length).toFixed(1)}</span><span>使い魔 ${counts.unit}</span>
       <span>スペル ${counts.spell}</span><span>タワー ${counts.building}</span>`;
 
     $('openDeckSettings').innerHTML=chiefArt(deck.lord);
-    const lordRole=cardRole(lordCard);
-    $('deckLordSlot').setAttribute('aria-label',`${lordCard.name}の詳細（ロード専用）、役割 ${CARD_ROLES[lordRole].label}`);
-    $('deckLordSlot').dataset.tier=lordCard.rarity;
-    $('deckLordSlot').innerHTML=lineupCardFace(lordCard,P.cards[lordKey]?.lv,{name:lordCard.name,role:lordRole,badge:'専用'});
     for(const button of lineup.querySelectorAll('[data-slot]')){
       const key=slots[Number(button.dataset.slot)];
       const card=CARDS[key];
@@ -5611,20 +5599,20 @@ function tabDeck(el){
     $('deckSwapBar').classList.toggle('active',exchanging);
     const swapBar=$('deckSwapBar'),status=$('poolStatus');
     clearTimeout(noticeTimer);
-    swapBar.hidden=!(exchanging||note||lastDeck||slots.length<7);
+    swapBar.hidden=!(exchanging||note||lastDeck||slots.length<DECK_SIZE);
     status.hidden=!swapBar.hidden;
-    if(note&&!lastDeck&&!exchanging&&slots.length===7){
+    if(note&&!lastDeck&&!exchanging&&slots.length===DECK_SIZE){
       noticeTimer=setTimeout(()=>{swapBar.hidden=true;status.hidden=false;},1800);
     }
     $('cancelSwap').hidden=!exchanging;
     $('undoSwap').hidden=!lastDeck||exchanging;
-    $('discardDraft').hidden=slots.length===7;
+    $('discardDraft').hidden=slots.length===DECK_SIZE;
     $('deckMsg').textContent=note||(outgoing?`一覧から「${CARDS[outgoing].name}」の代わりを選択`:
       incoming?`「${CARDS[incoming].name}」と交換する上の駒をタップ`:
-      slots.length<7?`あと${7-slots.length}枠でデッキを保存`:'');
+      slots.length<DECK_SIZE?`あと${DECK_SIZE-slots.length}枠でデッキを保存`:'');
   }
   function saveLineup(){
-    if(slots.length===7){deck.cards=[...slots];delete deck.draft;}
+    if(slots.length===DECK_SIZE){deck.cards=[...slots];delete deck.draft;}
     else deck.draft=[...slots];
     save();
   }
@@ -5640,7 +5628,7 @@ function tabDeck(el){
     outgoing=null;incoming=null;
     saveLineup();
     sortDeckAfterSave();
-    renderDeck(`${CARDS[from].name} → ${CARDS[to].name}${slots.length===7?' を保存しました':' に交換しました'}`);
+    renderDeck(`${CARDS[from].name} → ${CARDS[to].name}${slots.length===DECK_SIZE?' を保存しました':' に交換しました'}`);
   }
   function selectSlot(key){
     if(incoming){replaceCard(key,incoming);return;}
@@ -5659,11 +5647,12 @@ function tabDeck(el){
     const key=button.dataset.k;
     if(selected.has(key)){selectSlot(key);return;}
     if(outgoing){replaceCard(outgoing,key);return;}
-    if(slots.length<7){
+    if(slots.length<DECK_SIZE){
       lastDeck=null;
       slots.push(key);
       saveLineup();
-      renderDeck(slots.length===7?'編成を保存しました':undefined);
+      sortDeckAfterSave();
+      renderDeck(slots.length===DECK_SIZE?'編成を保存しました':undefined);
       return;
     }
     incoming=incoming===key?null:key;
@@ -6095,7 +6084,7 @@ function start(lord){
   $('matchOpponentLord').textContent=lordInfo.name;
   $('matchOpponentArt').innerHTML=lordPortrait(opponentLord);
   const countdown=$('matchCountdown');
-  preloadBattleSprites([...selectedDeck().cards,LORDS[lord].card]);
+  preloadBattleSprites(selectedDeck().cards);
   let remaining=MATCH_INTRO_SECONDS;
   countdown.textContent=remaining;
   clearInterval(matchStartTimer);
@@ -6262,8 +6251,8 @@ function loop(ts){
   requestAnimationFrame(loop);
 }
 </script>
-<script src="royal/realm.js?v=133"></script>
-<script src="royal/lobby.js?v=133"></script>
+<script src="royal/realm.js?v=141"></script>
+<script src="royal/lobby.js?v=141"></script>
 <script src="royal/sanctum.js?v=139"></script>
 </body>
 </html>

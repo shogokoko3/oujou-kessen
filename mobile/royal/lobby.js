@@ -45,12 +45,10 @@ function chooseCommander(onApply,slots=selectedDeck().cards){
     preview=key;
     const lord=LORDS[key],card=CARDS[lord.card];
     dialog.dataset.lord=key;
-    const current=(slots.reduce((n,k)=>n+CARDS[k].cost,CARDS[LORDS[deck.lord].card].cost)/(slots.length+1)).toFixed(1);
-    const average=(slots.reduce((n,k)=>n+CARDS[k].cost,card.cost)/(slots.length+1)).toFixed(1);
     for(const choice of choices)choice.setAttribute('aria-pressed',String(choice.dataset.deckLord===key));
-    $('commanderInfo').innerHTML=`<section class="commanderView" style="--portrait-art:url('${new URL(`royal/hero-${key}.webp?v=2`,document.baseURI).href}')"><h3>${lord.name}</h3><span>平均マナ ${key===deck.lord?average:current+' → '+average}</span></section>
+    $('commanderInfo').innerHTML=`<section class="commanderView" style="--portrait-art:url('${new URL(`royal/hero-${key}.webp?v=2`,document.baseURI).href}')"><h3>${lord.name}</h3><span>ロードを変えても駒はそのまま</span></section>
       <div class="spellRead"><h3>${lord.spell} <small>マナ ${lord.cost}</small></h3><p>${key==='frost'?'敵・砦・本陣を4秒間凍結':lord.desc.split('。')[0]}。</p></div>
-      <button class="uniqueCard" id="viewUnique" type="button">${figurine(card)}<span>専用駒<b>${card.name}　マナ ${card.cost}</b></span><span>詳細を見る</span></button>
+      <button class="uniqueCard" id="viewUnique" type="button">${figurine(card)}<span>おすすめ駒${slots.includes(lord.card)?' ・ 編成中':''}<b>${card.name}　マナ ${card.cost}</b></span><span>詳細を見る</span></button>
       <p class="planText">${({inspire:'前衛で攻め、対空で支援',frost:'凍結に範囲攻撃を重ねる',guard:'盾役を守り、後衛で迎撃',tide:'水流で距離を取り遠隔攻撃'})[key]}</p>`;
     $('viewUnique').onclick=()=>showCardDetails(lord.card);
     $('useLord').disabled=key===deck.lord;
@@ -70,7 +68,7 @@ function chooseCommander(onApply,slots=selectedDeck().cards){
 }
 
 function tabHome(el){
-  const deck=selectedDeck(),lord=LORDS[deck.lord],lineup=[lord.card,...deck.cards];
+  const deck=selectedDeck(),lord=LORDS[deck.lord],lineup=deck.cards;
   const average=(lineup.reduce((sum,key)=>sum+CARDS[key].cost,0)/lineup.length).toFixed(1);
   el.innerHTML=`<div class="sunCourt">
     <section class="balcony" aria-label="編成中の駒">
@@ -97,7 +95,7 @@ function tabHome(el){
   function exhibit(delta){
     n=(n+lineup.length+delta)%lineup.length;
     const key=lineup[n],card=CARDS[key];
-    stand.innerHTML=`${figurine(card)}<span class="standLabel"><small>${n?'編成中':'ロード専用'}</small>${card.name}<i>詳細</i></span>`;
+    stand.innerHTML=`${figurine(card)}<span class="standLabel"><small>編成中</small>${card.name}<i>詳細</i></span>`;
     stand.onclick=()=>showCardDetails(key);
     lights.innerHTML=lineup.map((_,i)=>'<i class="'+(n===i?'on':'')+'"></i>').join('');
     stand.setAttribute('aria-label',card.name+'の詳細');

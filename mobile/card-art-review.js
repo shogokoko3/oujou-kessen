@@ -51,7 +51,7 @@ function artPath(card) {
 }
 
 function metadata(card) {
-  return [card.rarity, kinds[card.type], card.lord && 'ロード専用'].filter(Boolean).join(' · ');
+  return [card.rarity, kinds[card.type]].filter(Boolean).join(' · ');
 }
 
 function searchKey(text) {
@@ -110,7 +110,7 @@ function render() {
   visibleCards = cards.filter(card => {
     const matchesSearch = [card.name, card.id, card.effect].some(value => searchKey(value).includes(query));
     const kindValue = kind.value;
-    const matchesKind = !kindValue || (kindValue === 'lord' ? card.lord : card.type === kindValue);
+    const matchesKind = !kindValue || card.type === kindValue;
     const hasComment = !!noteFor(card);
     const matchesComment = !filter.value || (filter.value === 'written' ? hasComment : !hasComment);
     return matchesSearch && matchesKind && matchesComment;
